@@ -10,6 +10,9 @@ spring:
       - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
 
 app:
+  kafka:
+    enabled: false
+    listener-enabled: false
   security:
     jwt:
       secret: test-only-signing-secret-with-at-least-32-bytes-length-2026

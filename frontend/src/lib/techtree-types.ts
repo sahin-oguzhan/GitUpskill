@@ -88,3 +88,33 @@ export interface TechTreeSnapshotResponse {
   edges: SkillEdge[];
   bossQuests: BossQuest[];
 }
+
+export interface ActivityEntry {
+  eventId: string;
+  eventType: "SCAN_COMPLETED" | "USER_LEVELED_UP" | "CARD_ASSET_READY";
+  canonicalUsername: string;
+  summary: string;
+  occurredAt: string;
+}
+
+export interface ActivityFeedResponse {
+  githubUsername: string;
+  canonicalUsername: string;
+  entries: ActivityEntry[];
+}
+
+export interface PresignCardUploadRequest {
+  githubUsername: string;
+  snapshotId: string;
+  contentType: "image/png" | "image/svg+xml";
+  contentLengthBytes: number;
+}
+
+export interface PresignedUrlResponse {
+  objectKey: string;
+  method: "PUT" | "GET";
+  url: string;
+  expiresAt: string;
+  requiredHeaders: Record<string, string>;
+}
+

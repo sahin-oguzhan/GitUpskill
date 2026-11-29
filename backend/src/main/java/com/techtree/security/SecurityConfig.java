@@ -3,9 +3,11 @@ package com.techtree.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techtree.common.web.CorrelationIdFilter;
 import com.techtree.common.web.RequestBodySizeLimitFilter;
+import com.techtree.events.KafkaEventProperties;
 import com.techtree.scanner.ScannerProperties;
 import com.techtree.security.ratelimit.RateLimitService;
 import com.techtree.security.ratelimit.RateLimitingFilter;
+import com.techtree.storage.S3StorageProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,7 +30,12 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties({SecurityProperties.class, ScannerProperties.class})
+@EnableConfigurationProperties({
+        SecurityProperties.class,
+        ScannerProperties.class,
+        KafkaEventProperties.class,
+        S3StorageProperties.class
+})
 public class SecurityConfig {
 
     @Bean
@@ -84,6 +91,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/public/**").permitAll()
                         .requestMatchers("/api/v1/scans/**").permitAll()
+                        .requestMatchers("/api/v1/storage/cards/**").permitAll()
                         .anyRequest().denyAll()
                 )
                 .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
