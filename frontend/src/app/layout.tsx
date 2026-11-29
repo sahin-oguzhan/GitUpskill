@@ -21,8 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TechTree",
-  description: "Open-source interactive knowledge and skill tree platform",
+  title: "TechTree — Open-Source GitHub Skill Tree & Holographic Developer Card",
+  description:
+    "GitHub repolarından otomatik Skill Tree, 3D holografik RPG geliştirici kartı (Çırak -> Battlemage -> Grand Architect), Boss Quest görevleri ve README embed kodu üretin.",
 };
 
 export default function RootLayout({
@@ -32,7 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="tr"
       className={`${geistSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
       suppressHydrationWarning
     >
