@@ -3,6 +3,7 @@ package com.techtree.storage;
 import com.techtree.common.validation.GitHubUsername;
 import com.techtree.events.CardAssetReadyEvent;
 import com.techtree.events.DomainEventPublisher;
+import com.techtree.observability.TechTreeMetricsService;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -38,6 +39,7 @@ public class AwsS3CardStorageService implements CardStorageService {
     private final S3Presigner s3Presigner;
     private final S3StorageProperties properties;
     private final DomainEventPublisher eventPublisher;
+    private final TechTreeMetricsService metricsService;
     private final Clock clock;
 
     public AwsS3CardStorageService(
@@ -45,11 +47,13 @@ public class AwsS3CardStorageService implements CardStorageService {
             S3Presigner s3Presigner,
             S3StorageProperties properties,
             DomainEventPublisher eventPublisher,
+            TechTreeMetricsService metricsService,
             Clock clock) {
         this.s3Client = s3Client;
         this.s3Presigner = s3Presigner;
         this.properties = properties;
         this.eventPublisher = eventPublisher;
+        this.metricsService = metricsService;
         this.clock = clock;
     }
 
@@ -84,6 +88,7 @@ public class AwsS3CardStorageService implements CardStorageService {
                         .build());
 
         Instant expiresAt = clock.instant().plus(ttl);
+        metricsService.recordCardPresigned("PUT", format);
         return new PresignedUrlResult(
                 key,
                 "PUT",
@@ -115,6 +120,7 @@ public class AwsS3CardStorageService implements CardStorageService {
                         .build());
 
         Instant expiresAt = clock.instant().plus(ttl);
+        metricsService.recordCardPresigned("GET", format);
         return new PresignedUrlResult(
                 key,
                 "GET",
@@ -163,6 +169,7 @@ public class AwsS3CardStorageService implements CardStorageService {
                 content.length,
                 clock.instant()));
 
+        metricsService.recordCardStored(format);
         return key;
     }
 

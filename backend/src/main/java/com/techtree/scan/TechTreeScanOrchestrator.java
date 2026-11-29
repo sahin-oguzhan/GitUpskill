@@ -10,6 +10,7 @@ import com.techtree.domain.XpCalculationEngine;
 import com.techtree.events.DomainEventPublisher;
 import com.techtree.events.ScanCompletedEvent;
 import com.techtree.events.UserLeveledUpEvent;
+import com.techtree.observability.TechTreeMetricsService;
 import com.techtree.persistence.TechTreePersistencePort;
 import com.techtree.scanner.RepoScannerEngine;
 import com.techtree.scanner.ScannerProperties;
@@ -18,6 +19,7 @@ import com.techtree.security.oauth.GitHubOAuthSessionStore;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +43,7 @@ public class TechTreeScanOrchestrator {
     private final TechTreePersistencePort persistencePort;
     private final GitHubOAuthSessionStore oauthSessionStore;
     private final DomainEventPublisher eventPublisher;
+    private final TechTreeMetricsService metricsService;
     private final ScannerProperties scannerProperties;
     private final Clock clock;
 
@@ -52,6 +55,7 @@ public class TechTreeScanOrchestrator {
             TechTreePersistencePort persistencePort,
             GitHubOAuthSessionStore oauthSessionStore,
             DomainEventPublisher eventPublisher,
+            TechTreeMetricsService metricsService,
             ScannerProperties scannerProperties,
             Clock clock) {
         this.scannerEngine = scannerEngine;
@@ -61,11 +65,13 @@ public class TechTreeScanOrchestrator {
         this.persistencePort = persistencePort;
         this.oauthSessionStore = oauthSessionStore;
         this.eventPublisher = eventPublisher;
+        this.metricsService = metricsService;
         this.scannerProperties = scannerProperties;
         this.clock = clock;
     }
 
     public TechTreeSnapshot scanAndPersist(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
+        long startNanos = System.nanoTime();
         Optional<TechTreeSnapshot> previous = persistencePort.findLatestByCanonicalUsername(targetUsername.canonical());
 
         String optionalGitHubToken = optionalCaller != null
@@ -132,7 +138,12 @@ public class TechTreeScanOrchestrator {
                     saved.characterRank(),
                     saved.totalXp(),
                     scannedAt));
+            metricsService.recordLevelUp(saved.characterRank());
         }
+
+        metricsService.recordScanCompleted(
+                saved.characterRank(),
+                Duration.ofNanos(Math.max(0L, System.nanoTime() - startNanos)));
 
         return saved;
     }
