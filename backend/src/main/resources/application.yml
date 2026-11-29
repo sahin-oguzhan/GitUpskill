@@ -91,6 +91,14 @@ app:
       state-cookie-name: techtree_oauth_state
       state-ttl-seconds: 300
 
+  scanner:
+    github-api-base-uri: ${GITHUB_API_BASE_URI:https://api.github.com}
+    max-repos-per-scan: ${SCANNER_MAX_REPOS:15}
+    max-files-per-repo: ${SCANNER_MAX_FILES_PER_REPO:12}
+    max-file-bytes: ${SCANNER_MAX_FILE_BYTES:262144}
+    max-boss-quests: ${SCANNER_MAX_BOSS_QUESTS:5}
+    server-fallback-token: ${GITHUB_API_TOKEN:}
+
 management:
   endpoints:
     web:
