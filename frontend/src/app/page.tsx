@@ -1,18 +1,22 @@
-import { GitBranch } from "lucide-react";
+import { Suspense } from "react";
+import { TechTreeWorkspace } from "@/components/TechTreeWorkspace";
+
+function WorkspaceSkeleton() {
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <div className="h-56 rounded-2xl border border-border bg-card/60" />
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="h-80 rounded-2xl border border-border bg-card/60" />
+        <div className="h-80 rounded-2xl border border-border bg-card/60" />
+      </div>
+    </main>
+  );
+}
 
 export default function HomePage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-      <div className="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground">
-        <GitBranch className="h-4 w-4" aria-hidden="true" />
-        <span>techtree / phase-1-skeleton</span>
-      </div>
-      <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight">
-        TechTree
-      </h1>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        Monorepo frontend foundation initialized.
-      </p>
-    </main>
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <TechTreeWorkspace />
+    </Suspense>
   );
 }
