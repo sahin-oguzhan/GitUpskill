@@ -4,6 +4,8 @@ import com.techtree.common.validation.GitHubUsername;
 import com.techtree.events.ActivityFeedService;
 import com.techtree.events.CardAssetReadyEvent;
 import com.techtree.events.InMemoryDomainEventPublisher;
+import com.techtree.observability.TechTreeMetricsService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,7 +70,9 @@ class AwsS3CardStorageServiceTest {
         eventPublisher = new InMemoryDomainEventPublisher(new ActivityFeedService());
         fixedNow = Instant.parse("2026-11-29T18:00:00Z");
         storageService = new AwsS3CardStorageService(
-                s3Client, presigner, properties, eventPublisher, Clock.fixed(fixedNow, ZoneOffset.UTC));
+                s3Client, presigner, properties, eventPublisher,
+                new TechTreeMetricsService(new SimpleMeterRegistry()),
+                Clock.fixed(fixedNow, ZoneOffset.UTC));
     }
 
     @AfterEach

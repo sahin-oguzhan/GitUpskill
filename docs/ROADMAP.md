@@ -14,7 +14,7 @@ Bu doküman, **TechTree** açık kaynak projesinin faz bazlı geliştirme kapsam
 | **Faz 3** | Çekirdek Domain & Repo Tarayıcı Motoru | ✅ Tamamlandı | `feat/phase-3-repo-scanner-engine` | `pom.xml`, `package.json`, `Dockerfile`, `k8s`, `.github/workflows`, `*.tf` ayrıştıran **Repo Scanner & Parser Engine**, XP/seviye hesaplaması ve kilitli düğümler için **Boss Quest** üreticisi |
 | **Faz 4** | Event-Driven Akış & S3 Depolama | ✅ Tamamlandı | `feat/phase-4-kafka-s3-pipeline` | Apache Kafka domain event'leri (tarama tamamlandı, XP kazanıldı, seviye atlandı) ve AWS S3 / LocalStack Presigned URL akışı |
 | **Faz 5** | İnteraktif Skill Tree & 3D Holografik Kart | ✅ Tamamlandı | `feat/phase-5-interactive-ui-card` | Etkileşimli Skill Tree haritası, seviye atladıkça RPG karakteri evrimleşen (`Çırak -> Battlemage -> Grand Architect`) **3D holografik kart**, `@resvg/resvg-js` SVG->PNG üretimi, **GitHub README embed kodu** ve kurulumsuz **Demo Modu** |
-| **Faz 6** | Gözlemlenebilirlik, CI/CD & Yayın | ⏳ Planlandı | `chore/phase-6-ci-observability` | GitHub Actions CI/CD, OpenTelemetry/Actuator metrikleri, K8s/Terraform doğrulama ve topluluk katkı rehberi |
+| **Faz 6** | Gözlemlenebilirlik, CI/CD & Yayın | ✅ Tamamlandı | `chore/phase-6-ci-observability` | GitHub Actions CI/CD, Micrometer/Actuator domain metrikleri, K8s/Terraform doğrulama ve topluluk katkı rehberi |
 
 ---
 
