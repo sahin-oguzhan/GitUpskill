@@ -1,5 +1,6 @@
 package com.techtree.common.web;
 
+import com.techtree.scanner.GitHubRepoClient;
 import com.techtree.security.ratelimit.RateLimitExceededException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -86,6 +87,34 @@ public class GlobalApiExceptionHandler {
         headers.set("X-RateLimit-Remaining", String.valueOf(ex.decision().remaining()));
         headers.set("X-RateLimit-Reset", String.valueOf(ex.decision().resetEpochSeconds()));
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).headers(headers).body(problem);
+    }
+
+    @ExceptionHandler(GitHubRepoClient.GitHubUserNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleGitHubUserNotFound(
+            GitHubRepoClient.GitHubUserNotFoundException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = problem(HttpStatus.NOT_FOUND, "GitHub User Not Found",
+                "The requested GitHub username does not exist or has no accessible public profile.", request);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    @ExceptionHandler(GitHubRepoClient.GitHubUpstreamRateLimitException.class)
+    public ResponseEntity<ProblemDetail> handleGitHubUpstreamRateLimit(
+            GitHubRepoClient.GitHubUpstreamRateLimitException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = problem(HttpStatus.TOO_MANY_REQUESTS, "GitHub API Rate Limit Reached",
+                "GitHub API rate limit reached. Try again later or connect optional GitHub OAuth.", request);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(problem);
+    }
+
+    @ExceptionHandler(GitHubRepoClient.GitHubScanException.class)
+    public ResponseEntity<ProblemDetail> handleGitHubScanFailure(
+            GitHubRepoClient.GitHubScanException ex,
+            HttpServletRequest request) {
+        log.warn("Upstream GitHub scan failure class={}", ex.getClass().getSimpleName());
+        ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "GitHub Scan Unavailable",
+                "Unable to scan public GitHub repositories at this time.", request);
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(problem);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

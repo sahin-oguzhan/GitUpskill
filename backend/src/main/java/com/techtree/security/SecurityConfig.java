@@ -3,6 +3,7 @@ package com.techtree.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techtree.common.web.CorrelationIdFilter;
 import com.techtree.common.web.RequestBodySizeLimitFilter;
+import com.techtree.scanner.ScannerProperties;
 import com.techtree.security.ratelimit.RateLimitService;
 import com.techtree.security.ratelimit.RateLimitingFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -27,7 +28,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties(SecurityProperties.class)
+@EnableConfigurationProperties({SecurityProperties.class, ScannerProperties.class})
 public class SecurityConfig {
 
     @Bean
