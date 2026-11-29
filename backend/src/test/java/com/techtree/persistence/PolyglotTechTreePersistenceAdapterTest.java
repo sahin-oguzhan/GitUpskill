@@ -30,8 +30,8 @@ class PolyglotTechTreePersistenceAdapterTest {
 
         TechTreeSnapshot snapshot = new TechTreeSnapshot(
                 "snap-1", "OctoCat", "octocat", Instant.parse("2026-11-29T16:00:00Z"),
-                5200, 8, 4900, 6200, 23, CharacterRank.GRAND_ARCHITECT,
-                14, 18, List.of("repo-1", "repo-2"), List.of(), List.of(), List.of());
+                6100, 11, 5850, 6930, 23, CharacterRank.GRAND_ARCHITECT,
+                16, 18, List.of("repo-1", "repo-2"), List.of(), List.of(), List.of());
 
         when(mongoRepo.save(any(TechTreeSnapshotDocument.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
@@ -46,8 +46,8 @@ class PolyglotTechTreePersistenceAdapterTest {
         verify(pgRepo).save(entityCaptor.capture());
         ScanProfileEntity storedProfile = entityCaptor.getValue();
         assertThat(storedProfile.getCanonicalUsername()).isEqualTo("octocat");
-        assertThat(storedProfile.getTotalXp()).isEqualTo(5200);
-        assertThat(storedProfile.getLevel()).isEqualTo(8);
+        assertThat(storedProfile.getTotalXp()).isEqualTo(6100);
+        assertThat(storedProfile.getLevel()).isEqualTo(11);
         assertThat(storedProfile.getCharacterRank()).isEqualTo(CharacterRank.GRAND_ARCHITECT);
         assertThat(storedProfile.getLatestSnapshotId()).isEqualTo("snap-1");
         assertThat(storedProfile.getScannedReposCount()).isEqualTo(2);
@@ -55,8 +55,8 @@ class PolyglotTechTreePersistenceAdapterTest {
         // Verify read path resolves latestSnapshotId from Postgres -> Mongo
         ScanProfileEntity existing = new ScanProfileEntity(
                 UUID.randomUUID(), "octocat", "OctoCat", Instant.parse("2026-11-29T16:00:00Z"));
-        existing.updateFromScan("OctoCat", 5200, 8, CharacterRank.GRAND_ARCHITECT,
-                14, 18, 2, "snap-1", Instant.parse("2026-11-29T16:00:00Z"));
+        existing.updateFromScan("OctoCat", 6100, 11, CharacterRank.GRAND_ARCHITECT,
+                16, 18, 2, "snap-1", Instant.parse("2026-11-29T16:00:00Z"));
 
         when(pgRepo.findByCanonicalUsername("octocat")).thenReturn(Optional.of(existing));
         when(mongoRepo.findById("snap-1")).thenReturn(Optional.of(TechTreeSnapshotDocument.fromDomain(snapshot)));

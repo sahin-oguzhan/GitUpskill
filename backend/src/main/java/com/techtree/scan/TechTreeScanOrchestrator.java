@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * End-to-end scan orchestrator:
  * 1. Scans public GitHub repositories via 6 artifact parsers.
- * 2. Evaluates XP, level, node mastery, and RPG character rank (Çırak -> Battlemage -> Grand Architect).
+ * 2. Evaluates XP, level, node mastery, and 6-tier rank frame (Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect).
  * 3. Generates Boss Quests for locked and available frontier nodes.
  * 4. Persists summary to PostgreSQL and full DAG snapshot to MongoDB.
  * 5. Publishes ScanCompletedEvent and (on level/rank progression) UserLeveledUpEvent to Kafka.

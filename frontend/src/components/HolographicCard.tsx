@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Layers, Sparkles } from "lucide-react";
+import { getGitHubAvatarUrl, getInitialsMonogram } from "@/lib/avatar-fetcher";
 import type { CharacterRankCode, TechTreeSnapshotResponse } from "@/lib/techtree-types";
-import { CharacterArtwork } from "./CharacterArtwork";
+import { AvatarFrameRing, CardFrameOverlay } from "./RankBorderFrame";
 
 interface HolographicCardProps {
   snapshot: TechTreeSnapshotResponse;
@@ -13,50 +14,98 @@ interface HolographicCardProps {
 const RANK_THEME: Record<
   CharacterRankCode,
   {
+    tierCode: string;
+    stageLabel: string;
     shellBg: string;
-    border: string;
     accentText: string;
     badge: string;
     barFill: string;
     foilGlow: string;
-    stageLabel: string;
+    monogramBg: string;
+    monogramText: string;
   }
 > = {
-  APPRENTICE: {
-    shellBg: "bg-gradient-to-br from-[#091513] via-[#0C1C19] to-[#0E201D]",
-    border: "border-emerald-500/30",
-    accentText: "text-emerald-300",
-    badge: "bg-emerald-950/80 text-emerald-200 border-emerald-500/35",
-    barFill: "bg-gradient-to-r from-emerald-500 to-teal-300",
-    foilGlow: "rgba(52, 211, 153, 0.22)",
-    stageLabel: "Aşama 1/3 • Çırak",
+  BRONZE: {
+    tierCode: "TIER I",
+    stageLabel: "Aşama 1/6 • Bronze (Seviye 1–2)",
+    shellBg: "bg-gradient-to-br from-[#140E0A] via-[#1A120D] to-[#211610]",
+    accentText: "text-[#E6B58F]",
+    badge: "bg-[#26170F]/90 text-[#E7BE9C] border-[#9A623C]/50",
+    barFill: "bg-gradient-to-r from-[#8C5430] to-[#D4966A]",
+    foilGlow: "rgba(205, 138, 92, 0.16)",
+    monogramBg: "bg-[#26170F]",
+    monogramText: "text-[#E6B58F]",
   },
-  BATTLEMAGE: {
-    shellBg: "bg-gradient-to-br from-[#0A1326] via-[#0F1B36] to-[#132145]",
-    border: "border-sky-400/35",
-    accentText: "text-sky-300",
-    badge: "bg-sky-950/80 text-sky-200 border-sky-400/35",
-    barFill: "bg-gradient-to-r from-indigo-400 to-sky-300",
-    foilGlow: "rgba(56, 189, 248, 0.24)",
-    stageLabel: "Aşama 2/3 • Battlemage",
+  SILVER: {
+    tierCode: "TIER II",
+    stageLabel: "Aşama 2/6 • Silver (Seviye 3–4)",
+    shellBg: "bg-gradient-to-br from-[#0E131B] via-[#141B26] to-[#1A2330]",
+    accentText: "text-slate-200",
+    badge: "bg-slate-900/90 text-slate-200 border-slate-400/45",
+    barFill: "bg-gradient-to-r from-slate-500 to-slate-200",
+    foilGlow: "rgba(226, 232, 240, 0.22)",
+    monogramBg: "bg-slate-900",
+    monogramText: "text-slate-100",
+  },
+  GOLD: {
+    tierCode: "TIER III",
+    stageLabel: "Aşama 3/6 • Gold (Seviye 5–6)",
+    shellBg: "bg-gradient-to-br from-[#171108] via-[#21180A] to-[#2B1F0D]",
+    accentText: "text-amber-300",
+    badge: "bg-amber-950/90 text-amber-200 border-amber-400/45",
+    barFill: "bg-gradient-to-r from-amber-600 to-yellow-200",
+    foilGlow: "rgba(251, 191, 36, 0.25)",
+    monogramBg: "bg-amber-950",
+    monogramText: "text-amber-200",
+  },
+  PLATINUM: {
+    tierCode: "TIER IV",
+    stageLabel: "Aşama 4/6 • Platinum (Seviye 7–8)",
+    shellBg: "bg-gradient-to-br from-[#07161A] via-[#0C2128] to-[#112C35]",
+    accentText: "text-teal-200",
+    badge: "bg-teal-950/90 text-cyan-200 border-teal-400/45",
+    barFill: "bg-gradient-to-r from-cyan-600 to-teal-200",
+    foilGlow: "rgba(94, 234, 212, 0.28)",
+    monogramBg: "bg-teal-950",
+    monogramText: "text-teal-100",
+  },
+  DIAMOND: {
+    tierCode: "TIER V",
+    stageLabel: "Aşama 5/6 • Diamond (Seviye 9–10)",
+    shellBg: "bg-gradient-to-br from-[#081024] via-[#0F1B3B] to-[#162452]",
+    accentText: "text-sky-200",
+    badge: "bg-indigo-950/90 text-sky-100 border-sky-400/50",
+    barFill: "bg-gradient-to-r from-blue-500 via-sky-300 to-indigo-300",
+    foilGlow: "rgba(125, 211, 252, 0.34)",
+    monogramBg: "bg-indigo-950",
+    monogramText: "text-sky-100",
   },
   GRAND_ARCHITECT: {
-    shellBg: "bg-gradient-to-br from-[#171109] via-[#21170B] to-[#2B1D0D]",
-    border: "border-amber-400/40",
-    accentText: "text-amber-300",
-    badge: "bg-amber-950/80 text-amber-200 border-amber-400/40",
-    barFill: "bg-gradient-to-r from-amber-500 to-yellow-200",
-    foilGlow: "rgba(245, 158, 11, 0.26)",
-    stageLabel: "Aşama 3/3 • Grand Architect",
+    tierCode: "APEX TIER",
+    stageLabel: "Aşama 6/6 • Grand Architect (Seviye 11+)",
+    shellBg: "bg-gradient-to-br from-[#0C0814] via-[#150E22] to-[#1F132E]",
+    accentText: "text-amber-200",
+    badge: "bg-[#241430]/90 text-amber-200 border-purple-400/55",
+    barFill: "bg-gradient-to-r from-purple-500 via-amber-400 to-yellow-200",
+    foilGlow: "rgba(216, 180, 254, 0.36)",
+    monogramBg: "bg-[#241430]",
+    monogramText: "text-amber-200",
   },
 };
 
 export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const rankCode = snapshot.characterRank.code;
   const theme = RANK_THEME[rankCode];
+  const avatarUrl = getGitHubAvatarUrl(snapshot.githubUsername, 240);
+  const monogram = getInitialsMonogram(snapshot.githubUsername);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [snapshot.githubUsername]);
 
   const topSkills = snapshot.nodes
     .filter((n) => n.status === "UNLOCKED")
@@ -85,7 +134,7 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
     // Direct transform update on element (no inherited parent CSS vars per emil-design-eng)
     cardRef.current.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
     sheenRef.current.style.opacity = "1";
-    sheenRef.current.style.background = `radial-gradient(circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, ${theme.foilGlow}, transparent 62%)`;
+    sheenRef.current.style.background = `radial-gradient(circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, ${theme.foilGlow}, transparent 60%)`;
   };
 
   const handlePointerLeave = () => {
@@ -99,10 +148,10 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="holo-card-heading" className="font-display text-lg font-semibold tracking-tight">
-            3D Holografik Geliştirici Kartı
+            Koleksiyon Geliştirici Kartı
           </h2>
           <p className="text-xs text-muted-foreground">
-            {theme.stageLabel} • Seviye atladıkça merkezdeki RPG karakteri evrimleşir
+            {theme.stageLabel} • Seviye atladıkça avatar ve kart çerçevesi evrimleşir
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -125,7 +174,7 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
         </div>
       </div>
 
-      {/* Concentric outer (22px) -> p-2 (8px) -> inner (14px) */}
+      {/* Unified Collectible Card Layout — concentric outer (22px) -> p-2.5 (10px) -> inner (12px) */}
       <div
         ref={cardRef}
         onPointerMove={handlePointerMove}
@@ -136,9 +185,9 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
           transitionTimingFunction: "var(--ease-out)",
           transformStyle: "preserve-3d",
         }}
-        className={`relative rounded-[22px] border p-2 shadow-2xl ${theme.shellBg} ${theme.border}`}
+        className={`relative rounded-[22px] border border-transparent p-2.5 shadow-2xl ${theme.shellBg}`}
       >
-        {/* Specular Holographic Sheen — purely decorative, never intercepts clicks */}
+        {/* Specular Holographic Foil Overlay — purely decorative */}
         <div
           ref={sheenRef}
           aria-hidden="true"
@@ -150,12 +199,15 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
           className="pointer-events-none absolute inset-0 rounded-[22px] opacity-0"
         />
 
-        <div className="relative rounded-[14px] border border-white/10 bg-black/25 p-5">
-          {/* Top Bar */}
+        {/* Bespoke 6-Tier Rank Border Frame */}
+        <CardFrameOverlay rank={rankCode} />
+
+        <div className="relative rounded-[12px] bg-black/25 p-5">
+          {/* Header Row */}
           <div className="flex items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
               <Sparkles className={`h-3.5 w-3.5 ${theme.accentText}`} strokeWidth={1.75} aria-hidden="true" />
-              TechTree // Skill Relic
+              TechTree // {theme.tierCode}
             </span>
             <span
               className={`tabular-nums rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold ${theme.badge}`}
@@ -164,8 +216,8 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
             </span>
           </div>
 
-          {/* Center Grid: Identity + Evolving RPG Character */}
-          <div className="mt-4 grid grid-cols-1 items-center gap-4 sm:grid-cols-[1fr_144px]">
+          {/* Unified Core Grid: Developer Identity + Real GitHub Avatar inside Rank Bezel */}
+          <div className="mt-4 grid grid-cols-1 items-center gap-5 sm:grid-cols-[1fr_144px]">
             <div className="space-y-3">
               <div>
                 <p className="font-display text-2xl font-bold tracking-tight text-foreground">
@@ -176,14 +228,14 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
                 </p>
               </div>
 
-              {/* XP Bar */}
+              {/* XP Progress Bar */}
               <div className="space-y-1.5">
                 <div className="flex items-baseline justify-between font-mono text-xs">
                   <span className="tabular-nums font-semibold text-foreground">
                     {snapshot.totalXp.toLocaleString("tr-TR")} XP
                   </span>
                   <span className="tabular-nums text-muted-foreground">
-                    Sonraki seviye: {snapshot.nextLevelXp.toLocaleString("tr-TR")} XP ({snapshot.progressPercent}%)
+                    Sonraki: {snapshot.nextLevelXp.toLocaleString("tr-TR")} XP ({snapshot.progressPercent}%)
                   </span>
                 </div>
                 <div
@@ -216,13 +268,33 @@ export function HolographicCard({ snapshot, demoKey }: HolographicCardProps) {
               </div>
             </div>
 
-            {/* Evolving RPG Character Centerpiece */}
-            <div className="mx-auto flex h-36 w-36 items-center justify-center rounded-2xl border border-white/10 bg-black/30 p-2">
-              <CharacterArtwork rank={rankCode} className="h-32 w-32" />
+            {/* Real GitHub Avatar Framed by Evolving Rank Bezel */}
+            <div className="relative mx-auto flex h-36 w-36 items-center justify-center">
+              {!avatarFailed ? (
+                /* eslint-disable-next-line @next/next/no-img-element -- dynamic GitHub avatar with safe monogram fallback */
+                <img
+                  src={avatarUrl}
+                  alt={`${snapshot.githubUsername} GitHub profil fotoğrafı`}
+                  width={108}
+                  height={108}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-[108px] w-[108px] rounded-full object-cover outline outline-1 -outline-offset-1 outline-white/10"
+                />
+              ) : (
+                <div
+                  role="img"
+                  aria-label={`${snapshot.githubUsername} baş harf monogramı`}
+                  className={`flex h-[108px] w-[108px] items-center justify-center rounded-full font-display text-3xl font-bold tracking-wider outline outline-1 -outline-offset-1 outline-white/10 ${theme.monogramBg} ${theme.monogramText}`}
+                >
+                  {monogram}
+                </div>
+              )}
+              <AvatarFrameRing rank={rankCode} />
             </div>
           </div>
 
-          {/* Top Unlocked Skills */}
+          {/* Top Unlocked Skills — Uniform 2x2 Grid */}
           <div className="mt-5 border-t border-white/10 pt-3.5">
             <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
               Öne Çıkan Yetkinlikler

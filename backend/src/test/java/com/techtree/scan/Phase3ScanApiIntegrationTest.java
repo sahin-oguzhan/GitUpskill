@@ -144,9 +144,9 @@ class Phase3ScanApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.githubUsername").value("sahin-oguzhan"))
                 .andExpect(jsonPath("$.canonicalUsername").value("sahin-oguzhan"))
-                .andExpect(jsonPath("$.totalXp", greaterThan(2000)))
-                .andExpect(jsonPath("$.level", greaterThanOrEqualTo(5)))
-                .andExpect(jsonPath("$.characterRank.code").value("BATTLEMAGE"))
+                .andExpect(jsonPath("$.totalXp", greaterThan(3900)))
+                .andExpect(jsonPath("$.level", greaterThanOrEqualTo(9)))
+                .andExpect(jsonPath("$.characterRank.code").value("DIAMOND"))
                 .andExpect(jsonPath("$.unlockedNodesCount", greaterThanOrEqualTo(12)))
                 .andExpect(jsonPath("$.scannedRepositories", hasSize(1)))
                 .andExpect(jsonPath("$.nodes", hasSize(18)))
@@ -161,7 +161,7 @@ class Phase3ScanApiIntegrationTest {
                         }))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canonicalUsername").value("sahin-oguzhan"))
-                .andExpect(jsonPath("$.characterRank.code").value("BATTLEMAGE"));
+                .andExpect(jsonPath("$.characterRank.code").value("DIAMOND"));
     }
 
     @Test
@@ -183,8 +183,8 @@ class Phase3ScanApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"githubUsername\":\"octocat\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.characterRank.code").value("APPRENTICE"))
-                .andExpect(jsonPath("$.characterRank.titleTr").value("Çırak"))
+                .andExpect(jsonPath("$.characterRank.code").value("BRONZE"))
+                .andExpect(jsonPath("$.characterRank.titleTr").value("Bronze"))
                 .andExpect(content().string(not(containsString(secretUpstreamToken))));
 
         verify(gitHubRepoClient).listPublicRepositories(eq(target), eq(secretUpstreamToken), anyInt());
@@ -199,10 +199,13 @@ class Phase3ScanApiIntegrationTest {
                         }))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nodes", hasSize(18)))
-                .andExpect(jsonPath("$.ranks", hasSize(3)))
-                .andExpect(jsonPath("$.ranks[0].titleTr").value("Çırak"))
-                .andExpect(jsonPath("$.ranks[1].titleTr").value("Battlemage"))
-                .andExpect(jsonPath("$.ranks[2].titleTr").value("Grand Architect"));
+                .andExpect(jsonPath("$.ranks", hasSize(6)))
+                .andExpect(jsonPath("$.ranks[0].titleTr").value("Bronze"))
+                .andExpect(jsonPath("$.ranks[1].titleTr").value("Silver"))
+                .andExpect(jsonPath("$.ranks[2].titleTr").value("Gold"))
+                .andExpect(jsonPath("$.ranks[3].titleTr").value("Platinum"))
+                .andExpect(jsonPath("$.ranks[4].titleTr").value("Diamond"))
+                .andExpect(jsonPath("$.ranks[5].titleTr").value("Grand Architect"));
 
         mockMvc.perform(get("/api/v1/public/github/never-scanned/tree")
                         .with(req -> {

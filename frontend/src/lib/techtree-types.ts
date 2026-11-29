@@ -17,8 +17,11 @@ export type ArtifactType =
 export type NodeStatus = "UNLOCKED" | "AVAILABLE" | "LOCKED";
 
 export type CharacterRankCode =
-  | "APPRENTICE"
-  | "BATTLEMAGE"
+  | "BRONZE"
+  | "SILVER"
+  | "GOLD"
+  | "PLATINUM"
+  | "DIAMOND"
   | "GRAND_ARCHITECT";
 
 export type BossQuestDifficulty = "NORMAL" | "EPIC" | "LEGENDARY";

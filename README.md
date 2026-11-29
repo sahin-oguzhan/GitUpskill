@@ -134,7 +134,7 @@ Tüm 6 faz tamamlanmıştır. Detaylı faz tanımları için [docs/ROADMAP.md](.
 - **Faz 2 (✅ Tamamlandı):** Oturumsuz `githubUsername` ana akışı, opsiyonel GitHub OAuth, IP/kullanıcı bazlı Rate Limiting ve katı girdi validasyonu.
 - **Faz 3 (✅ Tamamlandı):** `pom.xml`, `package.json`, `Dockerfile`, `k8s`, `.github/workflows` ve `*.tf` dosyalarını ayrıştıran **Repo Scanner & Parser Engine**, XP/seviye hesaplaması ve kilitli düğümler için **Boss Quest** üreticisi.
 - **Faz 4 (✅ Tamamlandı):** Apache Kafka olay akışı ve AWS S3 / LocalStack Presigned URL depolama hattı.
-- **Faz 5 (✅ Tamamlandı):** İnteraktif Skill Tree, seviye atladıkça evrimleşen (`Çırak -> Battlemage -> Grand Architect`) **3D holografik kart**, `@resvg/resvg-js` SVG->PNG üretimi (`/api/card/[username]`), **GitHub README embed kodu** ve kurulumsuz **Demo Modu**.
+- **Faz 5 (✅ Tamamlandı):** İnteraktif Skill Tree, gerçek GitHub avatarlı 6 aşamalı çerçeve evrimi kartı (`Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect`), `@resvg/resvg-js` base64 avatarlı SVG->PNG üretimi (`/api/card/[username]`), **GitHub README embed kodu** ve 6 aşamalı kurulumsuz **Demo Modu**.
 - **Faz 6 (✅ Tamamlandı):** GitHub Actions CI/CD, Micrometer domain metrikleri, [CONTRIBUTING.md](./CONTRIBUTING.md) ve [SECURITY.md](./SECURITY.md).
 
 ---

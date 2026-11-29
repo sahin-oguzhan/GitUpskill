@@ -13,16 +13,22 @@ class XpCalculationAndBossQuestTest {
     private final BossQuestGenerator questGenerator = new BossQuestGenerator();
 
     @Test
-    void catalogHasValidDagAndEvolutionRanksMatchLevels() {
+    void catalogHasValidDagAndSixTierEvolutionRanksMatchLevels() {
         assertThat(catalog.allNodes()).hasSize(18);
         assertThat(catalog.allEdges()).isNotEmpty();
 
-        assertThat(CharacterRank.fromLevel(1)).isEqualTo(CharacterRank.APPRENTICE);
-        assertThat(CharacterRank.fromLevel(3)).isEqualTo(CharacterRank.APPRENTICE);
-        assertThat(CharacterRank.fromLevel(4)).isEqualTo(CharacterRank.BATTLEMAGE);
-        assertThat(CharacterRank.fromLevel(7)).isEqualTo(CharacterRank.BATTLEMAGE);
-        assertThat(CharacterRank.fromLevel(8)).isEqualTo(CharacterRank.GRAND_ARCHITECT);
-        assertThat(CharacterRank.fromLevel(12)).isEqualTo(CharacterRank.GRAND_ARCHITECT);
+        assertThat(CharacterRank.fromLevel(1)).isEqualTo(CharacterRank.BRONZE);
+        assertThat(CharacterRank.fromLevel(2)).isEqualTo(CharacterRank.BRONZE);
+        assertThat(CharacterRank.fromLevel(3)).isEqualTo(CharacterRank.SILVER);
+        assertThat(CharacterRank.fromLevel(4)).isEqualTo(CharacterRank.SILVER);
+        assertThat(CharacterRank.fromLevel(5)).isEqualTo(CharacterRank.GOLD);
+        assertThat(CharacterRank.fromLevel(6)).isEqualTo(CharacterRank.GOLD);
+        assertThat(CharacterRank.fromLevel(7)).isEqualTo(CharacterRank.PLATINUM);
+        assertThat(CharacterRank.fromLevel(8)).isEqualTo(CharacterRank.PLATINUM);
+        assertThat(CharacterRank.fromLevel(9)).isEqualTo(CharacterRank.DIAMOND);
+        assertThat(CharacterRank.fromLevel(10)).isEqualTo(CharacterRank.DIAMOND);
+        assertThat(CharacterRank.fromLevel(11)).isEqualTo(CharacterRank.GRAND_ARCHITECT);
+        assertThat(CharacterRank.fromLevel(14)).isEqualTo(CharacterRank.GRAND_ARCHITECT);
     }
 
     @Test

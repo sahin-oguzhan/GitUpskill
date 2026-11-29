@@ -35,7 +35,7 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
             Boss Quest Görevleri
           </h2>
           <p className="text-xs text-muted-foreground">
-            Kilitli yetkinlik düğümlerini açmak ve bir üst RPG sınıfına evrimleşmek için üretilen somut mühendislik görevleri.
+            Kilitli yetkinlik düğümlerini açmak ve bir üst aşama çerçevesine (Bronze → Grand Architect) yükselmek için üretilen somut mühendislik görevleri.
           </p>
         </div>
         <span className="tabular-nums rounded-full border border-border bg-secondary px-3 py-1 font-mono text-xs text-muted-foreground">

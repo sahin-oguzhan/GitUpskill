@@ -100,7 +100,7 @@ class Phase4StorageAndEventsApiTest {
                         .content("{\"githubUsername\":\"octocat\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.level").value(1))
-                .andExpect(jsonPath("$.characterRank.code").value("APPRENTICE"));
+                .andExpect(jsonPath("$.characterRank.code").value("BRONZE"));
 
         // 2. Re-scan after adding rich repo -> evolves to Battlemage (Level 4+) & emits USER_LEVELED_UP!
         when(gitHubRepoClient.listPublicRepositories(eq(target), isNull(), anyInt()))
@@ -138,7 +138,7 @@ class Phase4StorageAndEventsApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"githubUsername\":\"octocat\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.characterRank.code").value("BATTLEMAGE"))
+                .andExpect(jsonPath("$.characterRank.code").value("GOLD"))
                 .andReturn();
 
         JsonNode rescanBody = objectMapper.readTree(rescanResult.getResponse().getContentAsString());

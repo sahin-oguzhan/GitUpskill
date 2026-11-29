@@ -21,9 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TechTree — Open-Source GitHub Skill Tree & Holographic Developer Card",
+  title: "TechTree — Open-Source GitHub Skill Tree & Rank-Border Developer Card",
   description:
-    "GitHub repolarından otomatik Skill Tree, 3D holografik RPG geliştirici kartı (Çırak -> Battlemage -> Grand Architect), Boss Quest görevleri ve README embed kodu üretin.",
+    "GitHub repolarından otomatik Skill Tree, gerçek GitHub avatarlı 6 aşamalı çerçeve evrimi kartı (Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect), Boss Quest görevleri ve README embed kodu üretin.",
 };
 
 export default function RootLayout({

@@ -16,14 +16,14 @@ class TechTreeMetricsServiceTest {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         TechTreeMetricsService metrics = new TechTreeMetricsService(registry);
 
-        metrics.recordScanCompleted(CharacterRank.BATTLEMAGE, Duration.ofMillis(240));
+        metrics.recordScanCompleted(CharacterRank.DIAMOND, Duration.ofMillis(240));
         metrics.recordLevelUp(CharacterRank.GRAND_ARCHITECT);
         metrics.recordCardPresigned("PUT", CardAssetFormat.PNG);
         metrics.recordCardStored(CardAssetFormat.SVG);
 
-        assertThat(registry.get("techtree.scans.completed").tag("rank", "BATTLEMAGE").counter().count())
+        assertThat(registry.get("techtree.scans.completed").tag("rank", "DIAMOND").counter().count())
                 .isEqualTo(1.0);
-        assertThat(registry.get("techtree.scans.duration").tag("rank", "BATTLEMAGE").timer().count())
+        assertThat(registry.get("techtree.scans.duration").tag("rank", "DIAMOND").timer().count())
                 .isEqualTo(1L);
         assertThat(registry.get("techtree.levelups.total").tag("new_rank", "GRAND_ARCHITECT").counter().count())
                 .isEqualTo(1.0);

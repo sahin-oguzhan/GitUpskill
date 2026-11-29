@@ -35,13 +35,22 @@ import { SkillTreeMap } from "./SkillTreeMap";
 export function TechTreeWorkspace() {
   const searchParams = useSearchParams();
   const initialDemoKey = (findDemoPreset(searchParams.get("demo"))?.key ??
-    "battlemage") as DemoPresetKey;
+    "gold") as DemoPresetKey;
   const defaultPreset =
-    DEMO_PRESETS.find((p) => p.key === initialDemoKey) ?? DEMO_PRESETS[1];
+    DEMO_PRESETS.find((p) => p.key === initialDemoKey) ?? DEMO_PRESETS[2];
 
-  const [usernameInput, setUsernameInput] = useState(
-    searchParams.get("user") ?? ""
-  );
+  const initialQueryUser = searchParams.get("user") ?? "";
+  const validQueryUser = validateGitHubUsername(initialQueryUser);
+  const initialSnapshot =
+    validQueryUser.valid && validQueryUser.value
+      ? {
+          ...defaultPreset.snapshot,
+          githubUsername: validQueryUser.value,
+          canonicalUsername: validQueryUser.canonical ?? validQueryUser.value.toLowerCase(),
+        }
+      : defaultPreset.snapshot;
+
+  const [usernameInput, setUsernameInput] = useState(initialQueryUser);
   const [inputError, setInputError] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
@@ -50,7 +59,7 @@ export function TechTreeWorkspace() {
     defaultPreset.key
   );
   const [snapshot, setSnapshot] = useState<TechTreeSnapshotResponse>(
-    defaultPreset.snapshot
+    initialSnapshot
   );
   const [activities, setActivities] = useState<ActivityEntry[]>(
     defaultPreset.activities
@@ -79,15 +88,25 @@ export function TechTreeWorkspace() {
   const handleSelectDemoPreset = (key: DemoPresetKey) => {
     const preset = DEMO_PRESETS.find((p) => p.key === key);
     if (!preset) return;
+    const typedCheck = validateGitHubUsername(usernameInput);
+    const previewUsername =
+      typedCheck.valid && typedCheck.value
+        ? typedCheck.value
+        : preset.snapshot.githubUsername;
+
     setActiveDemoKey(preset.key);
-    setSnapshot(preset.snapshot);
+    setSnapshot({
+      ...preset.snapshot,
+      githubUsername: previewUsername,
+      canonicalUsername: previewUsername.toLowerCase(),
+    });
     setActivities(preset.activities);
     setScanError(null);
     setInputError(null);
     const firstUnlocked = preset.snapshot.nodes.find((n) => n.status === "UNLOCKED");
     setSelectedNodeId(firstUnlocked?.id ?? preset.snapshot.nodes[0]?.id ?? null);
     setLiveStatusMessage(
-      `Demo Modu güncellendi: ${preset.labelTr} (${preset.snapshot.totalXp} XP, Seviye ${preset.snapshot.level}).`
+      `Demo Modu güncellendi: ${preset.labelTr} (@${previewUsername}, ${preset.snapshot.totalXp} XP, Seviye ${preset.snapshot.level}).`
     );
   };
 
@@ -217,8 +236,8 @@ export function TechTreeWorkspace() {
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 Giriş yapmadan yalnızca bir <code className="font-mono text-foreground">githubUsername</code> girerek
-                açık depolarınızı tarayın; XP seviyenizi, evrimleşen RPG geliştirici kartınızı ve kilitli düğümler
-                için Boss Quest görevlerinizi anında oluşturun.
+                açık depolarınızı tarayın; gerçek GitHub avatarınızla 6 aşamalı çerçeve evrimini (Bronze → Grand Architect)
+                ve kilitli düğümler için Boss Quest görevlerinizi anında oluşturun.
               </p>
             </div>
 
@@ -304,18 +323,22 @@ export function TechTreeWorkspace() {
             </div>
           )}
 
-          {/* Zero-Setup Demo Mode Bar (Evolution Preview: Çırak -> Battlemage -> Grand Architect) */}
+          {/* Zero-Setup Demo Mode Bar (6-Tier Frame Evolution: Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect) */}
           <div className="mt-6 border-t border-border pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Kurulumsuz Demo Modu — Karakter Evrimi Önizlemesi
+                  Kurulumsuz Demo Modu — 6 Aşamalı Çerçeve Evrimi Önizlemesi
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Backend veya GitHub API olmadan 3 evrim aşamasını anında karşılaştırın:
+                  Yukarıya kendi kullanıcı adınızı yazıp 6 çerçeveyi gerçek GitHub avatarınızla anında önizleyebilirsiniz.
                 </p>
               </div>
-              <div role="group" aria-label="Demo profil seçimi" className="flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-label="6 aşamalı demo çerçeve seçimi"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+              >
                 {DEMO_PRESETS.map((preset) => {
                   const isActive = activeDemoKey === preset.key;
                   return (
@@ -324,14 +347,22 @@ export function TechTreeWorkspace() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => handleSelectDemoPreset(preset.key)}
-                      className={`tactile-press focus-ring flex min-h-[44px] flex-col items-start justify-center rounded-xl border px-3.5 py-1.5 text-left ${
+                      className={`tactile-press focus-ring flex min-h-[48px] flex-col items-start justify-center rounded-xl border px-3 py-1.5 text-left ${
                         isActive
                           ? "border-sky-400/60 bg-sky-950/40 text-foreground"
                           : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <span className="font-display text-xs font-semibold">{preset.labelTr}</span>
-                      <span className="font-mono text-[10px] opacity-80">{preset.subtitleTr}</span>
+                      <span className="inline-flex items-center gap-1.5 font-display text-xs font-semibold">
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 rounded-full ${preset.accentDot}`}
+                        />
+                        <span>{preset.labelTr}</span>
+                      </span>
+                      <span className="mt-0.5 font-mono text-[10px] opacity-80">
+                        {preset.levelRangeTr}
+                      </span>
                     </button>
                   );
                 })}

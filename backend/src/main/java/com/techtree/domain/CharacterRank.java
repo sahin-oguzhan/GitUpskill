@@ -1,15 +1,21 @@
 package com.techtree.domain;
 
 /**
- * Evolving RPG character classes driving the Phase 5 holographic developer card.
- * Level 1-3: Çırak (Apprentice)
- * Level 4-7: Battlemage
- * Level 8+:  Grand Architect
+ * Six-tier LoL-style collectible rank frame progression:
+ * Level 1-2:   Bronze
+ * Level 3-4:   Silver
+ * Level 5-6:   Gold
+ * Level 7-8:   Platinum
+ * Level 9-10:  Diamond
+ * Level 11+:   Grand Architect
  */
 public enum CharacterRank {
-    APPRENTICE("Çırak", "Apprentice", 1, 3),
-    BATTLEMAGE("Battlemage", "Battlemage", 4, 7),
-    GRAND_ARCHITECT("Grand Architect", "Grand Architect", 8, Integer.MAX_VALUE);
+    BRONZE("Bronze", "Bronze", 1, 2),
+    SILVER("Silver", "Silver", 3, 4),
+    GOLD("Gold", "Gold", 5, 6),
+    PLATINUM("Platinum", "Platinum", 7, 8),
+    DIAMOND("Diamond", "Diamond", 9, 10),
+    GRAND_ARCHITECT("Grand Architect", "Grand Architect", 11, Integer.MAX_VALUE);
 
     private final String displayTitleTr;
     private final String displayTitleEn;
@@ -27,10 +33,19 @@ public enum CharacterRank {
         if (level >= GRAND_ARCHITECT.minLevel) {
             return GRAND_ARCHITECT;
         }
-        if (level >= BATTLEMAGE.minLevel) {
-            return BATTLEMAGE;
+        if (level >= DIAMOND.minLevel) {
+            return DIAMOND;
         }
-        return APPRENTICE;
+        if (level >= PLATINUM.minLevel) {
+            return PLATINUM;
+        }
+        if (level >= GOLD.minLevel) {
+            return GOLD;
+        }
+        if (level >= SILVER.minLevel) {
+            return SILVER;
+        }
+        return BRONZE;
     }
 
     public String displayTitleTr() {
