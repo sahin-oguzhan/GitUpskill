@@ -126,6 +126,19 @@ npm run lint && npm run build
 
 ---
 
+## Yol Haritası
+
+Detaylı faz tanımları için [docs/ROADMAP.md](./docs/ROADMAP.md) dokümanını inceleyin:
+
+- **Faz 0 & Faz 1 (Tamamlandı):** Skill/kural entegrasyonu, monorepo iskeleti ve Docker/K8s/Terraform altyapısı.
+- **Faz 2 (Aktif):** Oturumsuz `githubUsername` ana akışı, opsiyonel GitHub OAuth, IP/kullanıcı bazlı Rate Limiting ve katı girdi validasyonu.
+- **Faz 3:** `pom.xml`, `package.json`, `Dockerfile`, `k8s`, `.github/workflows` ve `*.tf` dosyalarını ayrıştıran **Repo Scanner & Parser Engine**, XP/seviye hesaplaması ve kilitli düğümler için **Boss Quest** üreticisi.
+- **Faz 4:** Apache Kafka olay akışı ve AWS S3 / LocalStack Presigned URL depolama hattı.
+- **Faz 5:** İnteraktif Skill Tree, seviye atladıkça evrimleşen (`Çırak -> Battlemage -> Grand Architect`) **3D holografik kart**, `@resvg/resvg-js` SVG->PNG üretimi, **GitHub README embed kodu** ve kurulumsuz **Demo Modu**.
+- **Faz 6:** CI/CD, gözlemlenebilirlik ve açık kaynak yayın hazırlığı.
+
+---
+
 ## Lisans
 
 Bu proje [MIT Lisansı](./LICENSE) altında lisanslanmıştır. © 2026 Oğuzhan Şahin.

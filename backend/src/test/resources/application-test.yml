@@ -6,3 +6,10 @@ spring:
       - org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration
       - org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration
       - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+
+app:
+  security:
+    jwt:
+      secret: test-only-signing-secret-with-at-least-32-bytes-length-2026
+    rate-limit:
+      trusted-proxies: 10.0.0.1,127.0.0.1,::1
