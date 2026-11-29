@@ -1,0 +1,61 @@
+server:
+  port: ${BACKEND_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: techtree-backend
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:techtree}
+    username: ${POSTGRES_USER:techtree}
+    password: ${POSTGRES_PASSWORD:techtree_secret}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    properties:
+      hibernate:
+        format_sql: true
+
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_USER:techtree}:${MONGO_PASSWORD:techtree_secret}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:techtree}?authSource=admin
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:techtree-backend-group}
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.techtree.*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+app:
+  aws:
+    s3:
+      endpoint: ${AWS_S3_ENDPOINT:http://localhost:4566}
+      region: ${AWS_REGION:eu-central-1}
+      bucket-name: ${AWS_S3_BUCKET:techtree-assets}
+      access-key: ${AWS_ACCESS_KEY_ID:test}
+      secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+      path-style-access: ${AWS_S3_PATH_STYLE:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
