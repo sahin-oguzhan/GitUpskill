@@ -2,6 +2,7 @@ package com.techtree.common.web;
 
 import com.techtree.scanner.GitHubRepoClient;
 import com.techtree.security.ratelimit.RateLimitExceededException;
+import com.techtree.storage.CardStorageService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -114,6 +115,25 @@ public class GlobalApiExceptionHandler {
         log.warn("Upstream GitHub scan failure class={}", ex.getClass().getSimpleName());
         ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "GitHub Scan Unavailable",
                 "Unable to scan public GitHub repositories at this time.", request);
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(problem);
+    }
+
+    @ExceptionHandler(CardStorageService.CardAssetNotFoundException.class)
+    public ResponseEntity<ProblemDetail> handleCardAssetNotFound(
+            CardStorageService.CardAssetNotFoundException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = problem(HttpStatus.NOT_FOUND, "Card Asset Not Found",
+                "The requested holographic card asset does not exist.", request);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    @ExceptionHandler(CardStorageService.CardStorageException.class)
+    public ResponseEntity<ProblemDetail> handleCardStorageFailure(
+            CardStorageService.CardStorageException ex,
+            HttpServletRequest request) {
+        log.warn("Object storage operation failed class={}", ex.getClass().getSimpleName());
+        ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "Object Storage Unavailable",
+                "Unable to access card asset storage at this time.", request);
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(problem);
     }
 

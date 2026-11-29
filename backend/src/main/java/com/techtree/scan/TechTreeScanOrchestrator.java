@@ -3,9 +3,13 @@ package com.techtree.scan;
 import com.techtree.common.validation.GitHubUsername;
 import com.techtree.domain.BossQuest;
 import com.techtree.domain.BossQuestGenerator;
+import com.techtree.domain.CharacterRank;
 import com.techtree.domain.SkillTreeCatalog;
 import com.techtree.domain.TechTreeSnapshot;
 import com.techtree.domain.XpCalculationEngine;
+import com.techtree.events.DomainEventPublisher;
+import com.techtree.events.ScanCompletedEvent;
+import com.techtree.events.UserLeveledUpEvent;
 import com.techtree.persistence.TechTreePersistencePort;
 import com.techtree.scanner.RepoScannerEngine;
 import com.techtree.scanner.ScannerProperties;
@@ -20,11 +24,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * End-to-end Phase 3 scan orchestrator:
- * 1. Scans public GitHub repositories via 6 artifact parsers (using optional server-side OAuth token if present).
+ * End-to-end scan orchestrator:
+ * 1. Scans public GitHub repositories via 6 artifact parsers.
  * 2. Evaluates XP, level, node mastery, and RPG character rank (Çırak -> Battlemage -> Grand Architect).
  * 3. Generates Boss Quests for locked and available frontier nodes.
  * 4. Persists summary to PostgreSQL and full DAG snapshot to MongoDB.
+ * 5. Publishes ScanCompletedEvent and (on level/rank progression) UserLeveledUpEvent to Kafka.
  */
 @Service
 public class TechTreeScanOrchestrator {
@@ -35,6 +40,7 @@ public class TechTreeScanOrchestrator {
     private final SkillTreeCatalog catalog;
     private final TechTreePersistencePort persistencePort;
     private final GitHubOAuthSessionStore oauthSessionStore;
+    private final DomainEventPublisher eventPublisher;
     private final ScannerProperties scannerProperties;
     private final Clock clock;
 
@@ -45,6 +51,7 @@ public class TechTreeScanOrchestrator {
             SkillTreeCatalog catalog,
             TechTreePersistencePort persistencePort,
             GitHubOAuthSessionStore oauthSessionStore,
+            DomainEventPublisher eventPublisher,
             ScannerProperties scannerProperties,
             Clock clock) {
         this.scannerEngine = scannerEngine;
@@ -53,11 +60,14 @@ public class TechTreeScanOrchestrator {
         this.catalog = catalog;
         this.persistencePort = persistencePort;
         this.oauthSessionStore = oauthSessionStore;
+        this.eventPublisher = eventPublisher;
         this.scannerProperties = scannerProperties;
         this.clock = clock;
     }
 
     public TechTreeSnapshot scanAndPersist(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
+        Optional<TechTreeSnapshot> previous = persistencePort.findLatestByCanonicalUsername(targetUsername.canonical());
+
         String optionalGitHubToken = optionalCaller != null
                 ? oauthSessionStore.find(optionalCaller.tokenId()).orElse(null)
                 : null;
@@ -88,7 +98,43 @@ public class TechTreeScanOrchestrator {
                 catalog.allEdges(),
                 bossQuests);
 
-        return persistencePort.save(snapshot);
+        TechTreeSnapshot saved = persistencePort.save(snapshot);
+
+        Integer previousLevel = previous.map(TechTreeSnapshot::level).orElse(null);
+        CharacterRank previousRank = previous.map(TechTreeSnapshot::characterRank).orElse(null);
+
+        eventPublisher.publishScanCompleted(new ScanCompletedEvent(
+                UUID.randomUUID().toString(),
+                "1.0",
+                saved.snapshotId(),
+                saved.canonicalUsername(),
+                saved.githubUsername(),
+                saved.totalXp(),
+                saved.level(),
+                previousLevel,
+                saved.characterRank(),
+                previousRank,
+                saved.unlockedNodesCount(),
+                saved.scannedRepositories().size(),
+                scannedAt));
+
+        if (previous.isPresent()
+                && (saved.level() > previous.get().level()
+                        || saved.characterRank() != previous.get().characterRank())) {
+            eventPublisher.publishUserLeveledUp(new UserLeveledUpEvent(
+                    UUID.randomUUID().toString(),
+                    "1.0",
+                    saved.canonicalUsername(),
+                    saved.githubUsername(),
+                    previous.get().level(),
+                    saved.level(),
+                    previous.get().characterRank(),
+                    saved.characterRank(),
+                    saved.totalXp(),
+                    scannedAt));
+        }
+
+        return saved;
     }
 
     public Optional<TechTreeSnapshot> findLatestSnapshot(GitHubUsername targetUsername) {
