@@ -139,15 +139,16 @@ public class XpCalculationEngine {
     }
 
     /**
-     * Progressive quadratic XP threshold:
-     * L1=0, L2=250, L3=650, L4=1200 (Battlemage), L5=1900, L6=2750, L7=3750, L8=4900 (Grand Architect).
+     * Progressive quadratic XP threshold across 6 rank frame tiers:
+     * Bronze (L1=0, L2=180), Silver (L3=450, L4=810), Gold (L5=1260, L6=1800),
+     * Platinum (L7=2430, L8=3150), Diamond (L9=3960, L10=4860), Grand Architect (L11=5850+).
      */
     public static int xpRequiredForLevel(int level) {
         if (level <= 1) {
             return 0;
         }
         int n = level - 1;
-        return (75 * n * n) + (175 * n);
+        return (45 * n * n) + (135 * n);
     }
 
     public static int computeLevel(int totalXp) {

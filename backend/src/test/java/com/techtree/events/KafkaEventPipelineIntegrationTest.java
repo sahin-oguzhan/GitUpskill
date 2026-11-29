@@ -60,10 +60,10 @@ class KafkaEventPipelineIntegrationTest {
         Instant now = Instant.parse("2026-11-29T19:00:00Z");
         ScanCompletedEvent scanEvent = new ScanCompletedEvent(
                 "evt-scan-001", "1.0", "snap-00000001", "octocat", "OctoCat",
-                1500, 4, 2, CharacterRank.BATTLEMAGE, CharacterRank.APPRENTICE, 6, 3, now);
+                1500, 5, 2, CharacterRank.GOLD, CharacterRank.BRONZE, 6, 3, now);
         UserLeveledUpEvent levelUpEvent = new UserLeveledUpEvent(
                 "evt-lvl-001", "1.0", "octocat", "OctoCat",
-                2, 4, CharacterRank.APPRENTICE, CharacterRank.BATTLEMAGE, 1500, now.plusSeconds(1));
+                2, 5, CharacterRank.BRONZE, CharacterRank.GOLD, 1500, now.plusSeconds(1));
         CardAssetReadyEvent cardEvent = new CardAssetReadyEvent(
                 "evt-card-001", "1.0", "octocat", "snap-00000001",
                 "cards/octocat/snap-00000001.png", "image/png", 42_000, now.plusSeconds(2));

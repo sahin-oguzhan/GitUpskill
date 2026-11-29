@@ -53,10 +53,15 @@ export const SKILL_EDGES: SkillEdge[] = CATALOG_SEEDS.flatMap((node) =>
   }))
 );
 
+/**
+ * Synced 1:1 with backend XpCalculationEngine.xpRequiredForLevel(level):
+ * L1=0, L2=180 (Bronze), L3=450, L4=810 (Silver), L5=1260, L6=1800 (Gold),
+ * L7=2430, L8=3150 (Platinum), L9=3960, L10=4860 (Diamond), L11=5850+ (Grand Architect)
+ */
 function xpRequiredForLevel(level: number): number {
   if (level <= 1) return 0;
   const n = level - 1;
-  return 75 * n * n + 175 * n;
+  return 45 * n * n + 135 * n;
 }
 
 function computeLevel(totalXp: number): number {
@@ -73,13 +78,22 @@ function rankFromLevel(level: number): {
   titleEn: string;
   minLevel: number;
 } {
-  if (level >= 8) {
-    return { code: "GRAND_ARCHITECT", titleTr: "Grand Architect", titleEn: "Grand Architect", minLevel: 8 };
+  if (level >= 11) {
+    return { code: "GRAND_ARCHITECT", titleTr: "Grand Architect", titleEn: "Grand Architect", minLevel: 11 };
   }
-  if (level >= 4) {
-    return { code: "BATTLEMAGE", titleTr: "Battlemage", titleEn: "Battlemage", minLevel: 4 };
+  if (level >= 9) {
+    return { code: "DIAMOND", titleTr: "Diamond", titleEn: "Diamond", minLevel: 9 };
   }
-  return { code: "APPRENTICE", titleTr: "Çırak", titleEn: "Apprentice", minLevel: 1 };
+  if (level >= 7) {
+    return { code: "PLATINUM", titleTr: "Platinum", titleEn: "Platinum", minLevel: 7 };
+  }
+  if (level >= 5) {
+    return { code: "GOLD", titleTr: "Gold", titleEn: "Gold", minLevel: 5 };
+  }
+  if (level >= 3) {
+    return { code: "SILVER", titleTr: "Silver", titleEn: "Silver", minLevel: 3 };
+  }
+  return { code: "BRONZE", titleTr: "Bronze", titleEn: "Bronze", minLevel: 1 };
 }
 
 function computeMastery(xp: number, maxXp: number): number {
@@ -92,7 +106,10 @@ function computeMastery(xp: number, maxXp: number): number {
   return 1;
 }
 
-const DEMO_QUEST_BANK: Record<string, Omit<BossQuest, "questId" | "targetSkillId" | "targetSkillName" | "prerequisitesMet">> = {
+const DEMO_QUEST_BANK: Record<
+  string,
+  Omit<BossQuest, "questId" | "targetSkillId" | "targetSkillName" | "prerequisitesMet">
+> = {
   "spring-boot": {
     bossTitle: "Awaken the Spring Engine",
     difficulty: "NORMAL",
@@ -275,6 +292,19 @@ const DEMO_QUEST_BANK: Record<string, Omit<BossQuest, "questId" | "targetSkillId
   },
 };
 
+function ev(
+  repositoryName: string,
+  filePath: string,
+  artifactType: SkillEvidence["artifactType"],
+  xpAwarded: number,
+  summary: string
+): { xp: number; evidences: SkillEvidence[] } {
+  return {
+    xp: xpAwarded,
+    evidences: [{ repositoryName, filePath, artifactType, xpAwarded, summary }],
+  };
+}
+
 function buildDemoSnapshot(
   presetId: string,
   githubUsername: string,
@@ -353,7 +383,7 @@ function buildDemoSnapshot(
     snapshotId: `demo-${presetId}-2026`,
     githubUsername,
     canonicalUsername: githubUsername.toLowerCase(),
-    scannedAt: "2026-11-29T18:30:00Z",
+    scannedAt: "2026-11-29T20:00:00Z",
     totalXp,
     level,
     currentLevelFloorXp,
@@ -369,210 +399,233 @@ function buildDemoSnapshot(
   };
 }
 
-export type DemoPresetKey = "apprentice" | "battlemage" | "grand-architect";
+export type DemoPresetKey =
+  | "bronze"
+  | "silver"
+  | "gold"
+  | "platinum"
+  | "diamond"
+  | "grand-architect";
 
 export interface DemoPresetOption {
   key: DemoPresetKey;
   labelTr: string;
-  subtitleTr: string;
+  levelRangeTr: string;
+  accentDot: string;
   snapshot: TechTreeSnapshotResponse;
   activities: ActivityEntry[];
 }
 
 export const DEMO_PRESETS: DemoPresetOption[] = [
   {
-    key: "apprentice",
-    labelTr: "Çırak",
-    subtitleTr: "Seviye 2 • Temel Yığın",
-    snapshot: buildDemoSnapshot(
-      "apprentice",
-      "apprentice-dev",
-      ["starter-api", "portfolio-ts"],
-      {
-        "java-core": {
-          xp: 220,
-          evidences: [{ repositoryName: "starter-api", filePath: "pom.xml", artifactType: "POM_XML", xpAwarded: 220, summary: "Maven project targeting Java 21" }],
-        },
-        typescript: {
-          xp: 200,
-          evidences: [{ repositoryName: "portfolio-ts", filePath: "package.json", artifactType: "PACKAGE_JSON", xpAwarded: 200, summary: "TypeScript configured in package.json" }],
-        },
-        docker: {
-          xp: 210,
-          evidences: [{ repositoryName: "starter-api", filePath: "Dockerfile", artifactType: "DOCKERFILE", xpAwarded: 210, summary: "Containerized Dockerfile (slim/alpine base)" }],
-        },
-      }
-    ),
+    key: "bronze",
+    labelTr: "Bronze",
+    levelRangeTr: "Lvl 1–2",
+    accentDot: "bg-[#CD8A5C]",
+    snapshot: buildDemoSnapshot("bronze", "octocat", ["hello-maven"], {
+      "java-core": ev("hello-maven", "pom.xml", "POM_XML", 280, "Maven project targeting Java 21"),
+    }),
     activities: [
       {
-        eventId: "demo-evt-a1",
+        eventId: "demo-evt-bronze-1",
         eventType: "SCAN_COMPLETED",
-        canonicalUsername: "apprentice-dev",
-        summary: "Scanned 2 repositories: 630 XP (Level 2 — Çırak, 3 skills unlocked)",
-        occurredAt: "2026-11-29T18:30:00Z",
+        canonicalUsername: "octocat",
+        summary: "Scanned 1 repository: 280 XP (Level 2 — Bronze, 1 skill unlocked)",
+        occurredAt: "2026-11-29T20:00:00Z",
       },
     ],
   },
   {
-    key: "battlemage",
-    labelTr: "Battlemage",
-    subtitleTr: "Seviye 5 • Full-Stack & CI",
-    snapshot: buildDemoSnapshot(
-      "battlemage",
-      "battlemage-eng",
-      ["techtree-api", "techtree-web", "ops-starter"],
+    key: "silver",
+    labelTr: "Silver",
+    levelRangeTr: "Lvl 3–4",
+    accentDot: "bg-slate-300",
+    snapshot: buildDemoSnapshot("silver", "octocat", ["starter-api", "web-ui"], {
+      "java-core": ev("starter-api", "pom.xml", "POM_XML", 260, "Maven project targeting Java 21"),
+      typescript: ev("web-ui", "package.json", "PACKAGE_JSON", 240, "Strict TypeScript contracts"),
+      docker: ev("starter-api", "Dockerfile", "DOCKERFILE", 240, "Containerized Alpine Dockerfile"),
+      "github-actions": ev("starter-api", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 220, "GitHub Actions CI build check"),
+    }),
+    activities: [
       {
-        "java-core": {
-          xp: 310,
-          evidences: [{ repositoryName: "techtree-api", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 310, summary: "Maven project targeting Java 21" }],
-        },
-        "spring-boot": {
-          xp: 340,
-          evidences: [{ repositoryName: "techtree-api", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 340, summary: "Spring Boot with Actuator/Validation" }],
-        },
-        "spring-security": {
-          xp: 300,
-          evidences: [{ repositoryName: "techtree-api", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 300, summary: "Spring Security dependency detected" }],
-        },
-        typescript: {
-          xp: 260,
-          evidences: [{ repositoryName: "techtree-web", filePath: "frontend/package.json", artifactType: "PACKAGE_JSON", xpAwarded: 260, summary: "TypeScript configured in package.json" }],
-        },
-        react: {
-          xp: 280,
-          evidences: [{ repositoryName: "techtree-web", filePath: "frontend/package.json", artifactType: "PACKAGE_JSON", xpAwarded: 280, summary: "React UI framework" }],
-        },
-        nextjs: {
-          xp: 310,
-          evidences: [{ repositoryName: "techtree-web", filePath: "frontend/package.json", artifactType: "PACKAGE_JSON", xpAwarded: 310, summary: "Next.js web application" }],
-        },
-        postgresql: {
-          xp: 250,
-          evidences: [{ repositoryName: "techtree-api", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 250, summary: "PostgreSQL / Spring Data JPA persistence" }],
-        },
-        docker: {
-          xp: 340,
-          evidences: [{ repositoryName: "ops-starter", filePath: "Dockerfile", artifactType: "DOCKERFILE", xpAwarded: 340, summary: "Hardened Dockerfile (multi-stage build, non-root USER)" }],
-        },
-        "github-actions": {
-          xp: 260,
-          evidences: [{ repositoryName: "techtree-api", filePath: ".github/workflows/ci.yml", artifactType: "GITHUB_WORKFLOW", xpAwarded: 260, summary: "GitHub Actions CI/CD (scoped GITHUB_TOKEN permissions)" }],
-        },
+        eventId: "demo-evt-silver-2",
+        eventType: "USER_LEVELED_UP",
+        canonicalUsername: "octocat",
+        summary: "Evolved from Bronze to Silver (Level 2 -> 4, 960 XP)",
+        occurredAt: "2026-11-29T20:00:02Z",
+      },
+      {
+        eventId: "demo-evt-silver-1",
+        eventType: "SCAN_COMPLETED",
+        canonicalUsername: "octocat",
+        summary: "Scanned 2 repositories: 960 XP (Level 4 — Silver, 4 skills unlocked)",
+        occurredAt: "2026-11-29T20:00:00Z",
+      },
+    ],
+  },
+  {
+    key: "gold",
+    labelTr: "Gold",
+    levelRangeTr: "Lvl 5–6",
+    accentDot: "bg-amber-400",
+    snapshot: buildDemoSnapshot("gold", "octocat", ["techtree-api", "techtree-web"], {
+      "java-core": ev("techtree-api", "backend/pom.xml", "POM_XML", 300, "Maven project targeting Java 21"),
+      "spring-boot": ev("techtree-api", "backend/pom.xml", "POM_XML", 340, "Spring Boot 3 with Actuator & Validation"),
+      typescript: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 260, "Strict TypeScript contracts"),
+      react: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 290, "React 19 component architecture"),
+      postgresql: ev("techtree-api", "backend/pom.xml", "POM_XML", 280, "PostgreSQL + Spring Data JPA"),
+      docker: ev("techtree-api", "backend/Dockerfile", "DOCKERFILE", 320, "Multi-stage non-root Dockerfile"),
+      "github-actions": ev("techtree-api", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 260, "GitHub Actions CI pipeline"),
+    }),
+    activities: [
+      {
+        eventId: "demo-evt-gold-2",
+        eventType: "USER_LEVELED_UP",
+        canonicalUsername: "octocat",
+        summary: "Evolved from Silver to Gold (Level 4 -> 6, 2050 XP)",
+        occurredAt: "2026-11-29T20:00:02Z",
+      },
+      {
+        eventId: "demo-evt-gold-1",
+        eventType: "SCAN_COMPLETED",
+        canonicalUsername: "octocat",
+        summary: "Scanned 2 repositories: 2050 XP (Level 6 — Gold, 7 skills unlocked)",
+        occurredAt: "2026-11-29T20:00:00Z",
+      },
+    ],
+  },
+  {
+    key: "platinum",
+    labelTr: "Platinum",
+    levelRangeTr: "Lvl 7–8",
+    accentDot: "bg-teal-300",
+    snapshot: buildDemoSnapshot(
+      "platinum",
+      "octocat",
+      ["techtree-api", "techtree-web", "cloud-ops"],
+      {
+        "java-core": ev("techtree-api", "backend/pom.xml", "POM_XML", 340, "Maven project targeting Java 21"),
+        "spring-boot": ev("techtree-api", "backend/pom.xml", "POM_XML", 390, "Spring Boot 3 with Actuator & Validation"),
+        "spring-security": ev("techtree-api", "backend/pom.xml", "POM_XML", 380, "Stateless HS256 JWT + Rate Limiting"),
+        typescript: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 310, "Strict TypeScript contracts"),
+        react: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 340, "React 19 UI engineering"),
+        nextjs: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 390, "Next.js 15 App Router standalone"),
+        "tailwind-css": ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 300, "Tokenized Tailwind design system"),
+        postgresql: ev("techtree-api", "backend/pom.xml", "POM_XML", 330, "PostgreSQL + Spring Data JPA"),
+        docker: ev("cloud-ops", "backend/Dockerfile", "DOCKERFILE", 360, "Hardened multi-stage Dockerfile"),
+        "github-actions": ev("cloud-ops", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 340, "Scoped CI/CD pipeline"),
       }
     ),
     activities: [
       {
-        eventId: "demo-evt-b2",
+        eventId: "demo-evt-plat-2",
         eventType: "USER_LEVELED_UP",
-        canonicalUsername: "battlemage-eng",
-        summary: "Evolved from Çırak to Battlemage (Level 3 -> 5, 2650 XP)",
-        occurredAt: "2026-11-29T18:30:02Z",
+        canonicalUsername: "octocat",
+        summary: "Evolved from Gold to Platinum (Level 6 -> 8, 3480 XP)",
+        occurredAt: "2026-11-29T20:00:02Z",
       },
       {
-        eventId: "demo-evt-b1",
+        eventId: "demo-evt-plat-1",
         eventType: "SCAN_COMPLETED",
-        canonicalUsername: "battlemage-eng",
-        summary: "Scanned 3 repositories: 2650 XP (Level 5 — Battlemage, 9 skills unlocked)",
-        occurredAt: "2026-11-29T18:30:00Z",
+        canonicalUsername: "octocat",
+        summary: "Scanned 3 repositories: 3480 XP (Level 8 — Platinum, 10 skills unlocked)",
+        occurredAt: "2026-11-29T20:00:00Z",
+      },
+    ],
+  },
+  {
+    key: "diamond",
+    labelTr: "Diamond",
+    levelRangeTr: "Lvl 9–10",
+    accentDot: "bg-sky-400",
+    snapshot: buildDemoSnapshot(
+      "diamond",
+      "octocat",
+      ["TechTree", "event-mesh", "k8s-platform"],
+      {
+        "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 370, "Maven project targeting Java 21"),
+        "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 430, "Spring Boot 3 with Actuator & Validation"),
+        "spring-security": ev("TechTree", "backend/pom.xml", "POM_XML", 420, "Spring Security + Rate Limiting + OAuth"),
+        typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 330, "Strict TypeScript contracts"),
+        react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "React 19 interactive DAG UI"),
+        nextjs: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 420, "Next.js 15 App Router + @resvg/resvg-js"),
+        "tailwind-css": ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 320, "Tailwind CSS + Lucide token craft"),
+        postgresql: ev("TechTree", "backend/pom.xml", "POM_XML", 360, "PostgreSQL + Spring Data JPA"),
+        mongodb: ev("TechTree", "backend/pom.xml", "POM_XML", 340, "MongoDB DAG snapshot store"),
+        "apache-kafka": ev("event-mesh", "pom.xml", "POM_XML", 440, "Apache Kafka KRaft streaming"),
+        docker: ev("TechTree", "backend/Dockerfile", "DOCKERFILE", 400, "Multi-stage non-root Dockerfile"),
+        kubernetes: ev("k8s-platform", "infra/k8s/hpa.yaml", "KUBERNETES_MANIFEST", 460, "Kubernetes Deployment + HPA + Probes"),
+        "github-actions": ev("TechTree", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 350, "CI/CD pipeline with matrix builds"),
+        "automated-testing": ev("TechTree", "backend/pom.xml", "POM_XML", 360, "JUnit 5 + EmbeddedKafka + Testcontainers"),
+      }
+    ),
+    activities: [
+      {
+        eventId: "demo-evt-dia-2",
+        eventType: "USER_LEVELED_UP",
+        canonicalUsername: "octocat",
+        summary: "Evolved from Platinum to Diamond (Level 8 -> 10, 5370 XP)",
+        occurredAt: "2026-11-29T20:00:02Z",
+      },
+      {
+        eventId: "demo-evt-dia-1",
+        eventType: "SCAN_COMPLETED",
+        canonicalUsername: "octocat",
+        summary: "Scanned 3 repositories: 5370 XP (Level 10 — Diamond, 14 skills unlocked)",
+        occurredAt: "2026-11-29T20:00:00Z",
       },
     ],
   },
   {
     key: "grand-architect",
     labelTr: "Grand Architect",
-    subtitleTr: "Seviye 9 • Cloud-Native",
+    levelRangeTr: "Lvl 11+",
+    accentDot: "bg-purple-400",
     snapshot: buildDemoSnapshot(
       "grand-architect",
-      "grand-architect",
+      "octocat",
       ["TechTree", "event-mesh-platform", "cloud-infra-modules"],
       {
-        "java-core": {
-          xp: 390,
-          evidences: [{ repositoryName: "TechTree", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 390, summary: "Maven project targeting Java 21" }],
-        },
-        "spring-boot": {
-          xp: 460,
-          evidences: [{ repositoryName: "TechTree", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 460, summary: "Spring Boot with Actuator/Validation" }],
-        },
-        "spring-security": {
-          xp: 450,
-          evidences: [{ repositoryName: "TechTree", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 450, summary: "Spring Security + stateless HS256 JWT + rate limits" }],
-        },
-        typescript: {
-          xp: 360,
-          evidences: [{ repositoryName: "TechTree", filePath: "frontend/package.json", artifactType: "PACKAGE_JSON", xpAwarded: 360, summary: "Strict TypeScript contracts" }],
-        },
-        react: {
-          xp: 410,
-          evidences: [{ repositoryName: "TechTree", filePath: "frontend/package.json", artifactType: "PACKAGE_JSON", xpAwarded: 410, summary: "React 19 interactive DAG UI" }],
-        },
-        nextjs: {
-          xp: 470,
-          evidences: [{ repositoryName: "TechTree", filePath: "frontend/package.json", artifactType: "PACKAGE_JSON", xpAwarded: 470, summary: "Next.js 15 App Router + @resvg/resvg-js" }],
-        },
-        "tailwind-css": {
-          xp: 360,
-          evidences: [{ repositoryName: "TechTree", filePath: "frontend/package.json", artifactType: "PACKAGE_JSON", xpAwarded: 360, summary: "Tailwind CSS with component token utilities" }],
-        },
-        postgresql: {
-          xp: 390,
-          evidences: [{ repositoryName: "TechTree", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 390, summary: "PostgreSQL / Spring Data JPA persistence" }],
-        },
-        mongodb: {
-          xp: 380,
-          evidences: [{ repositoryName: "TechTree", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 380, summary: "MongoDB DAG snapshot documents" }],
-        },
-        "apache-kafka": {
-          xp: 490,
-          evidences: [{ repositoryName: "event-mesh-platform", filePath: "pom.xml", artifactType: "POM_XML", xpAwarded: 490, summary: "Apache Kafka KRaft event streaming & idempotency" }],
-        },
-        docker: {
-          xp: 450,
-          evidences: [{ repositoryName: "TechTree", filePath: "backend/Dockerfile", artifactType: "DOCKERFILE", xpAwarded: 450, summary: "Hardened Dockerfile (multi-stage build, non-root USER, slim/alpine base)" }],
-        },
-        kubernetes: {
-          xp: 540,
-          evidences: [{ repositoryName: "TechTree", filePath: "infra/k8s/hpa.yaml", artifactType: "KUBERNETES_MANIFEST", xpAwarded: 540, summary: "Kubernetes Deployment/HPA (HPA autoscaling, health probes, pod securityContext)" }],
-        },
-        terraform: {
-          xp: 480,
-          evidences: [{ repositoryName: "cloud-infra-modules", filePath: "infra/terraform/versions.tf", artifactType: "TERRAFORM", xpAwarded: 480, summary: "Terraform IaC (pinned provider versions, variable validation)" }],
-        },
-        "aws-cloud": {
-          xp: 520,
-          evidences: [{ repositoryName: "TechTree", filePath: "infra/terraform/s3.tf", artifactType: "TERRAFORM", xpAwarded: 520, summary: "Hardened AWS Terraform (S3 Public Access Block, S3 SSE encryption, least-privilege IAM)" }],
-        },
-        "github-actions": {
-          xp: 390,
-          evidences: [{ repositoryName: "event-mesh-platform", filePath: ".github/workflows/ci.yml", artifactType: "GITHUB_WORKFLOW", xpAwarded: 390, summary: "GitHub Actions CI/CD (matrix builds, scoped permissions)" }],
-        },
-        "automated-testing": {
-          xp: 440,
-          evidences: [{ repositoryName: "TechTree", filePath: "backend/pom.xml", artifactType: "POM_XML", xpAwarded: 440, summary: "JUnit 5 + EmbeddedKafka + Testcontainers suites" }],
-        },
+        "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 390, "Maven project targeting Java 21"),
+        "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "Spring Boot 3 with Actuator & Validation"),
+        "spring-security": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "Stateless HS256 JWT + Rate Limiting + OAuth"),
+        "nodejs-backend": ev("event-mesh-platform", "package.json", "PACKAGE_JSON", 340, "Typed Node.js gateway service"),
+        typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "Strict TypeScript contracts"),
+        react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 420, "React 19 interactive DAG UI"),
+        nextjs: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 480, "Next.js 15 App Router + @resvg/resvg-js"),
+        "tailwind-css": ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "Tailwind CSS tokenized design system"),
+        postgresql: ev("TechTree", "backend/pom.xml", "POM_XML", 400, "PostgreSQL + Spring Data JPA"),
+        mongodb: ev("TechTree", "backend/pom.xml", "POM_XML", 390, "MongoDB DAG snapshot documents"),
+        "apache-kafka": ev("event-mesh-platform", "pom.xml", "POM_XML", 500, "Apache Kafka KRaft streaming & idempotency"),
+        docker: ev("TechTree", "backend/Dockerfile", "DOCKERFILE", 450, "Hardened multi-stage non-root Dockerfile"),
+        kubernetes: ev("TechTree", "infra/k8s/hpa.yaml", "KUBERNETES_MANIFEST", 550, "Kubernetes Deployment + HPA + Probes + SecurityContext"),
+        terraform: ev("cloud-infra-modules", "infra/terraform/versions.tf", "TERRAFORM", 490, "Pinned Terraform IaC with validation"),
+        "aws-cloud": ev("TechTree", "infra/terraform/s3.tf", "TERRAFORM", 530, "Hardened AWS S3 Public Access Block + SSE + IAM"),
+        "github-actions": ev("TechTree", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 400, "CI/CD + GHCR container release pipeline"),
+        "automated-testing": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "JUnit 5 + EmbeddedKafka + Testcontainers suites"),
       }
     ),
     activities: [
       {
-        eventId: "demo-evt-g3",
+        eventId: "demo-evt-ga-3",
         eventType: "CARD_ASSET_READY",
-        canonicalUsername: "grand-architect",
-        summary: "Holographic card asset stored (image/png, 48210 bytes)",
-        occurredAt: "2026-11-29T18:30:05Z",
+        canonicalUsername: "octocat",
+        summary: "Holographic card asset stored (image/png, 52180 bytes)",
+        occurredAt: "2026-11-29T20:00:05Z",
       },
       {
-        eventId: "demo-evt-g2",
+        eventId: "demo-evt-ga-2",
         eventType: "USER_LEVELED_UP",
-        canonicalUsername: "grand-architect",
-        summary: "Evolved from Battlemage to Grand Architect (Level 7 -> 9, 6980 XP)",
-        occurredAt: "2026-11-29T18:30:02Z",
+        canonicalUsername: "octocat",
+        summary: "Evolved from Diamond to Grand Architect (Level 10 -> 12, 7460 XP)",
+        occurredAt: "2026-11-29T20:00:02Z",
       },
       {
-        eventId: "demo-evt-g1",
+        eventId: "demo-evt-ga-1",
         eventType: "SCAN_COMPLETED",
-        canonicalUsername: "grand-architect",
-        summary: "Scanned 3 repositories: 6980 XP (Level 9 — Grand Architect, 16 skills unlocked)",
-        occurredAt: "2026-11-29T18:30:00Z",
+        canonicalUsername: "octocat",
+        summary: "Scanned 3 repositories: 7460 XP (Level 12 — Grand Architect, 17 skills unlocked)",
+        occurredAt: "2026-11-29T20:00:00Z",
       },
     ],
   },
@@ -581,9 +634,5 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
 export function findDemoPreset(keyOrUsername?: string | null): DemoPresetOption | undefined {
   if (!keyOrUsername) return undefined;
   const normalized = keyOrUsername.trim().toLowerCase();
-  return DEMO_PRESETS.find(
-    (p) =>
-      p.key === normalized ||
-      p.snapshot.canonicalUsername === normalized
-  );
+  return DEMO_PRESETS.find((p) => p.key === normalized);
 }

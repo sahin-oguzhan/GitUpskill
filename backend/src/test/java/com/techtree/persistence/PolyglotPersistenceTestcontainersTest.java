@@ -74,11 +74,11 @@ class PolyglotPersistenceTestcontainersTest {
                 "octocat",
                 Instant.parse("2026-11-29T15:00:00Z"),
                 1450,
-                4,
-                1200,
-                1900,
-                36,
-                CharacterRank.BATTLEMAGE,
+                5,
+                1260,
+                1800,
+                35,
+                CharacterRank.GOLD,
                 5,
                 18,
                 List.of("techtree-demo"),
@@ -96,8 +96,8 @@ class PolyglotPersistenceTestcontainersTest {
 
         Optional<ScanProfileEntity> pgProfile = profileJpaRepository.findByCanonicalUsername("octocat");
         assertThat(pgProfile).isPresent();
-        assertThat(pgProfile.get().getLevel()).isEqualTo(4);
-        assertThat(pgProfile.get().getCharacterRank()).isEqualTo(CharacterRank.BATTLEMAGE);
+        assertThat(pgProfile.get().getLevel()).isEqualTo(5);
+        assertThat(pgProfile.get().getCharacterRank()).isEqualTo(CharacterRank.GOLD);
         assertThat(pgProfile.get().getLatestSnapshotId()).isEqualTo(initial.snapshotId());
 
         assertThat(snapshotMongoRepository.findById(initial.snapshotId())).isPresent();

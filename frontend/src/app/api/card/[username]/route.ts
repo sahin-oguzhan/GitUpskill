@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resvg } from "@resvg/resvg-js";
+import { fetchGitHubAvatarDataUri } from "@/lib/avatar-fetcher";
 import { generateDeveloperCardSvg } from "@/lib/card-svg";
 import { findDemoPreset } from "@/lib/demo-presets";
 import { validateGitHubUsername } from "@/lib/github-username";
@@ -90,7 +91,9 @@ export async function GET(
     );
   }
 
-  const svg = generateDeveloperCardSvg(snapshot);
+  // Safely fetch GitHub avatar as base64 data URI (2.5s timeout, 512 KiB cap, monogram fallback)
+  const avatarDataUri = await fetchGitHubAvatarDataUri(snapshot.githubUsername);
+  const svg = generateDeveloperCardSvg(snapshot, avatarDataUri);
   const safeFilename = `techtree-${validation.canonical}.${formatParam}`;
 
   if (formatParam === "svg") {
