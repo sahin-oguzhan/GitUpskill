@@ -4,25 +4,26 @@
 
 @layer base {
   :root {
-    --background: 240 10% 4%;
-    --foreground: 210 20% 96%;
-    --card: 240 8% 7%;
-    --card-foreground: 210 20% 96%;
-    --popover: 240 8% 8%;
-    --popover-foreground: 210 20% 96%;
-    --primary: 210 20% 96%;
-    --primary-foreground: 240 10% 6%;
-    --secondary: 240 6% 13%;
-    --secondary-foreground: 210 20% 94%;
-    --muted: 240 6% 12%;
-    --muted-foreground: 215 14% 64%;
-    --accent: 240 6% 15%;
-    --accent-foreground: 210 20% 96%;
-    --destructive: 0 72% 52%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 6% 17%;
-    --input: 240 6% 20%;
-    --ring: 199 89% 58%;
+    /* Calm Architectural Light Technical Map Palette */
+    --background: 45 14% 97%;        /* #F8F8F5 Warm Alabaster */
+    --foreground: 222 14% 10%;       /* #16181D Charcoal Ink */
+    --card: 0 0% 100%;               /* #FFFFFF Clean Surface */
+    --card-foreground: 222 14% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 14% 10%;
+    --primary: 222 14% 11%;          /* #181B20 Deep Ink CTA */
+    --primary-foreground: 0 0% 99%;
+    --secondary: 40 12% 94%;         /* #F1F0EC Soft Stone */
+    --secondary-foreground: 222 14% 12%;
+    --muted: 40 10% 93%;
+    --muted-foreground: 220 9% 40%;  /* #5D6470 WCAG AA+ readable ink */
+    --accent: 40 10% 91%;
+    --accent-foreground: 222 14% 10%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 99%;
+    --border: 40 9% 87%;             /* #E2E0DA Hairline Rule */
+    --input: 40 9% 83%;
+    --ring: 161 84% 32%;             /* #0D9488 / Emerald Focus Ring */
     --radius: 0.75rem;
 
     /* Design engineering motion curves (emil-design-eng) */
@@ -52,50 +53,126 @@
   }
 }
 
+@property --tier-beam-a {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #cd8a5c;
+}
+
+@property --tier-beam-b {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f2cba8;
+}
+
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Subtle drafting dot-grid exclusively for the interactive Skill Tree map canvas */
+  .skill-canvas-grid {
+    background-color: #f3f3ef;
+    background-image: radial-gradient(#d5d3cb 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+
+  .surface-paper {
+    border: 1px solid #e2e0da;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
   .tactile-press {
-    transition-property: transform, background-color, border-color, color;
+    transition-property: transform, background-color, border-color, color, box-shadow;
     transition-duration: 150ms;
     transition-timing-function: var(--ease-out);
     -webkit-tap-highlight-color: transparent;
   }
 
   .tactile-press:not(:disabled):active {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 
   .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 
-  .surface-elevated {
-    border: 1px solid transparent;
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.08),
-      0 1px 2px rgba(0, 0, 0, 0.35),
-      0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  /* Sequential orbiting comet cycling Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect */
+  .rank-orbit-seq {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 260%;
+    aspect-ratio: 1 / 1;
+    pointer-events: none;
+    background: conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.08) 0deg,
+      rgba(255, 255, 255, 0.08) 185deg,
+      var(--tier-beam-a) 265deg,
+      var(--tier-beam-b) 340deg,
+      rgba(255, 255, 255, 0.08) 360deg
+    );
+    animation:
+      rank-orbit-spin 2.2s linear infinite,
+      rank-tier-sequence 13.2s linear infinite;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .hover-lift {
-      transition-property: transform, border-color, background-color;
-      transition-duration: 180ms;
-      transition-timing-function: var(--ease-out);
+  @keyframes rank-orbit-spin {
+    from {
+      transform: translate(-50%, -50%) rotate(0deg);
     }
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
 
-    .hover-lift:hover {
-      transform: translateY(-2px);
+  /* 6 laps x 2.2s = 13.2s full Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect loop */
+  @keyframes rank-tier-sequence {
+    0%,
+    13% {
+      --tier-beam-a: #9a623c;
+      --tier-beam-b: #f2cba8;
+    }
+    16.66%,
+    29.66% {
+      --tier-beam-a: #94a3b8;
+      --tier-beam-b: #ffffff;
+    }
+    33.33%,
+    46.33% {
+      --tier-beam-a: #d97706;
+      --tier-beam-b: #fef08a;
+    }
+    50%,
+    63% {
+      --tier-beam-a: #0d9488;
+      --tier-beam-b: #99f6e4;
+    }
+    66.66%,
+    79.66% {
+      --tier-beam-a: #2563eb;
+      --tier-beam-b: #bae6fd;
+    }
+    83.33%,
+    96.33% {
+      --tier-beam-a: #a855f7;
+      --tier-beam-b: #fde68a;
+    }
+    100% {
+      --tier-beam-a: #9a623c;
+      --tier-beam-b: #f2cba8;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tactile-press:not(:disabled):active,
-    .hover-lift:hover {
+    .tactile-press:not(:disabled):active {
       transform: none;
+    }
+
+    .rank-orbit-seq {
+      animation: none;
+      transform: translate(-50%, -50%) rotate(45deg);
     }
   }
 }
