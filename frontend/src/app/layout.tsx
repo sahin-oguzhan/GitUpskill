@@ -21,9 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TechTree — Open-Source GitHub Skill Tree & Rank-Border Developer Card",
+  title: "TechTree — GitHub Yetenek Ağacı ve Geliştirici Kartı",
   description:
-    "GitHub repolarından otomatik Skill Tree, gerçek GitHub avatarlı 6 aşamalı çerçeve evrimi kartı (Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect), Boss Quest görevleri ve README embed kodu üretin.",
+    "GitHub repolarından otomatik bağlı Skill Tree haritası, Boss Quest görevleri ve 6 aşamalı çerçeve evrimi geliştirici kartı üretin.",
 };
 
 export default function RootLayout({
@@ -34,7 +34,7 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
-      className={`${geistSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
+      className={`${geistSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-background text-foreground antialiased">

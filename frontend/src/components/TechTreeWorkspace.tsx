@@ -7,9 +7,10 @@ import {
   AlertCircle,
   GitBranch,
   Loader2,
+  Network,
   Play,
-  Search,
   Sparkles,
+  Swords,
   UserCheck,
 } from "lucide-react";
 import {
@@ -20,17 +21,71 @@ import {
   runPublicScan,
   type AuthStatusResponse,
 } from "@/lib/api-client";
+import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
 import {
   DEMO_PRESETS,
   findDemoPreset,
   type DemoPresetKey,
 } from "@/lib/demo-presets";
 import { validateGitHubUsername } from "@/lib/github-username";
-import type { ActivityEntry, TechTreeSnapshotResponse } from "@/lib/techtree-types";
+import type {
+  ActivityEntry,
+  CharacterRankCode,
+  TechTreeSnapshotResponse,
+} from "@/lib/techtree-types";
 import { BossQuestsPanel } from "./BossQuestsPanel";
 import { HolographicCard } from "./HolographicCard";
 import { ReadmeEmbedCard } from "./ReadmeEmbedCard";
 import { SkillTreeMap } from "./SkillTreeMap";
+
+type WorkspaceTab = "tree" | "quests" | "card";
+
+const RANK_CTA_STYLE: Record<
+  CharacterRankCode,
+  {
+    iconColor: string;
+    chipBg: string;
+    headerPillBorder: string;
+    headerTierText: string;
+  }
+> = {
+  BRONZE: {
+    iconColor: "text-[#E6B58F]",
+    chipBg: "bg-[#CD8A5C]/20 text-[#F2CBA8] border-[#CD8A5C]/40",
+    headerPillBorder: "border-[#CD8A5C]/50 hover:border-[#B87A4E]",
+    headerTierText: "text-[#9A562B]",
+  },
+  SILVER: {
+    iconColor: "text-slate-200",
+    chipBg: "bg-slate-300/15 text-slate-100 border-slate-300/35",
+    headerPillBorder: "border-slate-400/60 hover:border-slate-500",
+    headerTierText: "text-slate-700",
+  },
+  GOLD: {
+    iconColor: "text-amber-300",
+    chipBg: "bg-amber-400/20 text-amber-200 border-amber-300/40",
+    headerPillBorder: "border-amber-400/70 hover:border-amber-500",
+    headerTierText: "text-amber-700",
+  },
+  PLATINUM: {
+    iconColor: "text-teal-200",
+    chipBg: "bg-teal-400/20 text-teal-100 border-teal-300/40",
+    headerPillBorder: "border-teal-400/70 hover:border-teal-600",
+    headerTierText: "text-teal-700",
+  },
+  DIAMOND: {
+    iconColor: "text-sky-200",
+    chipBg: "bg-sky-400/20 text-sky-100 border-sky-300/40",
+    headerPillBorder: "border-blue-400/70 hover:border-blue-600",
+    headerTierText: "text-blue-700",
+  },
+  GRAND_ARCHITECT: {
+    iconColor: "text-amber-200",
+    chipBg: "bg-purple-400/20 text-amber-200 border-amber-300/40",
+    headerPillBorder: "border-purple-400/70 hover:border-purple-600",
+    headerTierText: "text-purple-800",
+  },
+};
 
 export function TechTreeWorkspace() {
   const searchParams = useSearchParams();
@@ -55,6 +110,7 @@ export function TechTreeWorkspace() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("tree");
   const [activeDemoKey, setActiveDemoKey] = useState<DemoPresetKey | null>(
     defaultPreset.key
   );
@@ -71,7 +127,7 @@ export function TechTreeWorkspace() {
   const [liveStatusMessage, setLiveStatusMessage] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const skillTreeRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -106,7 +162,7 @@ export function TechTreeWorkspace() {
     const firstUnlocked = preset.snapshot.nodes.find((n) => n.status === "UNLOCKED");
     setSelectedNodeId(firstUnlocked?.id ?? preset.snapshot.nodes[0]?.id ?? null);
     setLiveStatusMessage(
-      `Demo Modu güncellendi: ${preset.labelTr} (@${previewUsername}, ${preset.snapshot.totalXp} XP, Seviye ${preset.snapshot.level}).`
+      `Önizleme güncellendi: ${preset.labelTr} (@${previewUsername}, ${preset.snapshot.unlockedNodesCount}/${preset.snapshot.totalNodesCount} yetkinlik).`
     );
   };
 
@@ -123,7 +179,6 @@ export function TechTreeWorkspace() {
 
     setInputError(null);
 
-    // If user typed one of the Demo preset handles, switch immediately without backend dependency
     const maybePreset = findDemoPreset(validation.value);
     if (maybePreset) {
       handleSelectDemoPreset(maybePreset.key);
@@ -131,7 +186,7 @@ export function TechTreeWorkspace() {
     }
 
     setIsScanning(true);
-    setLiveStatusMessage(`${validation.value} için GitHub depoları taranıyor...`);
+    setLiveStatusMessage(`${validation.value} depoları taranıyor...`);
 
     try {
       const result = await runPublicScan(validation.value);
@@ -143,7 +198,7 @@ export function TechTreeWorkspace() {
       const feed = await fetchUserActivity(result.githubUsername);
       setActivities(feed?.entries ?? []);
       setLiveStatusMessage(
-        `${result.githubUsername} tarandı: Seviye ${result.level} ${result.characterRank.titleTr}, ${result.totalXp} XP.`
+        `${result.githubUsername} tarandı: ${result.unlockedNodesCount} düğüm açık, Seviye ${result.level} ${result.characterRank.titleTr}.`
       );
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -161,288 +216,363 @@ export function TechTreeWorkspace() {
 
   const handleJumpToNode = (skillId: string) => {
     setSelectedNodeId(skillId);
-    skillTreeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActiveTab("tree");
+    stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const rankCta = RANK_CTA_STYLE[snapshot.characterRank.code];
+  const miniAvatarUrl = getGitHubAvatarUrl(snapshot.githubUsername, 64);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      {/* Skip-to-content link as first focusable element per better-accessibility */}
+      {/* Skip-to-content link */}
       <a
         href="#main-content"
-        className="focus-ring sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-background"
+        className="focus-ring sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#16181D] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         İçeriğe atla
       </a>
 
-      {/* Header */}
-      <header className="border-b border-border bg-card/60 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      {/* Clean Light Architectural Header */}
+      <header className="border-b border-border bg-white/85 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-secondary text-sky-300">
-              <GitBranch className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <GitBranch className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </span>
-            <div>
-              <span className="font-display text-base font-bold tracking-tight text-foreground">
-                TechTree
-              </span>
-              <p className="font-mono text-[11px] text-muted-foreground">
-                Open-Source GitHub Skill Graph
-              </p>
-            </div>
+            <span className="font-display text-base font-bold tracking-tight text-foreground">
+              TechTree
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs ${
-                activeDemoKey
-                  ? "border-amber-400/35 bg-amber-950/50 text-amber-200"
-                  : "border-emerald-500/35 bg-emerald-950/50 text-emerald-200"
-              }`}
+          {/* Rank-Colored Mini Card Shortcut Pill + Optional OAuth */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab("card")}
+              className={`tactile-press focus-ring hidden items-center gap-2 rounded-full border bg-white py-1 pl-1.5 pr-3 text-xs text-foreground shadow-sm transition-colors sm:inline-flex ${rankCta.headerPillBorder}`}
             >
-              <Sparkles className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-              <span>{activeDemoKey ? "Kurulumsuz Demo Modu" : "Canlı GitHub Taraması"}</span>
-            </span>
+              {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar preview */}
+              <img
+                src={miniAvatarUrl}
+                alt=""
+                width={20}
+                height={20}
+                referrerPolicy="no-referrer"
+                className="h-5 w-5 rounded-full object-cover ring-1 ring-black/10"
+              />
+              <span className="font-mono font-medium">@{snapshot.githubUsername}</span>
+              <span className="text-muted-foreground">·</span>
+              <span className={`font-semibold ${rankCta.headerTierText}`}>
+                Lvl {snapshot.level} {snapshot.characterRank.titleTr}
+              </span>
+            </button>
 
             {authStatus?.authenticated && authStatus.user ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-950/50 px-3 py-1 font-mono text-xs text-sky-200">
-                <UserCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-2.5 py-1 font-mono text-xs text-foreground">
+                <UserCheck className="h-3.5 w-3.5 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
                 <span>@{authStatus.user.githubUsername}</span>
               </span>
             ) : authStatus?.oauthEnabled ? (
               <a
                 href={`${getApiBaseUrl()}/api/v1/auth/github/login`}
-                className="tactile-press focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent"
+                className="tactile-press focus-ring inline-flex min-h-[34px] items-center rounded-lg border border-border bg-white px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary"
               >
-                GitHub Bağla (Opsiyonel)
+                GitHub Bağla
               </a>
             ) : null}
           </div>
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6">
-        {/* Hero Search + Zero-Setup Demo Switcher */}
-        <section aria-labelledby="hero-heading" className="surface-elevated rounded-2xl bg-card p-6 sm:p-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-end">
-            <div className="space-y-3">
-              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-sky-300">
-                Oturumsuz Hızlı Analiz • pom.xml • package.json • Dockerfile • k8s • *.tf
-              </p>
+      <main id="main-content" className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
+        {/* COMPACT TOP COMMAND BAR — 3 Seconds to Understand, Zero Clutter */}
+        <section aria-labelledby="hero-heading" className="space-y-5">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+            <div className="max-w-xl space-y-1.5">
               <h1
                 id="hero-heading"
-                className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+                className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
-                GitHub Repolarından Canlı Skill Tree ve Holografik Kart Üret
+                GitHub repolarından canlı yetenek ağacı.
               </h1>
-              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Giriş yapmadan yalnızca bir <code className="font-mono text-foreground">githubUsername</code> girerek
-                açık depolarınızı tarayın; gerçek GitHub avatarınızla 6 aşamalı çerçeve evrimini (Bronze → Grand Architect)
-                ve kilitli düğümler için Boss Quest görevlerinizi anında oluşturun.
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Kullanıcı adını yaz; <code className="font-mono text-xs text-foreground">pom.xml</code>,{" "}
+                <code className="font-mono text-xs text-foreground">Dockerfile</code>,{" "}
+                <code className="font-mono text-xs text-foreground">k8s</code> ve{" "}
+                <code className="font-mono text-xs text-foreground">*.tf</code> dosyalarından{" "}
+                Skill Tree haritan ve eksik dallar için Boss Quest görevlerin çıksın.
               </p>
             </div>
 
-            {/* Scan Form — submit stays enabled and validates on submit per better-accessibility */}
-            <form onSubmit={handleScanSubmit} noValidate className="space-y-2.5">
-              <label
-                htmlFor="github-username-input"
-                className="block text-xs font-medium text-foreground"
-              >
+            {/* Single Clean Input Bar */}
+            <form
+              onSubmit={handleScanSubmit}
+              noValidate
+              className="w-full max-w-md space-y-1.5 lg:shrink-0"
+            >
+              <label htmlFor="github-username-input" className="sr-only">
                 GitHub Kullanıcı Adı
               </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <div className="relative flex-1">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={inputRef}
-                    id="github-username-input"
-                    name="githubUsername"
-                    type="text"
-                    autoComplete="username"
-                    spellCheck={false}
-                    value={usernameInput}
-                    onChange={(e) => {
-                      setUsernameInput(e.target.value);
-                      if (inputError) setInputError(null);
-                    }}
-                    aria-invalid={Boolean(inputError)}
-                    aria-describedby={inputError ? "username-error" : "username-hint"}
-                    placeholder="örn. sahin-oguzhan veya torvalds"
-                    className="focus-ring min-h-[44px] w-full rounded-xl border border-input bg-background pl-9 pr-3 text-base text-foreground placeholder:text-muted-foreground sm:text-sm"
-                  />
-                </div>
+              <div className="flex items-center gap-2 rounded-xl border border-input bg-white p-1.5 shadow-sm focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/15">
+                <span
+                  aria-hidden="true"
+                  className="pl-2.5 font-mono text-sm text-muted-foreground"
+                >
+                  @
+                </span>
+                <input
+                  ref={inputRef}
+                  id="github-username-input"
+                  name="githubUsername"
+                  type="text"
+                  autoComplete="username"
+                  spellCheck={false}
+                  value={usernameInput}
+                  onChange={(e) => {
+                    setUsernameInput(e.target.value);
+                    if (inputError) setInputError(null);
+                  }}
+                  aria-invalid={Boolean(inputError)}
+                  aria-describedby={inputError ? "username-error" : undefined}
+                  placeholder="github kullanıcı adı (giriş gerekmez)"
+                  className="min-h-[38px] w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground/70 focus:outline-none sm:text-sm"
+                />
                 <button
                   type="submit"
                   disabled={isScanning}
-                  className="tactile-press focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-sm font-semibold text-background hover:bg-foreground/90 disabled:opacity-60"
+                  className="tactile-press focus-ring inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#16181D] px-4 text-sm font-semibold text-white hover:bg-[#2A2E37] disabled:opacity-60"
                 >
                   {isScanning ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      <span>Taranıyor...</span>
+                      <span>Taranıyor</span>
                     </>
                   ) : (
-                    <span>Ağacı Tara</span>
+                    <span>Tara</span>
                   )}
                 </button>
               </div>
-
-              {inputError ? (
-                <p id="username-error" role="alert" className="text-xs font-medium text-red-400">
+              {inputError && (
+                <p id="username-error" role="alert" className="text-xs font-medium text-red-600">
                   {inputError}
-                </p>
-              ) : (
-                <p id="username-hint" className="text-xs text-muted-foreground">
-                  1–39 karakter; yalnızca harf, rakam ve tekli tire (<code className="font-mono">-</code>).
                 </p>
               )}
             </form>
           </div>
 
-          {/* Live Error State with Instant Demo Recovery */}
+          {/* Error Recovery Banner */}
           {scanError && (
             <div
               role="alert"
-              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/35 bg-red-950/30 px-4 py-3 text-xs text-red-200"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-800"
             >
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="inline-flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" strokeWidth={1.75} aria-hidden="true" />
                 <span>{scanError}</span>
-              </div>
+              </span>
               <button
                 type="button"
                 onClick={() => handleSelectDemoPreset("grand-architect")}
-                className="tactile-press focus-ring inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-red-400/40 bg-red-900/40 px-3 py-1 font-medium text-red-100 hover:bg-red-900/60"
+                className="tactile-press focus-ring inline-flex items-center gap-1 rounded-md border border-red-300 bg-white px-2.5 py-1 font-medium text-red-700 hover:bg-red-100"
               >
                 <Play className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                <span>Demo Moduna Geç</span>
+                <span>Demo Yükle</span>
               </button>
             </div>
           )}
 
-          {/* Zero-Setup Demo Mode Bar (6-Tier Frame Evolution: Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect) */}
-          <div className="mt-6 border-t border-border pt-5">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Kurulumsuz Demo Modu — 6 Aşamalı Çerçeve Evrimi Önizlemesi
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Yukarıya kendi kullanıcı adınızı yazıp 6 çerçeveyi gerçek GitHub avatarınızla anında önizleyebilirsiniz.
-                </p>
-              </div>
-              <div
-                role="group"
-                aria-label="6 aşamalı demo çerçeve seçimi"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+          {/* Clean Tab Bar + Quiet 6-Tier Demo Evolution Switcher on One Line */}
+          <div
+            ref={stageRef}
+            className="scroll-mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
+          >
+            {/* Primary 3 View Tabs — Skill Tree is #1! */}
+            <div role="tablist" aria-label="TechTree görünümleri" className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "tree"}
+                onClick={() => setActiveTab("tree")}
+                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium ${
+                  activeTab === "tree"
+                    ? "bg-[#16181D] text-white"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}
               >
-                {DEMO_PRESETS.map((preset) => {
-                  const isActive = activeDemoKey === preset.key;
-                  return (
-                    <button
-                      key={preset.key}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => handleSelectDemoPreset(preset.key)}
-                      className={`tactile-press focus-ring flex min-h-[48px] flex-col items-start justify-center rounded-xl border px-3 py-1.5 text-left ${
-                        isActive
-                          ? "border-sky-400/60 bg-sky-950/40 text-foreground"
-                          : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5 font-display text-xs font-semibold">
-                        <span
-                          aria-hidden="true"
-                          className={`h-2 w-2 rounded-full ${preset.accentDot}`}
-                        />
-                        <span>{preset.labelTr}</span>
-                      </span>
-                      <span className="mt-0.5 font-mono text-[10px] opacity-80">
-                        {preset.levelRangeTr}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                <Network className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Skill Tree</span>
+                <span
+                  className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                    activeTab === "tree"
+                      ? "bg-white/15 text-white"
+                      : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "quests"}
+                onClick={() => setActiveTab("quests")}
+                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium ${
+                  activeTab === "quests"
+                    ? "bg-[#16181D] text-white"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                <Swords className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Boss Quests</span>
+                <span
+                  className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                    activeTab === "quests"
+                      ? "bg-white/15 text-white"
+                      : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {snapshot.bossQuests.length}
+                </span>
+              </button>
+
+              {/* Sequential tier-colored orbiting border CTA (Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect) */}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "card"}
+                onClick={() => setActiveTab("card")}
+                className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[10px] bg-[#24262D] p-[2px] ${
+                  activeTab === "card" ? "shadow-md" : "shadow-sm"
+                }`}
+              >
+                <span aria-hidden="true" className="rank-orbit-seq" />
+                <span className="relative z-10 inline-flex items-center gap-2 rounded-[8px] bg-[#14161B] px-3.5 py-1.5 text-sm font-semibold text-white">
+                  <Sparkles
+                    className={`h-3.5 w-3.5 ${rankCta.iconColor}`}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Kart &amp; README</span>
+                  <span
+                    className={`hidden rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide sm:inline-block ${rankCta.chipBg}`}
+                  >
+                    {snapshot.characterRank.code === "GRAND_ARCHITECT"
+                      ? "Grand Arch."
+                      : snapshot.characterRank.titleTr}
+                  </span>
+                </span>
+              </button>
+            </div>
+
+            {/* Quiet 6-Tier Evolution Bar — Click to watch the Skill Tree grow! */}
+            <div
+              role="group"
+              aria-label="Seviye aşaması demo önizlemesi"
+              className="flex flex-wrap items-center gap-1"
+            >
+              <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                Demo:
+              </span>
+              {DEMO_PRESETS.map((preset) => {
+                const isActive = activeDemoKey === preset.key;
+                return (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleSelectDemoPreset(preset.key)}
+                    className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                      isActive
+                        ? "border-emerald-600/40 bg-emerald-50 text-emerald-900"
+                        : "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-white hover:text-foreground"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${preset.accentDot}`}
+                    />
+                    <span>{preset.key === "grand-architect" ? "Grand Arch." : preset.labelTr}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* Top Fold: 3D Holographic Card + README Embed & Activity Feed */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <HolographicCard snapshot={snapshot} demoKey={activeDemoKey} />
-
-          <div className="space-y-6">
-            <ReadmeEmbedCard
-              githubUsername={snapshot.githubUsername}
-              demoKey={activeDemoKey}
+        {/* MAIN FOCUSED STAGE — Only 1 Primary View Active at a Time */}
+        <div className="pt-6">
+          {activeTab === "tree" && (
+            <SkillTreeMap
+              nodes={snapshot.nodes}
+              edges={snapshot.edges}
+              bossQuests={snapshot.bossQuests}
+              selectedNodeId={selectedNodeId}
+              onSelectNode={setSelectedNodeId}
             />
+          )}
 
-            {/* Kafka Domain Activity Feed */}
-            <section
-              aria-labelledby="activity-feed-heading"
-              className="surface-elevated rounded-xl bg-card p-5 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-emerald-300" strokeWidth={1.75} aria-hidden="true" />
-                  <h2
-                    id="activity-feed-heading"
-                    className="font-display text-base font-semibold tracking-tight"
-                  >
-                    Olay Akışı (Kafka Aktivite)
-                  </h2>
-                </div>
-                <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
-                  {activities.length} kayıt
-                </span>
+          {activeTab === "quests" && (
+            <BossQuestsPanel
+              quests={snapshot.bossQuests}
+              onInspectNode={handleJumpToNode}
+            />
+          )}
+
+          {activeTab === "card" && (
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.08fr_0.92fr]">
+              <HolographicCard snapshot={snapshot} demoKey={activeDemoKey} />
+
+              <div className="space-y-6">
+                <ReadmeEmbedCard
+                  githubUsername={snapshot.githubUsername}
+                  demoKey={activeDemoKey}
+                />
+
+                <section
+                  aria-labelledby="activity-feed-heading"
+                  className="surface-paper rounded-2xl bg-white p-5 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
+                      <h2
+                        id="activity-feed-heading"
+                        className="font-display text-sm font-semibold tracking-tight text-foreground"
+                      >
+                        Son Olaylar (Kafka)
+                      </h2>
+                    </div>
+                    <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
+                      {activities.length} kayıt
+                    </span>
+                  </div>
+
+                  {activities.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      Bu profil için henüz kaydedilmiş olay yok.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-border">
+                      {activities.slice(0, 5).map((entry) => (
+                        <li key={entry.eventId} className="py-2.5 first:pt-0 last:pb-0 text-xs">
+                          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
+                            <span className="font-semibold text-foreground">{entry.eventType}</span>
+                            <span>{new Date(entry.occurredAt).toLocaleDateString("tr-TR")}</span>
+                          </div>
+                          <p className="mt-1 text-muted-foreground">{entry.summary}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               </div>
-
-              {activities.length === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  Bu profil için henüz kaydedilmiş olay yok.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {activities.slice(0, 4).map((entry) => (
-                    <li
-                      key={entry.eventId}
-                      className="rounded-lg border border-border bg-background/60 px-3 py-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
-                        <span className="font-semibold text-foreground">{entry.eventType}</span>
-                        <span>{new Date(entry.occurredAt).toLocaleDateString("tr-TR")}</span>
-                      </div>
-                      <p className="mt-1 text-muted-foreground">{entry.summary}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
+            </div>
+          )}
         </div>
-
-        {/* Interactive Skill Tree Map */}
-        <div ref={skillTreeRef} className="scroll-mt-6">
-          <SkillTreeMap
-            nodes={snapshot.nodes}
-            bossQuests={snapshot.bossQuests}
-            selectedNodeId={selectedNodeId}
-            onSelectNode={setSelectedNodeId}
-          />
-        </div>
-
-        {/* Boss Quests Section */}
-        <BossQuestsPanel
-          quests={snapshot.bossQuests}
-          onInspectNode={handleJumpToNode}
-        />
       </main>
 
-      {/* Persistent polite live region mounted empty first per better-accessibility */}
       <div role="status" aria-live="polite" className="sr-only">
         {liveStatusMessage}
       </div>

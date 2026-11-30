@@ -3,77 +3,91 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
-  CheckCircle2,
+  Check,
+  CircleDashed,
   FileCode2,
   Lock,
   ShieldAlert,
-  Sparkles,
   X,
 } from "lucide-react";
 import type {
   BossQuest,
   EvaluatedSkillNode,
   NodeStatus,
-  SkillCategory,
+  SkillEdge,
 } from "@/lib/techtree-types";
 
 interface SkillTreeMapProps {
   nodes: EvaluatedSkillNode[];
+  edges: SkillEdge[];
   bossQuests: BossQuest[];
   selectedNodeId: string | null;
   onSelectNode: (nodeId: string | null) => void;
 }
 
-const CATEGORY_META: Record<
-  SkillCategory,
-  { labelTr: string; shortTr: string; accentBorder: string }
-> = {
-  BACKEND: { labelTr: "Backend", shortTr: "Backend", accentBorder: "border-l-amber-400/70" },
-  FRONTEND: { labelTr: "Frontend", shortTr: "Frontend", accentBorder: "border-l-sky-400/70" },
-  DATA_MESSAGING: { labelTr: "Veri & Olay Akışı", shortTr: "Veri/Kafka", accentBorder: "border-l-emerald-400/70" },
-  CONTAINERS_ORCHESTRATION: { labelTr: "Konteyner & K8s", shortTr: "Konteyner", accentBorder: "border-l-indigo-400/70" },
-  CLOUD_IAC: { labelTr: "Bulut & Terraform", shortTr: "Bulut/IaC", accentBorder: "border-l-orange-400/70" },
-  CICD_QUALITY: { labelTr: "CI/CD & Test", shortTr: "CI/CD", accentBorder: "border-l-teal-400/70" },
+const CANVAS_W = 760;
+const CANVAS_H = 696;
+const NODE_W = 204;
+const NODE_H = 56;
+
+const COL_X = [18, 278, 538] as const;
+
+/**
+ * Hand-crafted zero-crossing DAG layout across 3 depth columns (Root -> Core -> Advanced).
+ * Keeps every prerequisite branch crystal-clear and visible at a glance.
+ */
+const NODE_POSITIONS: Record<string, { x: number; y: number }> = {
+  // Backend
+  "java-core": { x: COL_X[0], y: 34 },
+  "spring-boot": { x: COL_X[1], y: 34 },
+  "spring-security": { x: COL_X[2], y: 34 },
+  "nodejs-backend": { x: COL_X[0], y: 102 },
+
+  // Frontend
+  typescript: { x: COL_X[0], y: 184 },
+  react: { x: COL_X[1], y: 184 },
+  nextjs: { x: COL_X[2], y: 184 },
+  "tailwind-css": { x: COL_X[2], y: 252 },
+
+  // Veri & Mesajlaşma
+  postgresql: { x: COL_X[0], y: 334 },
+  redis: { x: COL_X[1], y: 334 },
+  mongodb: { x: COL_X[0], y: 402 },
+  "apache-kafka": { x: COL_X[1], y: 402 },
+
+  // Konteyner & Bulut IaC
+  docker: { x: COL_X[0], y: 484 },
+  kubernetes: { x: COL_X[1], y: 484 },
+  terraform: { x: COL_X[1], y: 552 },
+  "aws-cloud": { x: COL_X[2], y: 552 },
+
+  // CI/CD & Test
+  "github-actions": { x: COL_X[0], y: 626 },
+  "automated-testing": { x: COL_X[1], y: 626 },
 };
 
-const CATEGORY_ORDER: SkillCategory[] = [
-  "BACKEND",
-  "FRONTEND",
-  "DATA_MESSAGING",
-  "CONTAINERS_ORCHESTRATION",
-  "CLOUD_IAC",
-  "CICD_QUALITY",
-];
+const LANE_BANDS = [
+  { label: "Backend", y: 14 },
+  { label: "Frontend", y: 164 },
+  { label: "Veri & Mesajlaşma", y: 314 },
+  { label: "Konteyner & Bulut", y: 464 },
+  { label: "CI/CD & Test", y: 606 },
+] as const;
 
-const STATUS_META: Record<
-  NodeStatus,
-  { labelTr: string; badgeClass: string; cardClass: string }
-> = {
-  UNLOCKED: {
-    labelTr: "Açık",
-    badgeClass: "bg-emerald-950/80 text-emerald-200 border-emerald-500/35",
-    cardClass: "border-emerald-500/30 bg-emerald-950/15",
-  },
-  AVAILABLE: {
-    labelTr: "Hazır",
-    badgeClass: "bg-sky-950/80 text-sky-200 border-sky-400/35",
-    cardClass: "border-sky-400/35 border-dashed bg-sky-950/10",
-  },
-  LOCKED: {
-    labelTr: "Kilitli",
-    badgeClass: "bg-zinc-900 text-zinc-400 border-zinc-700",
-    cardClass: "border-zinc-800 bg-zinc-950/60 opacity-80",
-  },
+const STATUS_LABEL: Record<NodeStatus, string> = {
+  UNLOCKED: "Açık",
+  AVAILABLE: "Hazır",
+  LOCKED: "Kilitli",
 };
 
 export function SkillTreeMap({
   nodes,
+  edges,
   bossQuests,
   selectedNodeId,
   onSelectNode,
 }: SkillTreeMapProps) {
   const [statusFilter, setStatusFilter] = useState<NodeStatus | "ALL">("ALL");
-  const [categoryFilter, setCategoryFilter] = useState<SkillCategory | "ALL">("ALL");
 
   const nodeById = useMemo(
     () => new Map(nodes.map((node) => [node.id, node])),
@@ -95,56 +109,59 @@ export function SkillTreeMap({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedNodeId, onSelectNode]);
 
-  const filteredCategories = useMemo(() => {
-    return CATEGORY_ORDER.filter(
-      (cat) => categoryFilter === "ALL" || cat === categoryFilter
-    )
-      .map((category) => {
-        const items = nodes
-          .filter(
-            (n) =>
-              n.category === category &&
-              (statusFilter === "ALL" || n.status === statusFilter)
-          )
-          .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
-        return { category, items };
-      })
-      .filter((group) => group.items.length > 0);
-  }, [nodes, categoryFilter, statusFilter]);
-
-  const statusCounts = useMemo(() => {
-    return {
+  const statusCounts = useMemo(
+    () => ({
       ALL: nodes.length,
       UNLOCKED: nodes.filter((n) => n.status === "UNLOCKED").length,
       AVAILABLE: nodes.filter((n) => n.status === "AVAILABLE").length,
       LOCKED: nodes.filter((n) => n.status === "LOCKED").length,
-    };
-  }, [nodes]);
+    }),
+    [nodes]
+  );
 
-  const renderStatusIcon = (status: NodeStatus) => {
+  // Connected edges touching the currently selected node for crisp visual focus
+  const highlightedEdgeKeys = useMemo(() => {
+    if (!selectedNodeId) return new Set<string>();
+    const set = new Set<string>();
+    for (const edge of edges) {
+      if (edge.fromNodeId === selectedNodeId || edge.toNodeId === selectedNodeId) {
+        set.add(`${edge.fromNodeId}->${edge.toNodeId}`);
+      }
+    }
+    return set;
+  }, [edges, selectedNodeId]);
+
+  const renderStatusBadgeIcon = (status: NodeStatus) => {
     if (status === "UNLOCKED") {
-      return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" strokeWidth={1.75} aria-hidden="true" />;
+      return (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+          <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+        </span>
+      );
     }
     if (status === "AVAILABLE") {
-      return <Sparkles className="h-3.5 w-3.5 text-sky-300" strokeWidth={1.75} aria-hidden="true" />;
+      return (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-blue-500/50 bg-blue-50 text-blue-600">
+          <CircleDashed className="h-3 w-3" strokeWidth={2.25} aria-hidden="true" />
+        </span>
+      );
     }
-    return <Lock className="h-3.5 w-3.5 text-zinc-400" strokeWidth={1.75} aria-hidden="true" />;
+    return (
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EAE9E4] text-[#8B8E95]">
+        <Lock className="h-2.5 w-2.5" strokeWidth={2.25} aria-hidden="true" />
+      </span>
+    );
   };
 
   return (
-    <section aria-labelledby="skill-tree-heading" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="skill-tree-heading" className="font-display text-xl font-semibold tracking-tight">
-            Etkileşimli Skill Tree Haritası
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            Önkoşul zincirlerini, repo kanıtlarını veya Boss Quest hedeflerini görmek için herhangi bir düğümü seçin.
-          </p>
-        </div>
-
-        {/* Status filter pills — instant feedback per better-ui */}
-        <div role="group" aria-label="Durum filtresi" className="flex flex-wrap gap-1.5">
+    <section aria-label="Bağlantılı Yetenek Ağacı Haritası" className="space-y-4">
+      {/* Compact Toolbar: Status Filter + Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label="Durum filtresi"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white p-1"
+        >
           {(
             [
               { key: "ALL", label: "Tümü" },
@@ -160,10 +177,10 @@ export function SkillTreeMap({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(item.key)}
-                className={`tactile-press focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                className={`tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium ${
                   active
-                    ? "border-foreground/30 bg-foreground text-background"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    ? "bg-[#16181D] text-white"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
                 <span>{item.label}</span>
@@ -174,172 +191,212 @@ export function SkillTreeMap({
             );
           })}
         </div>
+
+        {/* Minimal Map Legend */}
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-600" />
+            <span>Açık</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full border border-dashed border-blue-600 bg-blue-100" />
+            <span>Sıradaki (Hazır)</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#C9C7BE]" />
+            <span>Kilitli</span>
+          </span>
+        </div>
       </div>
 
-      {/* Category filter strip */}
-      <div role="group" aria-label="Kulvar filtresi" className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          aria-pressed={categoryFilter === "ALL"}
-          onClick={() => setCategoryFilter("ALL")}
-          className={`tactile-press focus-ring min-h-[36px] rounded-md border px-2.5 py-1 text-xs font-medium ${
-            categoryFilter === "ALL"
-              ? "border-ring/60 bg-secondary text-foreground"
-              : "border-border bg-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Tüm Kulvarlar
-        </button>
-        {CATEGORY_ORDER.map((cat) => {
-          const active = categoryFilter === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setCategoryFilter(cat)}
-              className={`tactile-press focus-ring min-h-[36px] rounded-md border px-2.5 py-1 text-xs font-medium ${
-                active
-                  ? "border-ring/60 bg-secondary text-foreground"
-                  : "border-border bg-transparent text-muted-foreground hover:text-foreground"
-              }`}
+      {/* Main Layout: Connected Visual Tree Canvas + Calm Sticky Inspector */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_320px]">
+        {/* Interactive Connected Tree Canvas */}
+        <div className="surface-paper skill-canvas-grid overflow-x-auto rounded-2xl p-3 sm:p-4">
+          <div
+            className="relative mx-auto min-w-[660px]"
+            style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
+          >
+            {/* Subtle Swimlane Labels & Horizontal Dividers */}
+            <svg
+              viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full"
             >
-              {CATEGORY_META[cat].shortTr}
-            </button>
-          );
-        })}
-      </div>
+              {/* Track labels & quiet separator lines */}
+              {LANE_BANDS.map((lane, idx) => (
+                <g key={lane.label}>
+                  {idx > 0 && (
+                    <line
+                      x1="14"
+                      y1={lane.y - 10}
+                      x2={CANVAS_W - 14}
+                      y2={lane.y - 10}
+                      stroke="#E3E1DA"
+                      strokeWidth="1"
+                    />
+                  )}
+                  <text
+                    x="18"
+                    y={lane.y + 8}
+                    fill="#7A7F8A"
+                    fontFamily="var(--font-jetbrains-mono), monospace"
+                    fontSize="10"
+                    fontWeight="600"
+                    letterSpacing="0.06em"
+                  >
+                    {lane.label.toUpperCase()}
+                  </text>
+                </g>
+              ))}
 
-      {/* Skill Tree DAG Grid + Node Inspector */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_340px]">
-        <div className="space-y-4">
-          {filteredCategories.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-card/50 p-8 text-center">
-              <p className="text-sm font-medium text-foreground">
-                Seçili filtre kombinasyonuna uygun yetkinlik düğümü bulunamadı.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter("ALL");
-                  setCategoryFilter("ALL");
-                }}
-                className="tactile-press focus-ring mt-3 inline-flex min-h-[40px] items-center rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground"
-              >
-                Filtreleri Temizle
-              </button>
-            </div>
-          ) : (
-            filteredCategories.map(({ category, items }) => (
-              <div
-                key={category}
-                className={`surface-elevated rounded-xl bg-card/90 p-4 border-l-2 ${CATEGORY_META[category].accentBorder}`}
-              >
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="font-display text-sm font-semibold tracking-tight text-foreground">
-                    {CATEGORY_META[category].labelTr}
-                  </h3>
-                  <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
-                    {items.filter((i) => i.status === "UNLOCKED").length}/{items.length} açık
-                  </span>
-                </div>
+              {/* Smooth Cubic Bézier Branch Connectors between Prerequisite Nodes */}
+              {edges.map((edge) => {
+                const fromPos = NODE_POSITIONS[edge.fromNodeId];
+                const toPos = NODE_POSITIONS[edge.toNodeId];
+                if (!fromPos || !toPos) return null;
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((node) => {
-                    const isSelected = selectedNodeId === node.id;
-                    const meta = STATUS_META[node.status];
-                    const prereqNames = node.prerequisites
-                      .map((id) => nodeById.get(id)?.name ?? id)
-                      .join(", ");
+                const fromNode = nodeById.get(edge.fromNodeId);
+                const toNode = nodeById.get(edge.toNodeId);
+                const key = `${edge.fromNodeId}->${edge.toNodeId}`;
+                const isHighlighted = highlightedEdgeKeys.has(key);
 
-                    return (
-                      <button
-                        key={node.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => onSelectNode(isSelected ? null : node.id)}
-                        className={`tactile-press hover-lift focus-ring group flex min-h-[108px] flex-col justify-between rounded-xl border p-3.5 text-left ${
-                          meta.cardClass
-                        } ${isSelected ? "ring-2 ring-ring" : ""}`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate font-display text-sm font-semibold text-foreground">
-                              {node.name}
-                            </p>
-                            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                              Tier {node.tier}
-                            </p>
-                          </div>
-                          <span
-                            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${meta.badgeClass}`}
-                          >
-                            {renderStatusIcon(node.status)}
-                            <span>{meta.labelTr}</span>
-                          </span>
-                        </div>
+                const x1 = fromPos.x + NODE_W;
+                const y1 = fromPos.y + NODE_H / 2;
+                const x2 = toPos.x;
+                const y2 = toPos.y + NODE_H / 2;
+                const cpx = (x1 + x2) / 2;
+                const d = `M ${x1} ${y1} C ${cpx} ${y1}, ${cpx} ${y2}, ${x2} ${y2}`;
 
-                        {prereqNames ? (
-                          <p className="mt-2 truncate font-mono text-[11px] text-muted-foreground">
-                            Önkoşul: {prereqNames}
-                          </p>
-                        ) : (
-                          <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-                            Kök düğüm
-                          </p>
-                        )}
+                const bothUnlocked =
+                  fromNode?.status === "UNLOCKED" && toNode?.status === "UNLOCKED";
+                const readyBranch =
+                  fromNode?.status === "UNLOCKED" && toNode?.status === "AVAILABLE";
 
-                        <div className="mt-3 flex items-center justify-between gap-2">
-                          {/* Mastery Pips (0..5) */}
-                          <div
-                            className="flex items-center gap-1"
-                            aria-label={`Ustalık seviyesi ${node.masteryLevel} / 5`}
-                          >
-                            {[1, 2, 3, 4, 5].map((pip) => (
-                              <span
-                                key={pip}
-                                aria-hidden="true"
-                                className={`h-1.5 w-3.5 rounded-full ${
-                                  pip <= node.masteryLevel
-                                    ? "bg-emerald-400"
-                                    : "bg-white/10"
-                                }`}
-                              />
-                            ))}
-                          </div>
-                          <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
-                            {node.xp}/{node.maxXp} XP
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-          )}
+                let stroke = "#D0CEC6";
+                let strokeWidth = 1.6;
+                let dashArray: string | undefined;
+
+                if (bothUnlocked) {
+                  stroke = "#059669";
+                  strokeWidth = isHighlighted ? 2.8 : 2.1;
+                } else if (readyBranch) {
+                  stroke = "#2563EB";
+                  strokeWidth = isHighlighted ? 2.5 : 1.8;
+                  dashArray = "5 4";
+                } else if (isHighlighted) {
+                  stroke = "#64748B";
+                  strokeWidth = 2.2;
+                }
+
+                const dimByFilter =
+                  statusFilter !== "ALL" &&
+                  fromNode?.status !== statusFilter &&
+                  toNode?.status !== statusFilter;
+
+                return (
+                  <g key={key} opacity={dimByFilter ? 0.22 : 1}>
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth={strokeWidth}
+                      strokeDasharray={dashArray}
+                      strokeLinecap="round"
+                    />
+                    <circle cx={x1} cy={y1} r="2.5" fill={stroke} />
+                    <circle cx={x2} cy={y2} r="3" fill={stroke} />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Accessible Interactive Skill Nodes Positioned Directly on Tree Coordinates */}
+            {nodes.map((node) => {
+              const pos = NODE_POSITIONS[node.id];
+              if (!pos) return null;
+
+              const isSelected = selectedNodeId === node.id;
+              const matchesFilter =
+                statusFilter === "ALL" || node.status === statusFilter;
+
+              let tileStyle =
+                "border-[#DCDAD2] bg-[#FAF9F6] text-[#6B707B] hover:border-[#BDBAB0]";
+              if (node.status === "UNLOCKED") {
+                tileStyle =
+                  "border-emerald-600/35 bg-white text-[#16181D] shadow-sm hover:border-emerald-600/70";
+              } else if (node.status === "AVAILABLE") {
+                tileStyle =
+                  "border-dashed border-blue-500/60 bg-white text-[#16181D] hover:border-blue-600";
+              }
+
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectNode(isSelected ? null : node.id)}
+                  style={{
+                    left: `${(pos.x / CANVAS_W) * 100}%`,
+                    top: `${(pos.y / CANVAS_H) * 100}%`,
+                    width: `${(NODE_W / CANVAS_W) * 100}%`,
+                    height: `${(NODE_H / CANVAS_H) * 100}%`,
+                  }}
+                  className={`tactile-press focus-ring absolute flex flex-col justify-between rounded-xl border px-3 py-2 text-left ${tileStyle} ${
+                    isSelected
+                      ? "z-20 ring-2 ring-emerald-600 ring-offset-2 ring-offset-[#F3F3EF]"
+                      : "z-10"
+                  } ${matchesFilter ? "opacity-100" : "opacity-30"}`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate text-xs font-semibold leading-tight">
+                      {node.name}
+                    </span>
+                    {renderStatusBadgeIcon(node.status)}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className="flex items-center gap-0.5"
+                      aria-label={`Ustalık seviyesi ${node.masteryLevel} / 5`}
+                    >
+                      {[1, 2, 3, 4, 5].map((pip) => (
+                        <span
+                          key={pip}
+                          aria-hidden="true"
+                          className={`h-1 w-2.5 rounded-full ${
+                            pip <= node.masteryLevel
+                              ? "bg-emerald-600"
+                              : "bg-[#E2E0D8]"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="tabular-nums font-mono text-[10px] text-muted-foreground">
+                      {node.xp > 0 ? `${node.xp} XP` : STATUS_LABEL[node.status]}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Sticky Node Inspector Drawer/Panel with overscroll-behavior: contain */}
+        {/* Sticky Node Inspector Card */}
         <aside
           aria-label="Seçili düğüm detayları"
-          className="surface-elevated h-fit rounded-xl bg-card p-5 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:overscroll-contain"
+          className="surface-paper h-fit rounded-2xl bg-white p-5 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:overscroll-contain"
         >
           {!selectedNode ? (
-            <div className="space-y-3 py-4 text-center">
+            <div className="space-y-2.5 py-8 text-center">
               <FileCode2
-                className="mx-auto h-8 w-8 text-muted-foreground"
+                className="mx-auto h-6 w-6 text-muted-foreground"
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
-              <h3 className="font-display text-sm font-semibold text-foreground">
-                Düğüm İnceleyici
-              </h3>
+              <p className="text-sm font-semibold text-foreground">Düğüm İnceleyici</p>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Kanıt dosyalarını (<code className="font-mono">pom.xml</code>,{" "}
-                <code className="font-mono">Dockerfile</code>,{" "}
-                <code className="font-mono">*.tf</code>) veya kilit açma Boss Quest
-                görevini görmek için haritadan bir düğüm seçin.
+                Repo kanıtlarını veya kilidi açacak Boss Quest görevini görmek için haritadan bir düğüme tıkla.
               </p>
             </div>
           ) : (
@@ -347,20 +404,27 @@ export function SkillTreeMap({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${STATUS_META[selectedNode.status].badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      selectedNode.status === "UNLOCKED"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : selectedNode.status === "AVAILABLE"
+                          ? "bg-blue-50 text-blue-700"
+                          : "bg-secondary text-muted-foreground"
+                    }`}
                   >
-                    {renderStatusIcon(selectedNode.status)}
-                    <span>{STATUS_META[selectedNode.status].labelTr}</span>
+                    <span>{STATUS_LABEL[selectedNode.status]}</span>
+                    <span>·</span>
+                    <span>Tier {selectedNode.tier}</span>
                   </span>
-                  <h3 className="mt-2 font-display text-lg font-semibold text-foreground">
+                  <h3 className="mt-2 font-display text-lg font-bold tracking-tight text-foreground">
                     {selectedNode.name}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => onSelectNode(null)}
-                  aria-label="Düğüm inceleyiciyi kapat"
-                  className="tactile-press focus-ring inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground"
+                  aria-label="Düğüm detayını kapat"
+                  className="tactile-press focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -370,17 +434,17 @@ export function SkillTreeMap({
                 {selectedNode.summary}
               </p>
 
-              {/* XP Breakdown */}
-              <div className="rounded-lg border border-border bg-background/60 p-3">
+              {/* Node XP Progress */}
+              <div className="rounded-xl border border-border bg-[#FAFAF7] p-3">
                 <div className="flex items-center justify-between font-mono text-xs">
-                  <span className="text-muted-foreground">Düğüm XP</span>
+                  <span className="text-muted-foreground">Yetkinlik XP</span>
                   <span className="tabular-nums font-semibold text-foreground">
                     {selectedNode.xp} / {selectedNode.maxXp} XP
                   </span>
                 </div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E6E4DC]">
                   <div
-                    className="h-full rounded-full bg-emerald-400"
+                    className="h-full rounded-full bg-emerald-600"
                     style={{
                       width: `${Math.min(100, Math.round((selectedNode.xp / Math.max(1, selectedNode.maxXp)) * 100))}%`,
                     }}
@@ -388,11 +452,11 @@ export function SkillTreeMap({
                 </div>
               </div>
 
-              {/* Prerequisites Navigation */}
+              {/* Prerequisites Jump Chips */}
               {selectedNode.prerequisites.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Önkoşullar
+                <div className="space-y-1.5">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Önkoşul Dalı
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedNode.prerequisites.map((prereqId) => {
@@ -402,10 +466,10 @@ export function SkillTreeMap({
                           key={prereqId}
                           type="button"
                           onClick={() => onSelectNode(prereqId)}
-                          className="tactile-press focus-ring inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-foreground hover:bg-accent"
+                          className="tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-border bg-[#FAFAF7] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
                         >
                           <span>{prereq?.name ?? prereqId}</span>
-                          <ArrowRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                          <ArrowRight className="h-3 w-3 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       );
                     })}
@@ -413,59 +477,53 @@ export function SkillTreeMap({
                 </div>
               )}
 
-              {/* Detected Repo Evidences */}
+              {/* Repo Evidences or Unlock Quest */}
               {selectedNode.evidences.length > 0 ? (
                 <div className="space-y-2">
-                  <h4 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Tespit Edilen Repo Kanıtları
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Tespit Edilen Kanıtlar
                   </h4>
                   <ul className="space-y-2">
                     {selectedNode.evidences.map((ev, idx) => (
                       <li
                         key={`${ev.repositoryName}-${ev.filePath}-${idx}`}
-                        className="rounded-lg border border-border bg-background/60 p-2.5 text-xs"
+                        className="rounded-xl border border-border bg-[#FAFAF7] p-3 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="truncate font-mono font-semibold text-foreground">
                             {ev.repositoryName}
                           </span>
-                          <span className="tabular-nums shrink-0 font-mono text-[11px] text-emerald-300">
+                          <span className="tabular-nums shrink-0 font-mono text-[11px] font-semibold text-emerald-700">
                             +{ev.xpAwarded} XP
                           </span>
                         </div>
                         <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
                           {ev.filePath}
                         </p>
-                        <p className="mt-1 text-muted-foreground">{ev.summary}</p>
                       </li>
                     ))}
                   </ul>
                 </div>
               ) : (
-                <div className="space-y-2 rounded-lg border border-amber-500/25 bg-amber-950/15 p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
-                    <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <div className="space-y-2 rounded-xl border border-amber-300/70 bg-amber-50/70 p-3.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" strokeWidth={1.75} aria-hidden="true" />
                     <span>
-                      {matchingQuest
-                        ? `Boss Quest: ${matchingQuest.bossTitle}`
-                        : "Bu düğüm henüz kilitli"}
+                      {matchingQuest ? matchingQuest.bossTitle : "Bu düğüm henüz kilitli"}
                     </span>
                   </div>
                   {matchingQuest ? (
                     <>
-                      <p className="text-xs text-muted-foreground">{matchingQuest.brief}</p>
-                      <p className="font-mono text-[11px] text-amber-200">
-                        Hedef Dosya: {matchingQuest.deliverableArtifact} • +{matchingQuest.xpReward} XP
+                      <p className="text-xs leading-relaxed text-amber-950/80">
+                        {matchingQuest.brief}
                       </p>
-                      <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
-                        {matchingQuest.acceptanceCriteria.map((criterion) => (
-                          <li key={criterion}>{criterion}</li>
-                        ))}
-                      </ul>
+                      <p className="font-mono text-[11px] font-semibold text-amber-900">
+                        {matchingQuest.deliverableArtifact} · +{matchingQuest.xpReward} XP
+                      </p>
                     </>
                   ) : (
-                    <p className="text-xs text-muted-foreground">
-                      Bu düğümü açmak için ilgili teknoloji manifestini içeren herkese açık bir depo yayınlayın.
+                    <p className="text-xs text-amber-950/80">
+                      İlgili teknoloji dosyasını içeren açık bir depo yayınladığında bu dal otomatik açılır.
                     </p>
                   )}
                 </div>
