@@ -6,9 +6,14 @@ import { Check, Code2, Copy } from "lucide-react";
 interface ReadmeEmbedCardProps {
   githubUsername: string;
   demoKey?: string | null;
+  selectedTitleId?: string | null;
 }
 
-export function ReadmeEmbedCard({ githubUsername, demoKey }: ReadmeEmbedCardProps) {
+export function ReadmeEmbedCard({
+  githubUsername,
+  demoKey,
+  selectedTitleId,
+}: ReadmeEmbedCardProps) {
   const [tab, setTab] = useState<"markdown" | "html">("markdown");
   const [origin, setOrigin] = useState("https://techtree.dev");
   const [copied, setCopied] = useState(false);
@@ -21,7 +26,8 @@ export function ReadmeEmbedCard({ githubUsername, demoKey }: ReadmeEmbedCardProp
   }, []);
 
   const demoParam = demoKey ? `&demo=${encodeURIComponent(demoKey)}` : "";
-  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${demoParam}`;
+  const titleParam = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
+  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${demoParam}${titleParam}`;
   const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}`;
 
   const snippet =

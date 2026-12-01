@@ -1,0 +1,199 @@
+import type { CharacterRankCode, TechTreeSnapshotResponse } from "./techtree-types";
+
+export type TitleCategory = "rank" | "achievement";
+
+export interface DeveloperTitleOption {
+  id: string;
+  label: string;
+  category: TitleCategory;
+  requirementTr: string;
+  unlocked: boolean;
+}
+
+const RANK_ORDER: Record<CharacterRankCode, number> = {
+  BRONZE: 1,
+  SILVER: 2,
+  GOLD: 3,
+  PLATINUM: 4,
+  DIAMOND: 5,
+  GRAND_ARCHITECT: 6,
+};
+
+interface TitleDefinition {
+  id: string;
+  label: string;
+  category: TitleCategory;
+  requirementTr: string;
+  isUnlocked: (ctx: {
+    rankOrder: number;
+    unlockedIds: Set<string>;
+    unlockedCount: number;
+  }) => boolean;
+}
+
+const TITLE_CATALOG: TitleDefinition[] = [
+  // Rank Progression Titles
+  {
+    id: "silicon-initiate",
+    label: "Silicon Initiate",
+    category: "rank",
+    requirementTr: "Bronze rütbesi (Seviye 1+)",
+    isUnlocked: ({ rankOrder }) => rankOrder >= 1,
+  },
+  {
+    id: "systems-crafter",
+    label: "Systems Crafter",
+    category: "rank",
+    requirementTr: "Silver rütbesi (Seviye 3+)",
+    isUnlocked: ({ rankOrder }) => rankOrder >= 2,
+  },
+  {
+    id: "fullstack-forger",
+    label: "Full-Stack Forger",
+    category: "rank",
+    requirementTr: "Gold rütbesi (Seviye 5+)",
+    isUnlocked: ({ rankOrder }) => rankOrder >= 3,
+  },
+  {
+    id: "distributed-sentinel",
+    label: "Distributed Sentinel",
+    category: "rank",
+    requirementTr: "Platinum rütbesi (Seviye 7+)",
+    isUnlocked: ({ rankOrder }) => rankOrder >= 4,
+  },
+  {
+    id: "cloud-core-architect",
+    label: "Cloud Core Architect",
+    category: "rank",
+    requirementTr: "Diamond rütbesi (Seviye 9+)",
+    isUnlocked: ({ rankOrder }) => rankOrder >= 5,
+  },
+  {
+    id: "grand-silicon-architect",
+    label: "Grand Silicon Architect",
+    category: "rank",
+    requirementTr: "Grand Architect rütbesi (Seviye 11+)",
+    isUnlocked: ({ rankOrder }) => rankOrder >= 6,
+  },
+
+  // Skill Achievement Titles
+  {
+    id: "jvm-artisan",
+    label: "Spring & JVM Artisan",
+    category: "achievement",
+    requirementTr: "Java + Spring Boot açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("java-core") && unlockedIds.has("spring-boot"),
+  },
+  {
+    id: "frontend-alchemist",
+    label: "Frontend Alchemist",
+    category: "achievement",
+    requirementTr: "React + TypeScript veya Next.js açık",
+    isUnlocked: ({ unlockedIds }) =>
+      (unlockedIds.has("react") && unlockedIds.has("typescript")) ||
+      unlockedIds.has("nextjs"),
+  },
+  {
+    id: "data-guardian",
+    label: "Data Layer Guardian",
+    category: "achievement",
+    requirementTr: "PostgreSQL veya MongoDB açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("postgresql") || unlockedIds.has("mongodb"),
+  },
+  {
+    id: "container-orchestrator",
+    label: "Container Orchestrator",
+    category: "achievement",
+    requirementTr: "Docker + Kubernetes açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("docker") && unlockedIds.has("kubernetes"),
+  },
+  {
+    id: "event-stream-weaver",
+    label: "Event Stream Weaver",
+    category: "achievement",
+    requirementTr: "Apache Kafka veya Redis açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("apache-kafka") || unlockedIds.has("redis"),
+  },
+  {
+    id: "infra-forger",
+    label: "Infrastructure Forger",
+    category: "achievement",
+    requirementTr: "Terraform veya AWS Cloud açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("terraform") || unlockedIds.has("aws-cloud"),
+  },
+  {
+    id: "cicd-automator",
+    label: "CI/CD Automator",
+    category: "achievement",
+    requirementTr: "GitHub Actions veya Automated Testing açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("github-actions") || unlockedIds.has("automated-testing"),
+  },
+  {
+    id: "polyglot-specialist",
+    label: "Polyglot Specialist",
+    category: "achievement",
+    requirementTr: "En az 10 yetkinlik açık",
+    isUnlocked: ({ unlockedCount }) => unlockedCount >= 10,
+  },
+];
+
+export function evaluateDeveloperTitles(
+  snapshot: TechTreeSnapshotResponse
+): DeveloperTitleOption[] {
+  const rankOrder = RANK_ORDER[snapshot.characterRank.code] ?? 1;
+  const unlockedIds = new Set(
+    snapshot.nodes.filter((n) => n.status === "UNLOCKED").map((n) => n.id)
+  );
+  const unlockedCount = unlockedIds.size;
+
+  return TITLE_CATALOG.map((def) => ({
+    id: def.id,
+    label: def.label,
+    category: def.category,
+    requirementTr: def.requirementTr,
+    unlocked: def.isUnlocked({ rankOrder, unlockedIds, unlockedCount }),
+  }));
+}
+
+/**
+ * Returns the highest earned rank title (or first earned achievement title) as default.
+ */
+export function getDefaultDeveloperTitleId(
+  snapshot: TechTreeSnapshotResponse
+): string | null {
+  const evaluated = evaluateDeveloperTitles(snapshot);
+  const earnedRank = evaluated.filter((t) => t.unlocked && t.category === "rank");
+  if (earnedRank.length > 0) {
+    return earnedRank[earnedRank.length - 1].id;
+  }
+  const firstEarned = evaluated.find((t) => t.unlocked);
+  return firstEarned?.id ?? null;
+}
+
+/**
+ * Safely validates a requested title ID against the user's actually earned titles.
+ * Never allows arbitrary user-injected strings or unearned title spoofing.
+ */
+export function resolveEarnedTitle(
+  snapshot: TechTreeSnapshotResponse,
+  requestedTitleId?: string | null
+): DeveloperTitleOption | null {
+  if (requestedTitleId === "none") {
+    return null;
+  }
+  const evaluated = evaluateDeveloperTitles(snapshot);
+  if (requestedTitleId) {
+    const match = evaluated.find((t) => t.id === requestedTitleId && t.unlocked);
+    if (match) {
+      return match;
+    }
+  }
+  const defaultId = getDefaultDeveloperTitleId(snapshot);
+  return defaultId ? (evaluated.find((t) => t.id === defaultId) ?? null) : null;
+}

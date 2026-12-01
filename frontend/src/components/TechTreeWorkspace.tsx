@@ -5,11 +5,11 @@ import { useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertCircle,
+  Cpu,
   GitBranch,
   Loader2,
   Network,
   Play,
-  Sparkles,
   Swords,
   UserCheck,
 } from "lucide-react";
@@ -27,6 +27,10 @@ import {
   findDemoPreset,
   type DemoPresetKey,
 } from "@/lib/demo-presets";
+import {
+  evaluateDeveloperTitles,
+  getDefaultDeveloperTitleId,
+} from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
 import type {
   ActivityEntry,
@@ -34,6 +38,7 @@ import type {
   TechTreeSnapshotResponse,
 } from "@/lib/techtree-types";
 import { BossQuestsPanel } from "./BossQuestsPanel";
+import { CardTitlePicker } from "./CardTitlePicker";
 import { HolographicCard } from "./HolographicCard";
 import { ReadmeEmbedCard } from "./ReadmeEmbedCard";
 import { SkillTreeMap } from "./SkillTreeMap";
@@ -44,44 +49,37 @@ const RANK_CTA_STYLE: Record<
   CharacterRankCode,
   {
     iconColor: string;
-    chipBg: string;
     headerPillBorder: string;
     headerTierText: string;
   }
 > = {
   BRONZE: {
-    iconColor: "text-[#E6B58F]",
-    chipBg: "bg-[#CD8A5C]/20 text-[#F2CBA8] border-[#CD8A5C]/40",
+    iconColor: "text-[#9A562B]",
     headerPillBorder: "border-[#CD8A5C]/50 hover:border-[#B87A4E]",
     headerTierText: "text-[#9A562B]",
   },
   SILVER: {
-    iconColor: "text-slate-200",
-    chipBg: "bg-slate-300/15 text-slate-100 border-slate-300/35",
+    iconColor: "text-slate-600",
     headerPillBorder: "border-slate-400/60 hover:border-slate-500",
     headerTierText: "text-slate-700",
   },
   GOLD: {
-    iconColor: "text-amber-300",
-    chipBg: "bg-amber-400/20 text-amber-200 border-amber-300/40",
+    iconColor: "text-amber-600",
     headerPillBorder: "border-amber-400/70 hover:border-amber-500",
     headerTierText: "text-amber-700",
   },
   PLATINUM: {
-    iconColor: "text-teal-200",
-    chipBg: "bg-teal-400/20 text-teal-100 border-teal-300/40",
+    iconColor: "text-teal-600",
     headerPillBorder: "border-teal-400/70 hover:border-teal-600",
     headerTierText: "text-teal-700",
   },
   DIAMOND: {
-    iconColor: "text-sky-200",
-    chipBg: "bg-sky-400/20 text-sky-100 border-sky-300/40",
+    iconColor: "text-blue-600",
     headerPillBorder: "border-blue-400/70 hover:border-blue-600",
     headerTierText: "text-blue-700",
   },
   GRAND_ARCHITECT: {
-    iconColor: "text-amber-200",
-    chipBg: "bg-purple-400/20 text-amber-200 border-amber-300/40",
+    iconColor: "text-purple-600",
     headerPillBorder: "border-purple-400/70 hover:border-purple-600",
     headerTierText: "text-purple-800",
   },
@@ -123,6 +121,10 @@ export function TechTreeWorkspace() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
     "spring-boot"
   );
+  const [selectedTitleId, setSelectedTitleId] = useState<string | null>(() =>
+    getDefaultDeveloperTitleId(initialSnapshot)
+  );
+  const [titleManuallyCleared, setTitleManuallyCleared] = useState(false);
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [liveStatusMessage, setLiveStatusMessage] = useState("");
 
@@ -151,16 +153,20 @@ export function TechTreeWorkspace() {
         : preset.snapshot.githubUsername;
 
     setActiveDemoKey(preset.key);
-    setSnapshot({
+    const nextSnapshot: TechTreeSnapshotResponse = {
       ...preset.snapshot,
       githubUsername: previewUsername,
       canonicalUsername: previewUsername.toLowerCase(),
-    });
+    };
+    setSnapshot(nextSnapshot);
     setActivities(preset.activities);
     setScanError(null);
     setInputError(null);
     const firstUnlocked = preset.snapshot.nodes.find((n) => n.status === "UNLOCKED");
     setSelectedNodeId(firstUnlocked?.id ?? preset.snapshot.nodes[0]?.id ?? null);
+    if (!titleManuallyCleared) {
+      setSelectedTitleId(getDefaultDeveloperTitleId(nextSnapshot));
+    }
     setLiveStatusMessage(
       `Önizleme güncellendi: ${preset.labelTr} (@${previewUsername}, ${preset.snapshot.unlockedNodesCount}/${preset.snapshot.totalNodesCount} yetkinlik).`
     );
@@ -194,6 +200,9 @@ export function TechTreeWorkspace() {
       setSnapshot(result);
       const firstUnlocked = result.nodes.find((n) => n.status === "UNLOCKED");
       setSelectedNodeId(firstUnlocked?.id ?? result.nodes[0]?.id ?? null);
+      if (!titleManuallyCleared) {
+        setSelectedTitleId(getDefaultDeveloperTitleId(result));
+      }
 
       const feed = await fetchUserActivity(result.githubUsername);
       setActivities(feed?.entries ?? []);
@@ -222,6 +231,16 @@ export function TechTreeWorkspace() {
 
   const rankCta = RANK_CTA_STYLE[snapshot.characterRank.code];
   const miniAvatarUrl = getGitHubAvatarUrl(snapshot.githubUsername, 64);
+  const availableTitles = evaluateDeveloperTitles(snapshot);
+  const activeTitle = selectedTitleId
+    ? (availableTitles.find((t) => t.id === selectedTitleId && t.unlocked) ?? null)
+    : null;
+  const effectiveTitleId = activeTitle?.id ?? null;
+
+  const handleSelectTitle = (titleId: string | null) => {
+    setSelectedTitleId(titleId);
+    setTitleManuallyCleared(titleId === null);
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -437,31 +456,32 @@ export function TechTreeWorkspace() {
                 </span>
               </button>
 
-              {/* Sequential tier-colored orbiting border CTA (Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect) */}
+              {/* Light porcelain CTA when inactive; dark active tab matching Skill Tree & Boss Quests when selected */}
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "card"}
                 onClick={() => setActiveTab("card")}
-                className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[10px] bg-[#24262D] p-[2px] ${
-                  activeTab === "card" ? "shadow-md" : "shadow-sm"
+                className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[10px] p-[1.5px] transition-shadow ${
+                  activeTab === "card"
+                    ? "bg-[#16181D] shadow-sm"
+                    : "bg-[#E5E3DC] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 }`}
               >
                 <span aria-hidden="true" className="rank-orbit-seq" />
-                <span className="relative z-10 inline-flex items-center gap-2 rounded-[8px] bg-[#14161B] px-3.5 py-1.5 text-sm font-semibold text-white">
-                  <Sparkles
-                    className={`h-3.5 w-3.5 ${rankCta.iconColor}`}
-                    strokeWidth={2}
+                <span
+                  className={`relative z-10 inline-flex items-center gap-2 rounded-[8.5px] px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                    activeTab === "card"
+                      ? "bg-[#16181D] text-white"
+                      : "bg-white text-foreground hover:bg-[#FAFAF7]"
+                  }`}
+                >
+                  <Cpu
+                    className={`h-4 w-4 ${activeTab === "card" ? "text-white" : rankCta.iconColor}`}
+                    strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Kart &amp; README</span>
-                  <span
-                    className={`hidden rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide sm:inline-block ${rankCta.chipBg}`}
-                  >
-                    {snapshot.characterRank.code === "GRAND_ARCHITECT"
-                      ? "Grand Arch."
-                      : snapshot.characterRank.titleTr}
-                  </span>
+                  <span>Kartını Göster</span>
                 </span>
               </button>
             </div>
@@ -521,13 +541,27 @@ export function TechTreeWorkspace() {
           )}
 
           {activeTab === "card" && (
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.08fr_0.92fr]">
-              <HolographicCard snapshot={snapshot} demoKey={activeDemoKey} />
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
+              <div className="min-w-0">
+                <HolographicCard
+                  snapshot={snapshot}
+                  demoKey={activeDemoKey}
+                  selectedTitle={activeTitle}
+                  selectedTitleId={effectiveTitleId}
+                />
+              </div>
 
-              <div className="space-y-6">
+              <div className="min-w-0 space-y-6">
+                <CardTitlePicker
+                  titles={availableTitles}
+                  selectedTitleId={effectiveTitleId}
+                  onSelectTitle={handleSelectTitle}
+                />
+
                 <ReadmeEmbedCard
                   githubUsername={snapshot.githubUsername}
                   demoKey={activeDemoKey}
+                  selectedTitleId={effectiveTitleId}
                 />
 
                 <section

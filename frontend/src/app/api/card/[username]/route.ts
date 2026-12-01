@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resvg } from "@resvg/resvg-js";
 import { fetchGitHubAvatarDataUri } from "@/lib/avatar-fetcher";
+import { loadCardChassisDataUri } from "@/lib/card-chassis";
 import { generateDeveloperCardSvg } from "@/lib/card-svg";
 import { findDemoPreset } from "@/lib/demo-presets";
+import { resolveEarnedTitle } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
 import type { TechTreeSnapshotResponse } from "@/lib/techtree-types";
 
@@ -77,6 +79,7 @@ export async function GET(
   }
 
   const demoKey = request.nextUrl.searchParams.get("demo");
+  const titleParam = request.nextUrl.searchParams.get("title");
   const download = request.nextUrl.searchParams.get("download") === "1";
 
   const snapshot = await resolveSnapshot(validation.value, demoKey);
@@ -91,9 +94,20 @@ export async function GET(
     );
   }
 
-  // Safely fetch GitHub avatar as base64 data URI (2.5s timeout, 512 KiB cap, monogram fallback)
-  const avatarDataUri = await fetchGitHubAvatarDataUri(snapshot.githubUsername);
-  const svg = generateDeveloperCardSvg(snapshot, avatarDataUri);
+  // Strictly validate requested title ID against the user's actually earned titles
+  const earnedTitle = resolveEarnedTitle(snapshot, titleParam);
+
+  // Load local cropped CPU chassis PNG and safely fetch GitHub avatar in parallel
+  const [avatarDataUri, chassisDataUri] = await Promise.all([
+    fetchGitHubAvatarDataUri(snapshot.githubUsername),
+    loadCardChassisDataUri(snapshot.characterRank.code),
+  ]);
+  const svg = generateDeveloperCardSvg(
+    snapshot,
+    avatarDataUri,
+    chassisDataUri,
+    earnedTitle
+  );
   const safeFilename = `techtree-${validation.canonical}.${formatParam}`;
 
   if (formatParam === "svg") {
