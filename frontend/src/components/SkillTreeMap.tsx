@@ -134,21 +134,21 @@ export function SkillTreeMap({
   const renderStatusBadgeIcon = (status: NodeStatus) => {
     if (status === "UNLOCKED") {
       return (
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-          <Check className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
+        <span className="inline-grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-white leading-none">
+          <Check className="block h-3 w-3 translate-y-[0.5px]" strokeWidth={2.75} aria-hidden="true" />
         </span>
       );
     }
     if (status === "AVAILABLE") {
       return (
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-blue-500/50 bg-blue-50 text-blue-600">
-          <CircleDashed className="h-3 w-3" strokeWidth={2.25} aria-hidden="true" />
+        <span className="inline-grid h-5 w-5 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-500/50 leading-none">
+          <CircleDashed className="block h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
         </span>
       );
     }
     return (
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EAE9E4] text-[#8B8E95]">
-        <Lock className="h-2.5 w-2.5" strokeWidth={2.25} aria-hidden="true" />
+      <span className="inline-grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#EAE9E4] text-[#8B8E95] leading-none">
+        <Lock className="block h-2.5 w-2.5" strokeWidth={2.25} aria-hidden="true" />
       </span>
     );
   };
@@ -193,17 +193,17 @@ export function SkillTreeMap({
         </div>
 
         {/* Minimal Map Legend */}
-        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-4 text-xs leading-none text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-600" />
+            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-600" />
             <span>Açık</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full border border-dashed border-blue-600 bg-blue-100" />
+            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] border-dashed border-blue-600 bg-blue-50" />
             <span>Sıradaki (Hazır)</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#C9C7BE]" />
+            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#C9C7BE]" />
             <span>Kilitli</span>
           </span>
         </div>
@@ -342,20 +342,20 @@ export function SkillTreeMap({
                     width: `${(NODE_W / CANVAS_W) * 100}%`,
                     height: `${(NODE_H / CANVAS_H) * 100}%`,
                   }}
-                  className={`tactile-press focus-ring absolute flex flex-col justify-between rounded-xl border px-3 py-2 text-left ${tileStyle} ${
+                  className={`tactile-press focus-ring absolute flex flex-col items-stretch justify-between rounded-xl border px-3 py-2 text-left ${tileStyle} ${
                     isSelected
                       ? "z-20 ring-2 ring-emerald-600 ring-offset-2 ring-offset-[#F3F3EF]"
                       : "z-10"
                   } ${matchesFilter ? "opacity-100" : "opacity-30"}`}
                 >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="truncate text-xs font-semibold leading-tight">
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-xs font-semibold leading-none">
                       {node.name}
                     </span>
                     {renderStatusBadgeIcon(node.status)}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex w-full items-center justify-between gap-2">
                     <div
                       className="flex items-center gap-0.5"
                       aria-label={`Ustalık seviyesi ${node.masteryLevel} / 5`}

@@ -462,10 +462,10 @@ export function TechTreeWorkspace() {
                 role="tab"
                 aria-selected={activeTab === "card"}
                 onClick={() => setActiveTab("card")}
-                className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[10px] p-[1.5px] transition-shadow ${
+                className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[11px] p-[2.5px] transition-shadow ${
                   activeTab === "card"
-                    ? "bg-[#16181D] shadow-sm"
-                    : "bg-[#E5E3DC] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                    ? "bg-[#16181D] shadow-md"
+                    : "bg-[#DCD9D0] shadow-sm"
                 }`}
               >
                 <span aria-hidden="true" className="rank-orbit-seq" />

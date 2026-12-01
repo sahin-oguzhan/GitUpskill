@@ -10,20 +10,40 @@ interface CardTitlePickerProps {
   onSelectTitle: (titleId: string | null) => void;
 }
 
+const COMPACT_UNLOCKED_COUNT = 3;
+
 export function CardTitlePicker({
   titles,
   selectedTitleId,
   onSelectTitle,
 }: CardTitlePickerProps) {
+  const [expanded, setExpanded] = useState(false);
   const [showLocked, setShowLocked] = useState(false);
 
   const unlockedTitles = titles.filter((t) => t.unlocked);
   const lockedTitles = titles.filter((t) => !t.unlocked);
 
+  // When collapsed, show a compact preview of up to 3 unlocked titles (always including the active one)
+  const visibleUnlocked = (() => {
+    if (expanded || unlockedTitles.length <= COMPACT_UNLOCKED_COUNT) {
+      return unlockedTitles;
+    }
+    const base = unlockedTitles.slice(0, COMPACT_UNLOCKED_COUNT);
+    if (selectedTitleId && !base.some((t) => t.id === selectedTitleId)) {
+      const activeItem = unlockedTitles.find((t) => t.id === selectedTitleId);
+      if (activeItem) {
+        return [activeItem, ...base.slice(0, COMPACT_UNLOCKED_COUNT - 1)];
+      }
+    }
+    return base;
+  })();
+
+  const hiddenUnlockedCount = Math.max(0, unlockedTitles.length - visibleUnlocked.length);
+
   return (
     <section
       aria-labelledby="card-title-picker-heading"
-      className="surface-paper rounded-2xl bg-white p-5 space-y-3.5"
+      className="surface-paper rounded-2xl bg-white p-5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -40,11 +60,7 @@ export function CardTitlePicker({
         </span>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Derece ve başarımlarına göre açılan ünvanlardan birini seç; kartında ve README çıktında anında görünsün.
-      </p>
-
-      {/* Unlocked Title Pills */}
+      {/* Compact-by-default Unlocked Title Pills */}
       <div
         role="radiogroup"
         aria-label="Kart ünvanı seçenekleri"
@@ -55,7 +71,7 @@ export function CardTitlePicker({
           role="radio"
           aria-checked={selectedTitleId === null}
           onClick={() => onSelectTitle(null)}
-          className={`tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
             selectedTitleId === null
               ? "border-[#16181D] bg-[#16181D] text-white"
               : "border-border bg-[#FAFAF7] text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -64,7 +80,7 @@ export function CardTitlePicker({
           <span>Ünvansız</span>
         </button>
 
-        {unlockedTitles.map((title) => {
+        {visibleUnlocked.map((title) => {
           const isSelected = selectedTitleId === title.id;
           return (
             <button
@@ -74,7 +90,7 @@ export function CardTitlePicker({
               aria-checked={isSelected}
               title={title.requirementTr}
               onClick={() => onSelectTitle(title.id)}
-              className={`tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                 isSelected
                   ? "border-[#16181D] bg-[#16181D] text-white shadow-xs"
                   : "border-border bg-[#FAFAF7] text-foreground hover:bg-secondary"
@@ -104,46 +120,72 @@ export function CardTitlePicker({
         })}
       </div>
 
-      {/* Collapsible Locked Titles Preview (Motivation) */}
-      {lockedTitles.length > 0 && (
-        <div className="border-t border-border pt-2.5">
-          <button
-            type="button"
-            aria-expanded={showLocked}
-            onClick={() => setShowLocked((prev) => !prev)}
-            className="focus-ring inline-flex items-center gap-1.5 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground"
-          >
-            <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-            <span>Kilitli Ünvanlar ({lockedTitles.length})</span>
-            <ChevronDown
-              className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                showLocked ? "rotate-180" : ""
-              }`}
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-          </button>
+      {/* Expand/Collapse Controls Row */}
+      {(unlockedTitles.length > COMPACT_UNLOCKED_COUNT || lockedTitles.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
+          {unlockedTitles.length > COMPACT_UNLOCKED_COUNT ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((prev) => !prev)}
+              className="focus-ring inline-flex items-center gap-1 rounded-md text-[11px] font-medium text-foreground hover:text-emerald-700"
+            >
+              <span>
+                {expanded
+                  ? "Daha az göster"
+                  : `Tüm ünvanları göster (+${hiddenUnlockedCount})`}
+              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  expanded ? "rotate-180" : ""
+                }`}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <span />
+          )}
 
-          {showLocked && (
-            <ul className="mt-2 flex flex-wrap gap-1.5">
-              {lockedTitles.map((title) => (
-                <li
-                  key={title.id}
-                  title={`Kilitli · ${title.requirementTr}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border bg-[#FAFAF7]/70 px-2.5 py-1 text-[11px] text-muted-foreground/80"
-                >
-                  <Lock className="h-2.5 w-2.5 shrink-0 opacity-70" strokeWidth={2} aria-hidden="true" />
-                  <span className="font-mono text-[10.5px]">
-                    &lt;{title.label} /&gt;
-                  </span>
-                  <span className="text-[10px] text-muted-foreground/65">
-                    · {title.requirementTr}
-                  </span>
-                </li>
-              ))}
-            </ul>
+          {lockedTitles.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={showLocked}
+              onClick={() => setShowLocked((prev) => !prev)}
+              className="focus-ring inline-flex items-center gap-1 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            >
+              <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+              <span>Kilitli ({lockedTitles.length})</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  showLocked ? "rotate-180" : ""
+                }`}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </button>
           )}
         </div>
+      )}
+
+      {showLocked && lockedTitles.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 pt-0.5">
+          {lockedTitles.map((title) => (
+            <li
+              key={title.id}
+              title={`Kilitli · ${title.requirementTr}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border bg-[#FAFAF7]/70 px-2.5 py-1 text-[11px] text-muted-foreground/80"
+            >
+              <Lock className="h-2.5 w-2.5 shrink-0 opacity-70" strokeWidth={2} aria-hidden="true" />
+              <span className="font-mono text-[10.5px]">
+                &lt;{title.label} /&gt;
+              </span>
+              <span className="text-[10px] text-muted-foreground/65">
+                · {title.requirementTr}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
