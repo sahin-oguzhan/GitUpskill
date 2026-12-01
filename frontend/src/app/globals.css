@@ -97,21 +97,22 @@
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 
-  /* Sequential orbiting comet on Kart & README tab button */
+  /* Vivid sequential orbiting comet on Kartını Göster tab button */
   .rank-orbit-seq {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 260%;
+    width: 280%;
     aspect-ratio: 1 / 1;
     pointer-events: none;
     background: conic-gradient(
       from 0deg,
-      rgba(255, 255, 255, 0.08) 0deg,
-      rgba(255, 255, 255, 0.08) 185deg,
-      var(--tier-beam-a) 265deg,
-      var(--tier-beam-b) 340deg,
-      rgba(255, 255, 255, 0.08) 360deg
+      transparent 0deg,
+      transparent 125deg,
+      var(--tier-beam-a) 215deg,
+      var(--tier-beam-b) 310deg,
+      var(--tier-beam-a) 348deg,
+      transparent 360deg
     );
     animation:
       rank-orbit-spin 2.2s linear infinite,
@@ -158,37 +159,37 @@
   @keyframes rank-tier-sequence {
     0%,
     13% {
-      --tier-beam-a: #9a623c;
-      --tier-beam-b: #f2cba8;
+      --tier-beam-a: #9a4a1f;
+      --tier-beam-b: #ea580c;
     }
     16.66%,
     29.66% {
-      --tier-beam-a: #94a3b8;
-      --tier-beam-b: #ffffff;
+      --tier-beam-a: #334155;
+      --tier-beam-b: #94a3b8;
     }
     33.33%,
     46.33% {
-      --tier-beam-a: #d97706;
-      --tier-beam-b: #fef08a;
+      --tier-beam-a: #b45309;
+      --tier-beam-b: #f59e0b;
     }
     50%,
     63% {
-      --tier-beam-a: #0d9488;
-      --tier-beam-b: #99f6e4;
+      --tier-beam-a: #0f766e;
+      --tier-beam-b: #14b8a6;
     }
     66.66%,
     79.66% {
-      --tier-beam-a: #2563eb;
-      --tier-beam-b: #bae6fd;
+      --tier-beam-a: #1d4ed8;
+      --tier-beam-b: #38bdf8;
     }
     83.33%,
     96.33% {
-      --tier-beam-a: #a855f7;
-      --tier-beam-b: #fde68a;
+      --tier-beam-a: #7c3aed;
+      --tier-beam-b: #e879f9;
     }
     100% {
-      --tier-beam-a: #9a623c;
-      --tier-beam-b: #f2cba8;
+      --tier-beam-a: #9a4a1f;
+      --tier-beam-b: #ea580c;
     }
   }
 
