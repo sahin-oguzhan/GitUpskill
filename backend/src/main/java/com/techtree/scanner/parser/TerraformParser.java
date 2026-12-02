@@ -102,7 +102,23 @@ public class TerraformParser implements ArtifactParser {
                     awsHighlights.isEmpty() ? "AWS Terraform resources" : "Hardened AWS Terraform (" + String.join(", ", awsHighlights) + ")"));
         }
 
-        if (lower.contains("aws_eks_") || lower.contains("provider \"kubernetes\"") || lower.contains("\"kubernetes_")) {
+        if (lower.contains("provider \"google\"") || lower.contains("\"google_")
+                || lower.contains("provider \"azurerm\"") || lower.contains("\"azurerm_")) {
+            int cloudBonus = (lower.contains("google_project_iam") || lower.contains("azurerm_role_assignment")
+                    || lower.contains("uniform_bucket_level_access")) ? 60 : 30;
+            signals.add(new DetectedSkillSignal(
+                    "gcp-azure-cloud",
+                    file.repositoryName(),
+                    file.filePath(),
+                    ArtifactType.TERRAFORM,
+                    270,
+                    cloudBonus,
+                    "GCP / Azure cloud resources provisioned via Terraform/OpenTofu"));
+        }
+
+        if (lower.contains("aws_eks_") || lower.contains("google_container_cluster")
+                || lower.contains("azurerm_kubernetes_cluster")
+                || lower.contains("provider \"kubernetes\"") || lower.contains("\"kubernetes_")) {
             signals.add(new DetectedSkillSignal(
                     "kubernetes",
                     file.repositoryName(),
@@ -110,10 +126,12 @@ public class TerraformParser implements ArtifactParser {
                     ArtifactType.TERRAFORM,
                     240,
                     40,
-                    "Kubernetes / EKS provisioned via Terraform"));
+                    "Kubernetes (EKS/GKE/AKS) provisioned via Terraform"));
         }
 
-        if (lower.contains("aws_db_instance") && lower.contains("postgres")) {
+        if ((lower.contains("aws_db_instance") && (lower.contains("postgres") || lower.contains("mysql")))
+                || lower.contains("google_sql_database_instance")
+                || lower.contains("azurerm_postgresql")) {
             signals.add(new DetectedSkillSignal(
                     "postgresql",
                     file.repositoryName(),
@@ -121,7 +139,7 @@ public class TerraformParser implements ArtifactParser {
                     ArtifactType.TERRAFORM,
                     210,
                     35,
-                    "Managed PostgreSQL RDS provisioned via Terraform"));
+                    "Managed Relational SQL provisioned via Terraform"));
         }
 
         return signals;

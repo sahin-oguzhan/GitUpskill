@@ -2,8 +2,11 @@ package com.techtree.domain;
 
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,10 +16,15 @@ import java.util.Set;
 
 /**
  * Evaluates raw artifact parser signals into Skill Tree node mastery,
- * diminishing-returns XP, developer level, and RPG character rank.
+ * inferred DAG prerequisite consistency, diminishing-returns XP,
+ * depth-first Track Specialization bonuses, developer level, and RPG character rank.
  */
 @Service
 public class XpCalculationEngine {
+
+    private static final double INFERRED_PREREQ_BASE_RATIO = 0.65;
+    private static final int MASTERY_FIVE_DEPTH_BONUS = 120;
+    private static final int TRACK_SPECIALIZATION_BONUS_PER_NODE = 220;
 
     private final SkillTreeCatalog catalog;
 
@@ -33,6 +41,11 @@ public class XpCalculationEngine {
                 }
             }
         }
+
+        // Transitive DAG prerequisite inference: if a higher-tier node is detected (e.g., nextjs),
+        // automatically synthesize low-base inferred evidence for any missing prerequisite (react -> typescript)
+        // so there are never orphan unlocked nodes disconnected from their parent branch.
+        synthesizeInferredPrerequisites(signalsBySkill);
 
         // First pass: calculate per-node XP & identify unlocked node IDs
         Map<String, NodeXpAccumulator> xpByNode = new HashMap<>();
@@ -63,8 +76,8 @@ public class XpCalculationEngine {
                 DetectedSkillSignal sig = rankedRepoSignals.get(i);
                 double multiplier = switch (i) {
                     case 0 -> 1.0;
-                    case 1 -> 0.5;
-                    default -> 0.25;
+                    case 1 -> 0.55;
+                    default -> 0.30;
                 };
                 int rawAward = (int) Math.round(sig.totalPoints() * multiplier);
                 int remainingCap = Math.max(0, def.maxXp() - accumulatedXp);
@@ -85,14 +98,16 @@ public class XpCalculationEngine {
             xpByNode.put(def.id(), new NodeXpAccumulator(accumulatedXp, List.copyOf(evidences)));
         }
 
-        // Second pass: evaluate DAG status (UNLOCKED / AVAILABLE / LOCKED) & mastery level
+        // Second pass: evaluate DAG status (UNLOCKED / AVAILABLE / LOCKED), mastery, & depth bonuses
         List<EvaluatedSkillNode> evaluatedNodes = new ArrayList<>();
-        int totalXp = 0;
+        int nodeXpSum = 0;
+        int masteryFiveCount = 0;
+        Map<SkillCategory, Integer> highMasteryByTrack = new EnumMap<>(SkillCategory.class);
 
         for (SkillNodeDefinition def : catalog.allNodes()) {
             NodeXpAccumulator acc = xpByNode.get(def.id());
             int xp = acc.xp();
-            totalXp += xp;
+            nodeXpSum += xp;
 
             NodeStatus status;
             if (unlockedIds.contains(def.id())) {
@@ -104,6 +119,12 @@ public class XpCalculationEngine {
             }
 
             int masteryLevel = computeMasteryLevel(xp, def.maxXp());
+            if (masteryLevel >= 4) {
+                highMasteryByTrack.merge(def.category(), 1, Integer::sum);
+            }
+            if (masteryLevel == 5) {
+                masteryFiveCount++;
+            }
 
             evaluatedNodes.add(new EvaluatedSkillNode(
                     def.id(),
@@ -118,6 +139,16 @@ public class XpCalculationEngine {
                     def.summary(),
                     acc.evidences()));
         }
+
+        // Depth-first bonuses: reward deep mastery (4-5) in a focused track rather than shallow breadth
+        int trackSpecializationBonus = 0;
+        for (int masteredInTrack : highMasteryByTrack.values()) {
+            if (masteredInTrack >= 2) {
+                trackSpecializationBonus += masteredInTrack * TRACK_SPECIALIZATION_BONUS_PER_NODE;
+            }
+        }
+        int depthMasteryBonus = masteryFiveCount * MASTERY_FIVE_DEPTH_BONUS;
+        int totalXp = nodeXpSum + trackSpecializationBonus + depthMasteryBonus;
 
         int level = computeLevel(totalXp);
         int currentFloor = xpRequiredForLevel(level);
@@ -138,17 +169,55 @@ public class XpCalculationEngine {
                 List.copyOf(evaluatedNodes));
     }
 
+    private void synthesizeInferredPrerequisites(Map<String, List<DetectedSkillSignal>> signalsBySkill) {
+        Deque<String> queue = new ArrayDeque<>(signalsBySkill.keySet());
+        while (!queue.isEmpty()) {
+            String childId = queue.poll();
+            SkillNodeDefinition childDef = catalog.findById(childId).orElse(null);
+            if (childDef == null || childDef.prerequisites().isEmpty()) {
+                continue;
+            }
+            DetectedSkillSignal strongestChild = signalsBySkill.get(childId).stream()
+                    .max(Comparator.comparingInt(DetectedSkillSignal::totalPoints))
+                    .orElse(null);
+            if (strongestChild == null) {
+                continue;
+            }
+
+            for (String prereqId : childDef.prerequisites()) {
+                if (signalsBySkill.containsKey(prereqId)) {
+                    continue;
+                }
+                SkillNodeDefinition prereqDef = catalog.findById(prereqId).orElse(null);
+                if (prereqDef == null) {
+                    continue;
+                }
+                int inferredBase = Math.max(60, (int) Math.round(prereqDef.baseXp() * INFERRED_PREREQ_BASE_RATIO));
+                DetectedSkillSignal inferred = new DetectedSkillSignal(
+                        prereqId,
+                        strongestChild.repositoryName(),
+                        strongestChild.filePath(),
+                        ArtifactType.REPO_METADATA,
+                        inferredBase,
+                        0,
+                        "Inferred prerequisite via " + childDef.name());
+                signalsBySkill.computeIfAbsent(prereqId, k -> new ArrayList<>()).add(inferred);
+                queue.add(prereqId);
+            }
+        }
+    }
+
     /**
-     * Progressive quadratic XP threshold across 6 rank frame tiers:
-     * Bronze (L1=0, L2=180), Silver (L3=450, L4=810), Gold (L5=1260, L6=1800),
-     * Platinum (L7=2430, L8=3150), Diamond (L9=3960, L10=4860), Grand Architect (L11=5850+).
+     * Depth-calibrated quadratic XP threshold across 6 rank tiers:
+     * Bronze (L1=0, L2=160), Silver (L3=400, L4=720), Gold (L5=1120, L6=1600),
+     * Platinum (L7=2160, L8=2800), Diamond (L9=3520, L10=4320), Grand Architect (L11=5200+).
      */
     public static int xpRequiredForLevel(int level) {
         if (level <= 1) {
             return 0;
         }
         int n = level - 1;
-        return (45 * n * n) + (135 * n);
+        return (40 * n * n) + (120 * n);
     }
 
     public static int computeLevel(int totalXp) {

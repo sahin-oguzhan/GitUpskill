@@ -28,12 +28,136 @@ const SKILL_LOGO_SPECS: Record<string, SkillLogoSpec> = {
       <path d="M11.6 11.8a6.2 6.2 0 1 0 8.8 0" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
     `,
   },
+  "api-security": {
+    brandColor: "#10B981",
+    viewBox: "0 0 32 32",
+    markup: `
+      <path d="M16 3l10.5 4v8.2c0 6.8-4.5 11.4-10.5 13.8C10 26.6 5.5 22 5.5 15.2V7L16 3z" fill="#10B981"/>
+      <path d="M11.5 16.5l3 3 6.2-6.8" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+  },
   "spring-security": {
     brandColor: "#6DB33F",
     viewBox: "0 0 32 32",
     markup: `
       <path d="M16 3l10.5 4v8.2c0 6.8-4.5 11.4-10.5 13.8C10 26.6 5.5 22 5.5 15.2V7L16 3z" fill="#6DB33F"/>
       <path d="M11.5 16.5l3 3 6.2-6.8" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+  },
+  "python-core": {
+    brandColor: "#3776AB",
+    viewBox: "0 0 32 32",
+    markup: `
+      <path d="M15.8 4c-5.2 0-4.9 2.3-4.9 2.3v2.4h5v.8H8.8S5 9 5 14.5s3.3 5.3 3.3 5.3h2v-2.6s-.1-3.3 3.2-3.3h5.4s3-.1 3-2.9V6.9S22.4 4 15.8 4zm-2.9 1.7a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z" fill="#3B82F6"/>
+      <path d="M16.2 28c5.2 0 4.9-2.3 4.9-2.3v-2.4h-5v-.8h7.1s3.8.5 3.8-5-3.3-5.3-3.3-5.3h-2v2.6s.1 3.3-3.2 3.3h-5.4s-3 .1-3 2.9v4.1S9.6 28 16.2 28zm2.9-1.7a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z" fill="#FACC15"/>
+    `,
+  },
+  "python-web": {
+    brandColor: "#05998B",
+    viewBox: "0 0 32 32",
+    markup: `
+      <circle cx="16" cy="16" r="13" fill="#05998B"/>
+      <polygon points="17.5,7 10.5,17.2 15.8,17.2 14.5,25 21.5,14.8 16.2,14.8" fill="#FFFFFF"/>
+    `,
+  },
+  "go-backend": {
+    brandColor: "#00ADD8",
+    viewBox: "0 0 32 32",
+    markup: `
+      <rect x="3" y="7" width="26" height="18" rx="9" fill="#00ADD8"/>
+      <text x="16" y="20" text-anchor="middle" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="12.5" font-weight="800">GO</text>
+    `,
+  },
+  "dotnet-backend": {
+    brandColor: "#6366F1",
+    viewBox: "0 0 32 32",
+    markup: `
+      <rect x="3" y="4" width="26" height="24" rx="5" fill="#512BD4"/>
+      <text x="16" y="20" text-anchor="middle" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="11.5" font-weight="800">.NET</text>
+    `,
+  },
+  "rust-systems": {
+    brandColor: "#F97316",
+    viewBox: "0 0 32 32",
+    markup: `
+      <circle cx="16" cy="16" r="11.5" fill="none" stroke="#F97316" stroke-width="3" stroke-dasharray="3.2 2.2"/>
+      <circle cx="16" cy="16" r="8.2" fill="#1E293B" stroke="#FB923C" stroke-width="1.4"/>
+      <text x="16" y="20" text-anchor="middle" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="11.5" font-weight="800">RS</text>
+    `,
+  },
+  "graphql-grpc": {
+    brandColor: "#E535AB",
+    viewBox: "0 0 32 32",
+    markup: `
+      <polygon points="16,4 26.4,10 26.4,22 16,28 5.6,22 5.6,10" fill="none" stroke="#E535AB" stroke-width="2"/>
+      <polygon points="16,5.5 25,21.5 7,21.5" fill="none" stroke="#F472B6" stroke-width="1.6"/>
+      <circle cx="16" cy="4" r="2.2" fill="#E535AB"/>
+      <circle cx="26.4" cy="10" r="2.2" fill="#E535AB"/>
+      <circle cx="26.4" cy="22" r="2.2" fill="#E535AB"/>
+      <circle cx="16" cy="28" r="2.2" fill="#E535AB"/>
+      <circle cx="5.6" cy="22" r="2.2" fill="#E535AB"/>
+      <circle cx="5.6" cy="10" r="2.2" fill="#E535AB"/>
+    `,
+  },
+  "vue-nuxt": {
+    brandColor: "#42B883",
+    viewBox: "0 0 32 32",
+    markup: `
+      <polygon points="3.5,6 16,27.5 28.5,6 23.5,6 16,19 8.5,6" fill="#42B883"/>
+      <polygon points="8.5,6 16,19 23.5,6 19.2,6 16,11.6 12.8,6" fill="#35495E"/>
+    `,
+  },
+  angular: {
+    brandColor: "#DD0031",
+    viewBox: "0 0 32 32",
+    markup: `
+      <polygon points="16,3 27.5,7.2 25.5,22.8 16,29 6.5,22.8 4.5,7.2" fill="#DD0031"/>
+      <path d="M16 8.2L10.2 21.5h2.6l1.2-3h4l1.2 3h2.6L16 8.2zm0 4.6l1.4 3.6h-2.8L16 12.8z" fill="#FFFFFF"/>
+    `,
+  },
+  svelte: {
+    brandColor: "#FF3E00",
+    viewBox: "0 0 32 32",
+    markup: `
+      <rect x="4" y="4" width="24" height="24" rx="6" fill="#FF3E00"/>
+      <path d="M20.5 11.2c-1.8-2.2-5-2.5-7.2-.9l-2.6 1.9c-1.6 1.1-2.1 3.3-1.1 5 .4.7 1 1.2 1.7 1.5-.3.7-.3 1.5 0 2.3.8 2.1 3.2 3.2 5.3 2.3l3.6-1.5c2.2-.9 3.2-3.4 2.3-5.6-.4-.9-1-1.6-1.8-2 .4-.9.3-2.1-.2-3z" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+    `,
+  },
+  "state-data-layer": {
+    brandColor: "#F43F5E",
+    viewBox: "0 0 32 32",
+    markup: `
+      <ellipse cx="16" cy="9" rx="10" ry="4" fill="#FB7185"/>
+      <path d="M6 9v6c0 2.2 4.5 4 10 4s10-1.8 10-4V9" fill="none" stroke="#FDA4AF" stroke-width="2.2"/>
+      <path d="M6 15v7c0 2.2 4.5 4 10 4s10-1.8 10-4v-7" fill="none" stroke="#F43F5E" stroke-width="2.2"/>
+    `,
+  },
+  "mobile-cross": {
+    brandColor: "#38BDF8",
+    viewBox: "0 0 32 32",
+    markup: `
+      <rect x="8" y="3" width="16" height="26" rx="3.2" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="1.6"/>
+      <rect x="10.5" y="6.5" width="11" height="17" rx="1.2" fill="#0F172A"/>
+      <circle cx="16" cy="26" r="1.2" fill="#E0F2FE"/>
+    `,
+  },
+  "search-vector-db": {
+    brandColor: "#F59E0B",
+    viewBox: "0 0 32 32",
+    markup: `
+      <circle cx="14" cy="14" r="8.5" fill="none" stroke="#F59E0B" stroke-width="2.6"/>
+      <line x1="20.4" y1="20.4" x2="27.5" y2="27.5" stroke="#FCD34D" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="11.5" cy="12.5" r="1.6" fill="#38BDF8"/>
+      <circle cx="16.5" cy="12" r="1.6" fill="#A855F7"/>
+      <circle cx="14.5" cy="16.5" r="1.6" fill="#34D399"/>
+    `,
+  },
+  "gcp-azure-cloud": {
+    brandColor: "#38BDF8",
+    viewBox: "0 0 32 32",
+    markup: `
+      <path d="M9.5 24h13.5a5.5 5.5 0 0 0 1.2-10.9A7.2 7.2 0 0 0 10.4 11 5.2 5.2 0 0 0 9.5 24z" fill="#0284C7" stroke="#BAE6FD" stroke-width="1.5"/>
+      <path d="M12.5 18.5l3.5-5 3.5 5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     `,
   },
   "nodejs-backend": {

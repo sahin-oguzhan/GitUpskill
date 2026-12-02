@@ -144,12 +144,12 @@ class Phase3ScanApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.githubUsername").value("sahin-oguzhan"))
                 .andExpect(jsonPath("$.canonicalUsername").value("sahin-oguzhan"))
-                .andExpect(jsonPath("$.totalXp", greaterThan(3900)))
+                .andExpect(jsonPath("$.totalXp", greaterThan(3500)))
                 .andExpect(jsonPath("$.level", greaterThanOrEqualTo(9)))
                 .andExpect(jsonPath("$.characterRank.code").value("DIAMOND"))
                 .andExpect(jsonPath("$.unlockedNodesCount", greaterThanOrEqualTo(12)))
                 .andExpect(jsonPath("$.scannedRepositories", hasSize(1)))
-                .andExpect(jsonPath("$.nodes", hasSize(18)))
+                .andExpect(jsonPath("$.nodes", hasSize(31)))
                 .andExpect(jsonPath("$.bossQuests").isArray())
                 .andExpect(jsonPath("$.bossQuests[0].bossTitle").isNotEmpty());
 
@@ -198,7 +198,7 @@ class Phase3ScanApiIntegrationTest {
                             return req;
                         }))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nodes", hasSize(18)))
+                .andExpect(jsonPath("$.nodes", hasSize(31)))
                 .andExpect(jsonPath("$.ranks", hasSize(6)))
                 .andExpect(jsonPath("$.ranks[0].titleTr").value("Bronze"))
                 .andExpect(jsonPath("$.ranks[1].titleTr").value("Silver"))

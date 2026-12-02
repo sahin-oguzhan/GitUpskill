@@ -138,7 +138,7 @@ class Phase4StorageAndEventsApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"githubUsername\":\"octocat\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.characterRank.code").value("GOLD"))
+                .andExpect(jsonPath("$.characterRank.code").value("PLATINUM"))
                 .andReturn();
 
         JsonNode rescanBody = objectMapper.readTree(rescanResult.getResponse().getContentAsString());

@@ -69,13 +69,17 @@ public class PomXmlParser implements ArtifactParser {
                     springBonus > 0 ? "Spring Boot with Actuator/Validation" : "Spring Boot application"));
         }
 
-        if (containsAny(coordinates, "spring-boot-starter-security", "spring-security-core", "spring-security-oauth2")) {
-            signals.add(signal("spring-security", file, 260, 40, "Spring Security dependency detected"));
+        if (containsAny(coordinates, "spring-boot-starter-security", "spring-security-core", "spring-security-oauth2", "jjwt", "nimbus-jose-jwt")) {
+            signals.add(signal("api-security", file, 270, 50, "Spring Security / JWT / OAuth2 hardening"));
         }
 
-        if (containsAny(coordinates, "org.postgresql:postgresql", "postgresql", "spring-boot-starter-data-jpa")) {
-            int jpaBonus = containsAny(coordinates, "flyway", "liquibase", "org.postgresql:postgresql") ? 40 : 0;
-            signals.add(signal("postgresql", file, 210, jpaBonus, "PostgreSQL / Spring Data JPA persistence"));
+        if (containsAny(coordinates, "spring-boot-starter-graphql", "io.grpc", "grpc-spring-boot-starter", "graphql-java")) {
+            signals.add(signal("graphql-grpc", file, 260, 45, "GraphQL / gRPC contract in Maven"));
+        }
+
+        if (containsAny(coordinates, "org.postgresql:postgresql", "postgresql", "mysql-connector", "mariadb-java-client", "sqlite-jdbc", "spring-boot-starter-data-jpa", "jooq")) {
+            int jpaBonus = containsAny(coordinates, "flyway", "liquibase", "org.postgresql:postgresql") ? 45 : 15;
+            signals.add(signal("postgresql", file, 220, jpaBonus, "Relational SQL / Spring Data JPA persistence"));
         }
 
         if (containsAny(coordinates, "spring-boot-starter-data-mongodb", "mongodb-driver")) {
@@ -86,15 +90,23 @@ public class PomXmlParser implements ArtifactParser {
             signals.add(signal("redis", file, 220, 30, "Redis client / Spring Data Redis"));
         }
 
-        if (containsAny(coordinates, "spring-kafka", "kafka-clients", "kafka-streams")) {
-            int streamBonus = containsAny(coordinates, "kafka-streams", "spring-kafka-test") ? 45 : 0;
-            signals.add(signal("apache-kafka", file, 280, streamBonus, "Apache Kafka / Spring Kafka integration"));
+        if (containsAny(coordinates, "spring-kafka", "kafka-clients", "kafka-streams", "spring-boot-starter-amqp", "amqp-client")) {
+            int streamBonus = containsAny(coordinates, "kafka-streams", "spring-kafka-test") ? 50 : 20;
+            signals.add(signal("apache-kafka", file, 280, streamBonus, "Apache Kafka / AMQP event broker integration"));
+        }
+
+        if (containsAny(coordinates, "elasticsearch", "opensearch", "io.qdrant")) {
+            signals.add(signal("search-vector-db", file, 260, 45, "Elasticsearch / OpenSearch / Qdrant client"));
         }
 
         if (containsAny(coordinates, "software.amazon.awssdk", "aws-java-sdk")) {
             int sdkV2Bonus = containsAny(coordinates, "software.amazon.awssdk") ? 50 : 0;
             signals.add(signal("aws-cloud", file, 260, sdkV2Bonus,
                     sdkV2Bonus > 0 ? "AWS SDK v2 cloud integration" : "AWS SDK integration"));
+        }
+
+        if (containsAny(coordinates, "com.google.cloud", "com.azure")) {
+            signals.add(signal("gcp-azure-cloud", file, 260, 45, "GCP / Azure SDK integration in Maven"));
         }
 
         if (containsAny(coordinates, "testcontainers", "spring-boot-testcontainers", "spring-boot-starter-test", "junit-jupiter")) {
