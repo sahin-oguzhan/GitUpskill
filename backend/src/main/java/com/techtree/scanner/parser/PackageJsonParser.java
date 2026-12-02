@@ -67,9 +67,20 @@ public class PackageJsonParser implements ArtifactParser {
 
         List<DetectedSkillSignal> signals = new ArrayList<>();
 
+        boolean isEsmModule = "module".equalsIgnoreCase(root.path("type").asText(""));
+
         if (deps.contains("typescript")) {
-            int tsBonus = deps.contains("zod") || deps.contains("@types/node") ? 35 : 0;
-            signals.add(signal("typescript", file, 200, tsBonus, "TypeScript configured in package.json"));
+            int tsBonus = 40 + (deps.contains("zod") || deps.contains("@types/node") ? 35 : 0);
+            signals.add(signal("typescript", file, 200, tsBonus,
+                    "TypeScript type-safe project configured in package.json"));
+        } else if (isEsmModule
+                || hasAny(deps,
+                "vite", "webpack", "parcel", "rollup", "esbuild", "eslint", "@babel/core", "babel-loader",
+                "react", "react-dom", "vue", "nuxt", "svelte", "@sveltejs/kit", "express", "fastify", "koa", "hono")) {
+            int jsBonus = (isEsmModule || hasAny(deps, "vite", "esbuild", "eslint")) ? 25 : 0;
+            signals.add(signal("typescript", file, 185, jsBonus,
+                    jsBonus > 0 ? "Modern ES6+ JavaScript / bundler setup in package.json"
+                            : "JavaScript application in package.json"));
         }
 
         if (deps.contains("react") || deps.contains("react-dom")) {

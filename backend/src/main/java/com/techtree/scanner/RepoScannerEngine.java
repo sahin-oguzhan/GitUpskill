@@ -144,7 +144,33 @@ public class RepoScannerEngine {
                 }
             }
 
-            // Emit real code-tree depth signals when authentic (>=150B) test files or Compose stacks exist
+            // Emit real code-tree depth signals when authentic (>=150B) test files, Compose stacks, or JS/TS source exist
+            if (treeSignals.sourceEcosystems().contains(SourceEcosystem.JS_TS)) {
+                boolean hasTsSignal = repoSignals.stream().anyMatch(s -> s.skillId().equals("typescript"));
+                if (!hasTsSignal) {
+                    int jsTreeBonus = strictTsConfig ? 55 : 0;
+                    repoSignals.add(new DetectedSkillSignal(
+                            "typescript",
+                            repo.name(),
+                            treeSignals.tsconfigPath() != null ? treeSignals.tsconfigPath() : "src",
+                            ArtifactType.REPO_METADATA,
+                            180,
+                            jsTreeBonus,
+                            strictTsConfig ? "Strict TypeScript source tree" : "Modern JavaScript source files in repository"));
+                } else if (strictTsConfig) {
+                    // Reward strict tsconfig.json with an explicit Type-Safety bonus on top of package.json
+                    repoSignals.replaceAll(sig -> sig.skillId().equals("typescript")
+                            ? new DetectedSkillSignal(
+                                    sig.skillId(),
+                                    sig.repositoryName(),
+                                    sig.filePath(),
+                                    sig.artifactType(),
+                                    sig.basePoints(),
+                                    sig.bonusPoints() + 35,
+                                    sig.evidenceSummary() + " + strict tsconfig")
+                            : sig);
+                }
+            }
             if (treeSignals.testFileCount() > 0) {
                 int testBonus = treeSignals.testFileCount() >= 4 ? 75 : 35;
                 repoSignals.add(new DetectedSkillSignal(

@@ -172,8 +172,12 @@ const SKILL_LOGO_SPECS: Record<string, SkillLogoSpec> = {
     brandColor: "#3178C6",
     viewBox: "0 0 32 32",
     markup: `
-      <rect x="3" y="3" width="26" height="26" rx="4" fill="#3178C6"/>
-      <text x="18" y="24" text-anchor="middle" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="13.5" font-weight="800">TS</text>
+      <rect x="2.5" y="4" width="13.5" height="24" rx="3.5" fill="#F7DF1E"/>
+      <rect x="16" y="4" width="13.5" height="24" rx="3.5" fill="#3178C6"/>
+      <rect x="13" y="4" width="6" height="24" fill="#3178C6"/>
+      <rect x="12.5" y="4" width="3.5" height="24" fill="#F7DF1E"/>
+      <text x="9.2" y="21.5" text-anchor="middle" fill="#111827" font-family="DejaVu Sans, Arial, sans-serif" font-size="9.5" font-weight="800">JS</text>
+      <text x="22.8" y="21.5" text-anchor="middle" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="9.5" font-weight="800">TS</text>
     `,
   },
   react: {

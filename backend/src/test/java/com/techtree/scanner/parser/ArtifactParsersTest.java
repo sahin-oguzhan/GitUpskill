@@ -320,6 +320,17 @@ class ArtifactParsersTest {
                 }
                 """));
         assertThat(frontSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
-                .contains("vue-nuxt", "state-data-layer", "graphql-grpc", "api-security", "mobile-cross");
+                .contains("typescript", "vue-nuxt", "state-data-layer", "graphql-grpc", "api-security", "mobile-cross");
+
+        // Pure Vanilla JS (Vite + ESM, no typescript dependency) still unlocks JavaScript / TypeScript root
+        List<DetectedSkillSignal> vanillaJsSignals = pkgParser.parse(new ArtifactFile("js-vite", "package.json", """
+                {
+                  "type": "module",
+                  "dependencies": { "react": "19.0.0" },
+                  "devDependencies": { "vite": "6.0.0", "eslint": "9.0.0" }
+                }
+                """));
+        assertThat(vanillaJsSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .containsExactlyInAnyOrder("typescript", "react");
     }
 }
