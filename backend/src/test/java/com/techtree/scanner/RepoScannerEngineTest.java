@@ -95,9 +95,70 @@ class RepoScannerEngineTest {
         assertThat(output.signals()).hasSize(1);
         DetectedSkillSignal tsSignal = output.signals().getFirst();
         assertThat(tsSignal.skillId()).isEqualTo("typescript");
-        // No test bonus applied -> exact base 200 * 1.0 = 200
-        assertThat(tsSignal.totalPoints()).isEqualTo(200);
+        // No test bonus applied -> exact base 200 + 40 TS bonus = 240
+        assertThat(tsSignal.totalPoints()).isEqualTo(240);
         assertThat(tsSignal.evidenceSummary()).doesNotContain("tests");
+    }
+
+    @Test
+    void unlocksJsTsRootForPureVanillaJsViteReactAndRewardsStrictTypeScriptHigher() {
+        GitHubRepoClient repoClient = mock(GitHubRepoClient.class);
+        RepoScannerEngine engine = createEngine(repoClient);
+        GitHubUsername user = GitHubUsername.parse("frontend-dev");
+
+        when(repoClient.listPublicRepositories(eq(user), isNull(), anyInt()))
+                .thenReturn(List.of(
+                        new GitHubRepoClient.GitHubRepoSummary("vanilla-vite-react", "main", false, false),
+                        new GitHubRepoClient.GitHubRepoSummary("strict-ts-react", "main", false, false)
+                ));
+
+        when(repoClient.listRepositoryFiles(eq(user), eq("vanilla-vite-react"), eq("main"), isNull()))
+                .thenReturn(List.of(
+                        new GitHubRepoClient.RepoTreeEntry("package.json", 600),
+                        new GitHubRepoClient.RepoTreeEntry("src/main.jsx", 1100),
+                        new GitHubRepoClient.RepoTreeEntry("src/App.jsx", 1300),
+                        new GitHubRepoClient.RepoTreeEntry("src/api.js", 900),
+                        new GitHubRepoClient.RepoTreeEntry("src/utils.js", 700)
+                ));
+        when(repoClient.fetchFileContent(eq(user), eq("vanilla-vite-react"), eq("package.json"), isNull(), anyInt()))
+                .thenReturn(Optional.of("{\"type\":\"module\",\"dependencies\":{\"react\":\"19.0.0\"},\"devDependencies\":{\"vite\":\"6.0.0\"}}"));
+
+        when(repoClient.listRepositoryFiles(eq(user), eq("strict-ts-react"), eq("main"), isNull()))
+                .thenReturn(List.of(
+                        new GitHubRepoClient.RepoTreeEntry("package.json", 700),
+                        new GitHubRepoClient.RepoTreeEntry("tsconfig.json", 350),
+                        new GitHubRepoClient.RepoTreeEntry("src/main.tsx", 1100),
+                        new GitHubRepoClient.RepoTreeEntry("src/App.tsx", 1300),
+                        new GitHubRepoClient.RepoTreeEntry("src/api.ts", 900),
+                        new GitHubRepoClient.RepoTreeEntry("src/utils.ts", 700)
+                ));
+        when(repoClient.fetchFileContent(eq(user), eq("strict-ts-react"), eq("package.json"), isNull(), anyInt()))
+                .thenReturn(Optional.of("{\"type\":\"module\",\"dependencies\":{\"react\":\"19.0.0\",\"zod\":\"3.24.0\"},\"devDependencies\":{\"typescript\":\"5.8.0\",\"vite\":\"6.0.0\"}}"));
+        when(repoClient.fetchFileContent(eq(user), eq("strict-ts-react"), eq("tsconfig.json"), isNull(), anyInt()))
+                .thenReturn(Optional.of("{\"compilerOptions\":{\"strict\":true}}"));
+
+        RepoScannerEngine.RepoScanOutput output = engine.scanUserRepositories(user, null);
+
+        DetectedSkillSignal jsRoot = output.signals().stream()
+                .filter(s -> s.repositoryName().equals("vanilla-vite-react") && s.skillId().equals("typescript"))
+                .findFirst()
+                .orElseThrow();
+        DetectedSkillSignal jsReact = output.signals().stream()
+                .filter(s -> s.repositoryName().equals("vanilla-vite-react") && s.skillId().equals("react"))
+                .findFirst()
+                .orElseThrow();
+        DetectedSkillSignal tsRoot = output.signals().stream()
+                .filter(s -> s.repositoryName().equals("strict-ts-react") && s.skillId().equals("typescript"))
+                .findFirst()
+                .orElseThrow();
+
+        // Pure JS Vite/React unlocks both JavaScript/TypeScript root & React
+        assertThat(jsRoot.totalPoints()).isEqualTo(210);
+        assertThat(jsReact.totalPoints()).isGreaterThan(0);
+
+        // Strict TypeScript + Zod + strict tsconfig earns a clear Type-Safety advantage over plain JS
+        assertThat(tsRoot.totalPoints()).isGreaterThan(jsRoot.totalPoints() + 80);
+        assertThat(tsRoot.evidenceSummary()).contains("strict tsconfig");
     }
 
     @Test

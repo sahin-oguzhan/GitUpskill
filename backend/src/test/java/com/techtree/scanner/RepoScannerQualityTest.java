@@ -85,8 +85,8 @@ class RepoScannerQualityTest {
         assertThat(originalTs.totalPoints()).isGreaterThanOrEqualTo(280);
         assertThat(originalTs.evidenceSummary()).contains("4 tests").contains("strict TS");
 
-        // Forked repo receives strict 0.25x penalty (200 * 0.25 = 50)
-        assertThat(forkedTs.totalPoints()).isEqualTo(50);
+        // Forked repo receives strict 0.25x penalty (240 * 0.25 = 60)
+        assertThat(forkedTs.totalPoints()).isEqualTo(60);
         assertThat(forkedTs.evidenceSummary()).contains("fork 0.25x");
 
         // Original repo also emits tree-level automated-testing and docker signals

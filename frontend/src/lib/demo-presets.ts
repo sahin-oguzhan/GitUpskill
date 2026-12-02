@@ -34,7 +34,7 @@ const CATALOG_SEEDS: CatalogSeed[] = [
   { id: "api-security", name: "API Security & Auth", category: "BACKEND", tier: 3, maxXp: 560, prerequisites: [], summary: "Çok dilli JWT/OAuth2/OIDC doğrulama, Helmet/CORS ve hız sınırlama." },
 
   // Frontend & Mobile (9 nodes)
-  { id: "typescript", name: "TypeScript", category: "FRONTEND", tier: 1, maxXp: 460, prerequisites: [], summary: "Katı tip güvenliği (strict mode) ve paylaşılan sözleşme modellemesi." },
+  { id: "typescript", name: "JavaScript / TypeScript", category: "FRONTEND", tier: 1, maxXp: 460, prerequisites: [], summary: "Modern ES6+ JavaScript, bundler'lar (Vite/ESM) ve katı TypeScript disiplini." },
   { id: "react", name: "React", category: "FRONTEND", tier: 2, maxXp: 500, prerequisites: ["typescript"], summary: "Bileşen odaklı arayüz mühendisliği ve erişilebilir etkileşim." },
   { id: "nextjs", name: "Next.js App Router", category: "FRONTEND", tier: 3, maxXp: 540, prerequisites: ["react"], summary: "Hibrit SSR/RSC mimarisi, route handler'lar ve standalone derleme." },
   { id: "tailwind-css", name: "Tailwind CSS & UI", category: "FRONTEND", tier: 2, maxXp: 440, prerequisites: [], summary: "Tasarım token'ları, erişilebilir bileşenler ve duyarlı düzenler." },

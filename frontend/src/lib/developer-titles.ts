@@ -89,7 +89,7 @@ const TITLE_CATALOG: TitleDefinition[] = [
     id: "frontend-alchemist",
     label: "Frontend Alchemist",
     category: "achievement",
-    requirementTr: "React + TypeScript, Vue/Nuxt, Angular veya Svelte açık",
+    requirementTr: "React + JS/TS, Vue/Nuxt, Angular veya Svelte açık",
     isUnlocked: ({ unlockedIds }) =>
       (unlockedIds.has("react") && unlockedIds.has("typescript")) ||
       unlockedIds.has("nextjs") ||

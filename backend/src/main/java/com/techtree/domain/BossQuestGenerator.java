@@ -69,10 +69,10 @@ public class BossQuestGenerator {
 
             // Frontend & Mobile
             Map.entry("typescript", new QuestBlueprint(
-                    "Inscribe the Type Grimoire", BossQuest.Difficulty.NORMAL, 260,
-                    "Adopt strict TypeScript across your frontend or API contracts with zero implicit any.",
-                    "tsconfig.json",
-                    List.of("Enable \"strict\": true in tsconfig.json", "Add typecheck script (tsc --noEmit)", "Share typed API DTOs"))),
+                    "Inscribe the JS / Type Grimoire", BossQuest.Difficulty.NORMAL, 260,
+                    "Build a modern ES6+ JavaScript or strict TypeScript codebase with clean ESM modules and linting.",
+                    "package.json / tsconfig.json",
+                    List.of("Use modern ESM (\"type\": \"module\") or Vite/bundler setup", "Adopt strict TypeScript (\"strict\": true) for type-safety bonus", "Add lint and typecheck/build scripts"))),
             Map.entry("react", new QuestBlueprint(
                     "Weave the Reactive Interface", BossQuest.Difficulty.NORMAL, 300,
                     "Create an accessible, state-complete React interface covering loading, empty, and error views.",

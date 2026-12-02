@@ -56,8 +56,8 @@ public class SkillTreeCatalog {
 
                 // === FRONTEND & MOBILE ECOSYSTEM (9 nodes) ===
                 new SkillNodeDefinition(
-                        "typescript", "TypeScript", SkillCategory.FRONTEND, 1, 220, 460,
-                        List.of(), "Type-safe application modeling and strict compiler discipline."),
+                        "typescript", "JavaScript / TypeScript", SkillCategory.FRONTEND, 1, 220, 460,
+                        List.of(), "Modern ES6+ JavaScript, bundlers (Vite/ESM), and strict TypeScript discipline."),
                 new SkillNodeDefinition(
                         "react", "React", SkillCategory.FRONTEND, 2, 250, 500,
                         List.of("typescript"), "Component-driven UI engineering and accessible interactive state."),
