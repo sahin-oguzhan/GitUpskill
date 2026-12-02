@@ -48,6 +48,7 @@ class RepoScannerQualityTest {
                         new GitHubRepoClient.RepoTreeEntry("tsconfig.json", 300),
                         new GitHubRepoClient.RepoTreeEntry("README.md", 1200),
                         new GitHubRepoClient.RepoTreeEntry("docker-compose.yml", 600),
+                        new GitHubRepoClient.RepoTreeEntry("src/index.ts", 1400),
                         new GitHubRepoClient.RepoTreeEntry("src/app.test.ts", 400),
                         new GitHubRepoClient.RepoTreeEntry("src/auth.spec.ts", 400),
                         new GitHubRepoClient.RepoTreeEntry("src/card.test.tsx", 400),
@@ -56,7 +57,9 @@ class RepoScannerQualityTest {
 
         when(repoClient.listRepositoryFiles(eq(user), eq("forked-app"), eq("main"), isNull()))
                 .thenReturn(List.of(
-                        new GitHubRepoClient.RepoTreeEntry("package.json", 500)
+                        new GitHubRepoClient.RepoTreeEntry("package.json", 500),
+                        new GitHubRepoClient.RepoTreeEntry("src/index.ts", 1200),
+                        new GitHubRepoClient.RepoTreeEntry("src/util.ts", 900)
                 ));
 
         String pkgJson = "{\"devDependencies\":{\"typescript\":\"5.8.0\"}}";

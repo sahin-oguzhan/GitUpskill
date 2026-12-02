@@ -78,7 +78,10 @@ class Phase3ScanApiIntegrationTest {
         when(gitHubRepoClient.listRepositoryFiles(eq(target), eq("TechTree"), eq("main"), isNull()))
                 .thenReturn(List.of(
                         new GitHubRepoClient.RepoTreeEntry("backend/pom.xml", 3000),
+                        new GitHubRepoClient.RepoTreeEntry("backend/src/main/java/com/techtree/App.java", 1800),
+                        new GitHubRepoClient.RepoTreeEntry("backend/src/main/java/com/techtree/ScanService.java", 2400),
                         new GitHubRepoClient.RepoTreeEntry("frontend/package.json", 1200),
+                        new GitHubRepoClient.RepoTreeEntry("frontend/src/app/page.tsx", 1600),
                         new GitHubRepoClient.RepoTreeEntry("backend/Dockerfile", 600),
                         new GitHubRepoClient.RepoTreeEntry("infra/k8s/hpa.yaml", 700),
                         new GitHubRepoClient.RepoTreeEntry(".github/workflows/ci.yml", 800),

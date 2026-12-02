@@ -108,6 +108,8 @@ class Phase4StorageAndEventsApiTest {
         when(gitHubRepoClient.listRepositoryFiles(eq(target), eq("cloud-app"), eq("main"), isNull()))
                 .thenReturn(List.of(
                         new GitHubRepoClient.RepoTreeEntry("pom.xml", 2000),
+                        new GitHubRepoClient.RepoTreeEntry("src/main/java/com/example/CloudApp.java", 1400),
+                        new GitHubRepoClient.RepoTreeEntry("src/main/java/com/example/OrderService.java", 1800),
                         new GitHubRepoClient.RepoTreeEntry("Dockerfile", 500),
                         new GitHubRepoClient.RepoTreeEntry("infra/k8s/hpa.yaml", 500),
                         new GitHubRepoClient.RepoTreeEntry("infra/terraform/s3.tf", 500)
