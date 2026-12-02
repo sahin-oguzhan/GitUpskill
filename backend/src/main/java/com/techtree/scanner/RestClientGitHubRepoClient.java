@@ -13,6 +13,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -68,8 +69,10 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
                 String defaultBranch = item.path("default_branch").asText("main");
                 boolean fork = item.path("fork").asBoolean(false);
                 boolean archived = item.path("archived").asBoolean(false);
-                if (!fork && !archived && SAFE_REPO_NAME.matcher(name).matches()) {
-                    repos.add(new GitHubRepoSummary(name, defaultBranch, false, false));
+                Instant pushedAt = parseInstantOrNull(item.path("pushed_at").asText(""));
+                int stars = Math.max(0, item.path("stargazers_count").asInt(0));
+                if (!archived && SAFE_REPO_NAME.matcher(name).matches()) {
+                    repos.add(new GitHubRepoSummary(name, defaultBranch, fork, false, pushedAt, stars));
                 }
             }
             return repos;
@@ -198,6 +201,17 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         }
         String fallback = properties.getServerFallbackToken();
         return (fallback != null && !fallback.isBlank()) ? fallback : null;
+    }
+
+    private Instant parseInstantOrNull(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Instant.parse(raw.trim());
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private RuntimeException translateClientError(HttpClientErrorException ex, String username) {

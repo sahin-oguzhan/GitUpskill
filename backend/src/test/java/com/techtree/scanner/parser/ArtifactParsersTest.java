@@ -41,7 +41,7 @@ class ArtifactParsersTest {
         Set<String> skillIds = signals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet());
 
         assertThat(skillIds).containsExactlyInAnyOrder(
-                "java-core", "spring-boot", "spring-security", "postgresql",
+                "java-core", "spring-boot", "api-security", "postgresql",
                 "mongodb", "apache-kafka", "aws-cloud", "automated-testing");
 
         // XXE payload MUST be rejected safely without throwing
@@ -200,5 +200,126 @@ class ArtifactParsersTest {
         assertThat(skillIds).containsExactlyInAnyOrder("terraform", "aws-cloud");
         DetectedSkillSignal awsSignal = signals.stream().filter(s -> s.skillId().equals("aws-cloud")).findFirst().orElseThrow();
         assertThat(awsSignal.bonusPoints()).isGreaterThanOrEqualTo(120);
+    }
+
+    @Test
+    void multiDomainParsersDetectGradlePythonGoDotNetRustFlutterAndGitLabCi() {
+        // Gradle (Kotlin + Spring Boot + GraphQL + GCP)
+        GradleBuildParser gradleParser = new GradleBuildParser();
+        assertThat(gradleParser.supportsPath("service/build.gradle.kts")).isTrue();
+        List<DetectedSkillSignal> gradleSignals = gradleParser.parse(new ArtifactFile("jvm", "build.gradle.kts", """
+                plugins { kotlin("jvm") version "2.0.0"; id("org.springframework.boot") version "3.3.0" }
+                kotlin { jvmToolchain(21) }
+                dependencies {
+                  implementation("org.springframework.boot:spring-boot-starter-graphql")
+                  implementation("com.google.cloud:google-cloud-storage")
+                  testImplementation("org.testcontainers:junit-jupiter")
+                }
+                """));
+        assertThat(gradleSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("java-core", "spring-boot", "graphql-grpc", "gcp-azure-cloud", "automated-testing");
+
+        // Python (FastAPI + SQLAlchemy + Qdrant + Pytest)
+        PythonManifestParser pyParser = new PythonManifestParser();
+        assertThat(pyParser.supportsPath("api/pyproject.toml")).isTrue();
+        List<DetectedSkillSignal> pySignals = pyParser.parse(new ArtifactFile("py-api", "pyproject.toml", """
+                [project]
+                dependencies = ["fastapi", "uvicorn", "sqlalchemy", "alembic", "qdrant-client", "pyjwt", "pytest"]
+                """));
+        assertThat(pySignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("python-core", "python-web", "postgresql", "search-vector-db", "api-security", "automated-testing");
+
+        // Go (Gin + gRPC + pgx + NATS)
+        GoModParser goParser = new GoModParser();
+        assertThat(goParser.supportsPath("go.mod")).isTrue();
+        List<DetectedSkillSignal> goSignals = goParser.parse(new ArtifactFile("go-svc", "go.mod", """
+                module github.com/demo/order-svc
+                require (
+                  github.com/gin-gonic/gin v1.10.0
+                  google.golang.org/grpc v1.65.0
+                  github.com/jackc/pgx/v5 v5.6.0
+                  github.com/nats-io/nats.go v1.36.0
+                )
+                """));
+        assertThat(goSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("go-backend", "graphql-grpc", "postgresql", "apache-kafka");
+
+        // .NET (*.csproj + EF Core + JWT + xUnit + XXE rejection)
+        DotNetCsprojParser dotnetParser = new DotNetCsprojParser();
+        assertThat(dotnetParser.supportsPath("src/Api/Api.csproj")).isTrue();
+        List<DetectedSkillSignal> dotnetSignals = dotnetParser.parse(new ArtifactFile("net-api", "Api.csproj", """
+                <Project Sdk="Microsoft.NET.Sdk.Web">
+                  <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.0" />
+                    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.0" />
+                    <PackageReference Include="xunit" Version="2.9.0" />
+                  </ItemGroup>
+                </Project>
+                """));
+        assertThat(dotnetSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("dotnet-backend", "postgresql", "api-security", "automated-testing");
+        assertThat(dotnetParser.parse(new ArtifactFile("evil", "Evil.csproj",
+                "<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><Project>&xxe;</Project>"))).isEmpty();
+
+        // Rust (Axum + Tokio + sqlx + tonic)
+        RustCargoParser rustParser = new RustCargoParser();
+        assertThat(rustParser.supportsPath("Cargo.toml")).isTrue();
+        List<DetectedSkillSignal> rustSignals = rustParser.parse(new ArtifactFile("rust-svc", "Cargo.toml", """
+                [package]
+                name = "edge-gateway"
+                [dependencies]
+                tokio = "1"
+                axum = "0.7"
+                tonic = "0.12"
+                sqlx = "0.8"
+                """));
+        assertThat(rustSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("rust-systems", "graphql-grpc", "postgresql");
+
+        // Flutter (pubspec.yaml + Riverpod + flutter_test)
+        FlutterPubspecParser flutterParser = new FlutterPubspecParser();
+        assertThat(flutterParser.supportsPath("mobile/pubspec.yaml")).isTrue();
+        List<DetectedSkillSignal> flutterSignals = flutterParser.parse(new ArtifactFile("app", "pubspec.yaml", """
+                name: techtree_mobile
+                dependencies:
+                  flutter:
+                    sdk: flutter
+                  flutter_riverpod: ^2.5.1
+                dev_dependencies:
+                  flutter_test:
+                    sdk: flutter
+                """));
+        assertThat(flutterSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("mobile-cross", "state-data-layer", "automated-testing");
+
+        // GitLab CI (.gitlab-ci.yml)
+        GitLabCiParser gitlabParser = new GitLabCiParser();
+        assertThat(gitlabParser.supportsPath(".gitlab-ci.yml")).isTrue();
+        List<DetectedSkillSignal> gitlabSignals = gitlabParser.parse(new ArtifactFile("repo", ".gitlab-ci.yml", """
+                stages: [test, build]
+                test_job:
+                  script:
+                    - pytest
+                    - docker build .
+                """));
+        assertThat(gitlabSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("github-actions", "automated-testing", "docker");
+
+        // Expanded PackageJsonParser (Vue/Nuxt + State + Security + GraphQL)
+        PackageJsonParser pkgParser = new PackageJsonParser(new ObjectMapper());
+        List<DetectedSkillSignal> frontSignals = pkgParser.parse(new ArtifactFile("multi-fe", "package.json", """
+                {
+                  "dependencies": {
+                    "nuxt": "3.14.0",
+                    "pinia": "2.2.0",
+                    "@trpc/server": "11.0.0",
+                    "helmet": "8.0.0",
+                    "react-native": "0.76.0"
+                  }
+                }
+                """));
+        assertThat(frontSignals.stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("vue-nuxt", "state-data-layer", "graphql-grpc", "api-security", "mobile-cross");
     }
 }

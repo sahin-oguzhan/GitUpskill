@@ -19,7 +19,7 @@ public class GitHubWorkflowParser implements ArtifactParser {
 
     private static final Pattern JOBS_BLOCK = Pattern.compile("(?m)^\\s*jobs\\s*:");
     private static final Pattern TEST_STEP = Pattern.compile(
-            "(mvn\\s+.*test|mvnw\\s+.*test|npm\\s+(run\\s+)?test|pnpm\\s+test|pytest|go\\s+test|vitest|playwright|gradle\\s+.*test)",
+            "(mvn\\s+.*test|mvnw\\s+.*test|npm\\s+(run\\s+)?test|pnpm\\s+test|pytest|go\\s+test|dotnet\\s+test|cargo\\s+test|vitest|playwright|gradle\\s+.*test)",
             Pattern.CASE_INSENSITIVE);
 
     @Override

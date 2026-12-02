@@ -21,29 +21,46 @@ interface CatalogSeed {
 }
 
 const CATALOG_SEEDS: CatalogSeed[] = [
-  { id: "java-core", name: "Java Ecosystem", category: "BACKEND", tier: 1, maxXp: 400, prerequisites: [], summary: "Maven/Java 21 proje mimarisi ve modern JVM standartları." },
-  { id: "spring-boot", name: "Spring Boot", category: "BACKEND", tier: 2, maxXp: 500, prerequisites: ["java-core"], summary: "Üretime hazır REST API, Actuator probları ve katmanlı servisler." },
-  { id: "spring-security", name: "Spring Security & Auth", category: "BACKEND", tier: 3, maxXp: 520, prerequisites: ["spring-boot"], summary: "Durumsuz JWT/OAuth2 sözleşmeleri, CORS ve API sıkılaştırma." },
-  { id: "nodejs-backend", name: "Node.js APIs", category: "BACKEND", tier: 1, maxXp: 420, prerequisites: [], summary: "Express, Fastify veya NestJS tabanlı sunucu tarafı API servisleri." },
+  // Backend & API (10 nodes)
+  { id: "java-core", name: "Java / Kotlin JVM", category: "BACKEND", tier: 1, maxXp: 460, prerequisites: [], summary: "Maven/Gradle JVM mimarisi, Java 17/21 ve Kotlin mühendisliği." },
+  { id: "spring-boot", name: "Spring Boot & Ktor", category: "BACKEND", tier: 2, maxXp: 540, prerequisites: ["java-core"], summary: "Üretime hazır REST API, Actuator probları, Ktor ve katmanlı servisler." },
+  { id: "nodejs-backend", name: "Node.js APIs", category: "BACKEND", tier: 1, maxXp: 460, prerequisites: [], summary: "Express, Fastify, Hono veya NestJS tabanlı sunucu tarafı API servisleri." },
+  { id: "python-core", name: "Python Core", category: "BACKEND", tier: 1, maxXp: 460, prerequisites: [], summary: "Modern Python paketleme (pyproject.toml, requirements) ve tip güvenliği." },
+  { id: "python-web", name: "Python Web APIs", category: "BACKEND", tier: 2, maxXp: 540, prerequisites: ["python-core"], summary: "FastAPI, Django veya Flask ile yüksek verimli Python web servisleri." },
+  { id: "go-backend", name: "Go Services", category: "BACKEND", tier: 1, maxXp: 520, prerequisites: [], summary: "Eşzamanlı Go mikroservisleri ve HTTP framework'leri (Gin, Echo, Fiber, Chi)." },
+  { id: "dotnet-backend", name: "C# / .NET Core", category: "BACKEND", tier: 1, maxXp: 520, prerequisites: [], summary: "Modern .NET 8/9 ASP.NET Core Web API ve bağımlılık enjeksiyonu." },
+  { id: "rust-systems", name: "Rust Systems & Web", category: "BACKEND", tier: 2, maxXp: 540, prerequisites: [], summary: "Bellek güvenli Rust servisleri ve asenkron çalışma ortamları (Tokio, Axum, Actix)." },
+  { id: "graphql-grpc", name: "GraphQL & gRPC APIs", category: "BACKEND", tier: 2, maxXp: 520, prerequisites: [], summary: "Şema odaklı GraphQL, Apollo, tRPC ve yüksek hızlı gRPC/Protobuf sözleşmeleri." },
+  { id: "api-security", name: "API Security & Auth", category: "BACKEND", tier: 3, maxXp: 560, prerequisites: [], summary: "Çok dilli JWT/OAuth2/OIDC doğrulama, Helmet/CORS ve hız sınırlama." },
 
-  { id: "typescript", name: "TypeScript", category: "FRONTEND", tier: 1, maxXp: 400, prerequisites: [], summary: "Katı tip güvenliği ve paylaşılan sözleşme modellemesi." },
-  { id: "react", name: "React", category: "FRONTEND", tier: 2, maxXp: 460, prerequisites: ["typescript"], summary: "Bileşen odaklı arayüz mühendisliği ve durum yönetimi." },
-  { id: "nextjs", name: "Next.js App Router", category: "FRONTEND", tier: 3, maxXp: 520, prerequisites: ["react"], summary: "Hibrit SSR/RSC mimarisi, route handler'lar ve standalone derleme." },
-  { id: "tailwind-css", name: "Tailwind CSS & UI Craft", category: "FRONTEND", tier: 2, maxXp: 400, prerequisites: ["react"], summary: "Tasarım token'ları, erişilebilir bileşenler ve duyarlı düzenler." },
+  // Frontend & Mobile (9 nodes)
+  { id: "typescript", name: "TypeScript", category: "FRONTEND", tier: 1, maxXp: 460, prerequisites: [], summary: "Katı tip güvenliği (strict mode) ve paylaşılan sözleşme modellemesi." },
+  { id: "react", name: "React", category: "FRONTEND", tier: 2, maxXp: 500, prerequisites: ["typescript"], summary: "Bileşen odaklı arayüz mühendisliği ve erişilebilir etkileşim." },
+  { id: "nextjs", name: "Next.js App Router", category: "FRONTEND", tier: 3, maxXp: 540, prerequisites: ["react"], summary: "Hibrit SSR/RSC mimarisi, route handler'lar ve standalone derleme." },
+  { id: "tailwind-css", name: "Tailwind CSS & UI", category: "FRONTEND", tier: 2, maxXp: 440, prerequisites: [], summary: "Tasarım token'ları, erişilebilir bileşenler ve duyarlı düzenler." },
+  { id: "vue-nuxt", name: "Vue & Nuxt", category: "FRONTEND", tier: 2, maxXp: 500, prerequisites: ["typescript"], summary: "Vue 3 Composition API ve full-stack Nuxt web uygulamaları." },
+  { id: "angular", name: "Angular", category: "FRONTEND", tier: 2, maxXp: 500, prerequisites: ["typescript"], summary: "Kurumsal Angular standalone bileşenleri, RxJS ve bağımlılık enjeksiyonu." },
+  { id: "svelte", name: "Svelte & SvelteKit", category: "FRONTEND", tier: 2, maxXp: 500, prerequisites: ["typescript"], summary: "Derlenen reaktif Svelte arayüzleri ve SvelteKit sunucu odaklı mimari." },
+  { id: "state-data-layer", name: "State & Data Layer", category: "FRONTEND", tier: 2, maxXp: 480, prerequisites: [], summary: "İstemci önbellek ve durum yönetimi (TanStack Query, Redux Toolkit, Zustand, Pinia)." },
+  { id: "mobile-cross", name: "Mobile (RN / Flutter)", category: "FRONTEND", tier: 2, maxXp: 520, prerequisites: [], summary: "React Native, Expo veya Flutter ile çapraz platform mobil uygulamalar." },
 
-  { id: "postgresql", name: "PostgreSQL & SQL", category: "DATA_MESSAGING", tier: 1, maxXp: 440, prerequisites: [], summary: "İlişkisel şemalar, JPA/Prisma kalıcılığı ve işlem bütünlüğü." },
-  { id: "mongodb", name: "MongoDB & Documents", category: "DATA_MESSAGING", tier: 1, maxXp: 440, prerequisites: [], summary: "Esnek JSON/DAG doküman modelleri ve indeksleme." },
-  { id: "redis", name: "Redis Caching", category: "DATA_MESSAGING", tier: 2, maxXp: 440, prerequisites: ["postgresql"], summary: "Düşük gecikmeli önbellek ve dağıtık sayaç altyapısı." },
-  { id: "apache-kafka", name: "Apache Kafka Streaming", category: "DATA_MESSAGING", tier: 3, maxXp: 560, prerequisites: ["postgresql"], summary: "Olay güdümlü (event-driven) mimari, topic ve tüketici grupları." },
+  // Data, Cache & Messaging (5 nodes)
+  { id: "postgresql", name: "Relational SQL & ORMs", category: "DATA_MESSAGING", tier: 1, maxXp: 480, prerequisites: [], summary: "PostgreSQL, MySQL, SQLite ve tipli ORM'ler (JPA, Prisma, Drizzle, EF Core, SQLAlchemy)." },
+  { id: "mongodb", name: "MongoDB & Document DB", category: "DATA_MESSAGING", tier: 1, maxXp: 460, prerequisites: [], summary: "Esnek JSON/DAG doküman kalıcılığı, Mongoose/ODM ve indeksleme." },
+  { id: "redis", name: "Redis Caching", category: "DATA_MESSAGING", tier: 2, maxXp: 480, prerequisites: [], summary: "Düşük gecikmeli önbellek, dağıtık hız sınır sayaçları ve pub/sub." },
+  { id: "apache-kafka", name: "Event & Message Brokers", category: "DATA_MESSAGING", tier: 3, maxXp: 560, prerequisites: [], summary: "Apache Kafka, RabbitMQ, NATS veya BullMQ ile olay güdümlü akışlar." },
+  { id: "search-vector-db", name: "Search & Vector DB", category: "DATA_MESSAGING", tier: 3, maxXp: 540, prerequisites: [], summary: "Elasticsearch, OpenSearch, pgvector, Qdrant veya Pinecone ile arama/vektör indeksleme." },
 
-  { id: "docker", name: "Docker & Multi-Stage", category: "CONTAINERS_ORCHESTRATION", tier: 1, maxXp: 480, prerequisites: [], summary: "Çok aşamalı build, root olmayan imajlar ve Compose orkestrasyonu." },
-  { id: "kubernetes", name: "Kubernetes & HPA", category: "CONTAINERS_ORCHESTRATION", tier: 3, maxXp: 600, prerequisites: ["docker"], summary: "Deployment, Service, sağlık probları, güvenlik bağlamı ve HPA." },
+  // Containers & Cloud IaC (5 nodes)
+  { id: "docker", name: "Docker & Containers", category: "CONTAINERS_ORCHESTRATION", tier: 1, maxXp: 500, prerequisites: [], summary: "Çok aşamalı build, root olmayan imajlar ve Compose orkestrasyonu." },
+  { id: "kubernetes", name: "Kubernetes & Scaling", category: "CONTAINERS_ORCHESTRATION", tier: 3, maxXp: 600, prerequisites: ["docker"], summary: "Deployment, Service, sağlık probları, güvenlik bağlamı ve HPA." },
+  { id: "terraform", name: "IaC (Terraform / Pulumi)", category: "CLOUD_IAC", tier: 2, maxXp: 540, prerequisites: ["docker"], summary: "Terraform, OpenTofu veya Pulumi ile bildirimsel bulut altyapısı." },
+  { id: "aws-cloud", name: "AWS Cloud & S3 / IAM", category: "CLOUD_IAC", tier: 3, maxXp: 580, prerequisites: ["terraform"], summary: "AWS SDK, şifreli S3, Presigned URL ve en az yetkili IAM." },
+  { id: "gcp-azure-cloud", name: "GCP & Azure Cloud", category: "CLOUD_IAC", tier: 3, maxXp: 580, prerequisites: ["terraform"], summary: "Google Cloud Platform ve Microsoft Azure SDK/IaC kaynak yönetimi." },
 
-  { id: "terraform", name: "Terraform IaC", category: "CLOUD_IAC", tier: 2, maxXp: 540, prerequisites: ["docker"], summary: "Bildirimsel bulut altyapısı, değişken doğrulama ve modülerlik." },
-  { id: "aws-cloud", name: "AWS Cloud & S3 / IAM", category: "CLOUD_IAC", tier: 3, maxXp: 580, prerequisites: ["terraform"], summary: "AWS SDK v2/v3, şifreli S3, Presigned URL ve en az yetkili IAM." },
-
-  { id: "github-actions", name: "GitHub Actions CI/CD", category: "CICD_QUALITY", tier: 1, maxXp: 450, prerequisites: [], summary: "Otomatik build, lint, konteyner ve dağıtım boru hatları." },
-  { id: "automated-testing", name: "Automated Testing", category: "CICD_QUALITY", tier: 2, maxXp: 500, prerequisites: ["github-actions"], summary: "Birim, MockMvc, Playwright/Vitest ve Testcontainers test paketleri." },
+  // CI/CD & Quality (2 nodes)
+  { id: "github-actions", name: "CI/CD Pipelines", category: "CICD_QUALITY", tier: 1, maxXp: 480, prerequisites: [], summary: "GitHub Actions ve GitLab CI ile otomatik build, lint ve dağıtım hatları." },
+  { id: "automated-testing", name: "Automated Testing", category: "CICD_QUALITY", tier: 2, maxXp: 540, prerequisites: ["github-actions"], summary: "JUnit/Testcontainers, Vitest/Playwright, pytest, go test ve xUnit test paketleri." },
 ];
 
 export const SKILL_EDGES: SkillEdge[] = CATALOG_SEEDS.flatMap((node) =>
@@ -55,13 +72,13 @@ export const SKILL_EDGES: SkillEdge[] = CATALOG_SEEDS.flatMap((node) =>
 
 /**
  * Synced 1:1 with backend XpCalculationEngine.xpRequiredForLevel(level):
- * L1=0, L2=180 (Bronze), L3=450, L4=810 (Silver), L5=1260, L6=1800 (Gold),
- * L7=2430, L8=3150 (Platinum), L9=3960, L10=4860 (Diamond), L11=5850+ (Grand Architect)
+ * L1=0, L2=160 (Bronze), L3=400, L4=720 (Silver), L5=1120, L6=1600 (Gold),
+ * L7=2160, L8=2800 (Platinum), L9=3520, L10=4320 (Diamond), L11=5200+ (Grand Architect)
  */
 function xpRequiredForLevel(level: number): number {
   if (level <= 1) return 0;
   const n = level - 1;
-  return 45 * n * n + 135 * n;
+  return 40 * n * n + 120 * n;
 }
 
 function computeLevel(totalXp: number): number {
@@ -122,16 +139,16 @@ const DEMO_QUEST_BANK: Record<
       "Bean Validation ile istek gövdelerini doğrula",
     ],
   },
-  "spring-security": {
+  "api-security": {
     bossTitle: "Ward of the Stateless Sentinel",
     difficulty: "EPIC",
-    xpReward: 420,
-    brief: "Durumsuz HS256 JWT doğrulaması, IP/kullanıcı Rate Limiting ve sıkı CORS katmanı kur.",
-    deliverableArtifact: "SecurityConfig.java",
+    xpReward: 440,
+    brief: "Durumsuz JWT/OAuth2 doğrulaması, IP/kullanıcı Rate Limiting ve sıkı CORS katmanı kur.",
+    deliverableArtifact: "SecurityConfig / auth middleware",
     acceptanceCriteria: [
-      "spring-boot-starter-security bağımlılığını ekle",
+      "JWT/OAuth2 veya Spring Security/Helmet bağımlılığını ekle",
       "Açık CORS origin allowlist tanımla",
-      "MockMvc güvenlik sınır testleri yaz",
+      "401/403/429 güvenlik sınır testleri yaz",
     ],
   },
   "nodejs-backend": {
@@ -506,7 +523,7 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
       {
         "java-core": ev("techtree-api", "backend/pom.xml", "POM_XML", 340, "Maven project targeting Java 21"),
         "spring-boot": ev("techtree-api", "backend/pom.xml", "POM_XML", 390, "Spring Boot 3 with Actuator & Validation"),
-        "spring-security": ev("techtree-api", "backend/pom.xml", "POM_XML", 380, "Stateless HS256 JWT + Rate Limiting"),
+        "api-security": ev("techtree-api", "backend/pom.xml", "POM_XML", 380, "Stateless HS256 JWT + Rate Limiting"),
         typescript: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 310, "Strict TypeScript contracts"),
         react: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 340, "React 19 UI engineering"),
         nextjs: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 390, "Next.js 15 App Router standalone"),
@@ -545,7 +562,7 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
       {
         "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 370, "Maven project targeting Java 21"),
         "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 430, "Spring Boot 3 with Actuator & Validation"),
-        "spring-security": ev("TechTree", "backend/pom.xml", "POM_XML", 420, "Spring Security + Rate Limiting + OAuth"),
+        "api-security": ev("TechTree", "backend/pom.xml", "POM_XML", 420, "Spring Security + Rate Limiting + OAuth"),
         typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 330, "Strict TypeScript contracts"),
         react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "React 19 interactive DAG UI"),
         nextjs: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 420, "Next.js 15 App Router + @resvg/resvg-js"),
@@ -588,7 +605,7 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
       {
         "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 390, "Maven project targeting Java 21"),
         "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "Spring Boot 3 with Actuator & Validation"),
-        "spring-security": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "Stateless HS256 JWT + Rate Limiting + OAuth"),
+        "api-security": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "Stateless HS256 JWT + Rate Limiting + OAuth"),
         "nodejs-backend": ev("event-mesh-platform", "package.json", "PACKAGE_JSON", 340, "Typed Node.js gateway service"),
         typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "Strict TypeScript contracts"),
         react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 420, "React 19 interactive DAG UI"),

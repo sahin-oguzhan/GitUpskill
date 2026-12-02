@@ -3,6 +3,9 @@ package com.techtree.domain;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,8 +16,8 @@ class XpCalculationAndBossQuestTest {
     private final BossQuestGenerator questGenerator = new BossQuestGenerator();
 
     @Test
-    void catalogHasValidDagAndSixTierEvolutionRanksMatchLevels() {
-        assertThat(catalog.allNodes()).hasSize(18);
+    void catalogHasValidMultiDomainDagAndSixTierEvolutionRanksMatchLevels() {
+        assertThat(catalog.allNodes()).hasSize(31);
         assertThat(catalog.allEdges()).isNotEmpty();
 
         assertThat(CharacterRank.fromLevel(1)).isEqualTo(CharacterRank.BRONZE);
@@ -33,12 +36,11 @@ class XpCalculationAndBossQuestTest {
 
     @Test
     void appliesPerRepoDeduplicationDiminishingReturnsAndNodeCap() {
-        // Two pom.xml files in the SAME repo should keep only the strongest signal (anti-farming)
         List<DetectedSkillSignal> signals = List.of(
-                new DetectedSkillSignal("java-core", "repo-a", "pom.xml", ArtifactType.POM_XML, 200, 0, "Java 17"),
-                new DetectedSkillSignal("java-core", "repo-a", "sub/pom.xml", ArtifactType.POM_XML, 200, 60, "Java 21"),
-                new DetectedSkillSignal("java-core", "repo-b", "pom.xml", ArtifactType.POM_XML, 200, 40, "Java 21"),
-                new DetectedSkillSignal("java-core", "repo-c", "pom.xml", ArtifactType.POM_XML, 200, 40, "Java 21")
+                new DetectedSkillSignal("java-core", "repo-a", "pom.xml", ArtifactType.POM_XML, 220, 0, "Java 17"),
+                new DetectedSkillSignal("java-core", "repo-a", "sub/pom.xml", ArtifactType.POM_XML, 220, 60, "Java 21"),
+                new DetectedSkillSignal("java-core", "repo-b", "pom.xml", ArtifactType.POM_XML, 220, 50, "Java 21"),
+                new DetectedSkillSignal("java-core", "repo-c", "pom.xml", ArtifactType.POM_XML, 220, 50, "Java 21")
         );
 
         XpCalculationEngine.XpEvaluationResult result = xpEngine.evaluate(signals);
@@ -47,28 +49,93 @@ class XpCalculationAndBossQuestTest {
                 .findFirst()
                 .orElseThrow();
 
-        // repo-a: 260 * 1.0 = 260; repo-b: 240 * 0.5 = 120; repo-c: 240 * 0.25 = 60 -> capped at maxXp=400!
+        // repo-a: 280*1.0=280; repo-b: 270*0.55=149; repo-c: 270*0.30=81 -> capped at maxXp=460!
         assertThat(javaNode.status()).isEqualTo(NodeStatus.UNLOCKED);
-        assertThat(javaNode.xp()).isEqualTo(400);
+        assertThat(javaNode.xp()).isEqualTo(460);
         assertThat(javaNode.masteryLevel()).isEqualTo(5);
         assertThat(javaNode.evidences()).hasSize(3);
 
-        // spring-boot depends on java-core -> should now be AVAILABLE; spring-security -> LOCKED
         EvaluatedSkillNode springBoot = result.nodes().stream()
                 .filter(n -> n.id().equals("spring-boot")).findFirst().orElseThrow();
-        EvaluatedSkillNode springSec = result.nodes().stream()
-                .filter(n -> n.id().equals("spring-security")).findFirst().orElseThrow();
+        EvaluatedSkillNode k8s = result.nodes().stream()
+                .filter(n -> n.id().equals("kubernetes")).findFirst().orElseThrow();
 
         assertThat(springBoot.status()).isEqualTo(NodeStatus.AVAILABLE);
-        assertThat(springSec.status()).isEqualTo(NodeStatus.LOCKED);
+        assertThat(k8s.status()).isEqualTo(NodeStatus.LOCKED);
+    }
+
+    @Test
+    void transitivelyInfersMissingPrerequisitesSoNoOrphanUnlockedNodesExist() {
+        // Only nextjs is signaled directly -> must transitively infer react and typescript
+        List<DetectedSkillSignal> signals = List.of(
+                new DetectedSkillSignal("nextjs", "web-app", "package.json", ArtifactType.PACKAGE_JSON, 270, 40, "Next.js")
+        );
+
+        XpCalculationEngine.XpEvaluationResult result = xpEngine.evaluate(signals);
+        Map<String, EvaluatedSkillNode> byId = result.nodes().stream()
+                .collect(Collectors.toMap(EvaluatedSkillNode::id, Function.identity()));
+
+        assertThat(byId.get("nextjs").status()).isEqualTo(NodeStatus.UNLOCKED);
+        assertThat(byId.get("react").status()).isEqualTo(NodeStatus.UNLOCKED);
+        assertThat(byId.get("typescript").status()).isEqualTo(NodeStatus.UNLOCKED);
+        // Inferred prerequisites receive lower base XP than direct high-craft evidence
+        assertThat(byId.get("react").xp()).isLessThan(byId.get("nextjs").xp());
+        assertThat(byId.get("typescript").evidences().getFirst().summary()).contains("Inferred prerequisite");
+
+        // Zero orphan unlocked nodes across the entire DAG
+        for (EvaluatedSkillNode node : result.nodes()) {
+            if (node.status() == NodeStatus.UNLOCKED) {
+                for (String prereq : node.prerequisites()) {
+                    assertThat(byId.get(prereq).status())
+                            .as("Prerequisite %s of unlocked node %s must also be unlocked", prereq, node.id())
+                            .isEqualTo(NodeStatus.UNLOCKED);
+                }
+            }
+        }
+    }
+
+    @Test
+    void rewardsFocusedSingleStackDepthOverShallowBreadth() {
+        // Focused Java/Spring Backend Specialist (7 nodes deeply mastered across 3 quality repos)
+        List<String> specialistSkills = List.of(
+                "java-core", "spring-boot", "api-security", "postgresql",
+                "docker", "github-actions", "automated-testing"
+        );
+        List<DetectedSkillSignal> deepSignals = specialistSkills.stream()
+                .flatMap(id -> List.of(
+                        new DetectedSkillSignal(id, "prod-1", "pom.xml", ArtifactType.POM_XML, 310, 95, "Deep prod 1"),
+                        new DetectedSkillSignal(id, "prod-2", "pom.xml", ArtifactType.POM_XML, 300, 80, "Deep prod 2"),
+                        new DetectedSkillSignal(id, "prod-3", "pom.xml", ArtifactType.POM_XML, 280, 70, "Deep prod 3")
+                ).stream())
+                .toList();
+
+        XpCalculationEngine.XpEvaluationResult specialistResult = xpEngine.evaluate(deepSignals);
+        assertThat(specialistResult.unlockedNodesCount()).isEqualTo(7);
+        assertThat(specialistResult.characterRank()).isEqualTo(CharacterRank.GRAND_ARCHITECT);
+        assertThat(specialistResult.level()).isGreaterThanOrEqualTo(11);
+
+        // Shallow breadth farmer (12 low-mastery forked nodes, ~75 XP each -> no depth or track mastery bonuses)
+        List<String> shallowSkills = List.of(
+                "java-core", "nodejs-backend", "python-core", "go-backend",
+                "dotnet-backend", "typescript", "tailwind-css", "postgresql",
+                "mongodb", "redis", "docker", "github-actions"
+        );
+        List<DetectedSkillSignal> shallowSignals = shallowSkills.stream()
+                .map(id -> new DetectedSkillSignal(id, "fork-repo", "manifest", ArtifactType.REPO_METADATA, 65, 10, "Fork 0.25x"))
+                .toList();
+
+        XpCalculationEngine.XpEvaluationResult shallowResult = xpEngine.evaluate(shallowSignals);
+        assertThat(shallowResult.unlockedNodesCount()).isEqualTo(12);
+        assertThat(shallowResult.totalXp()).isLessThan(specialistResult.totalXp() / 3);
+        assertThat(shallowResult.characterRank()).isIn(CharacterRank.SILVER, CharacterRank.GOLD);
     }
 
     @Test
     void bossQuestGeneratorPrioritizesAvailableFrontierNodesAndExcludesUnlocked() {
         List<DetectedSkillSignal> signals = List.of(
                 new DetectedSkillSignal("docker", "app", "Dockerfile", ArtifactType.DOCKERFILE, 220, 80, "Multi-stage Docker"),
-                new DetectedSkillSignal("java-core", "app", "pom.xml", ArtifactType.POM_XML, 200, 60, "Java 21"),
-                new DetectedSkillSignal("spring-boot", "app", "pom.xml", ArtifactType.POM_XML, 250, 50, "Spring Boot")
+                new DetectedSkillSignal("java-core", "app", "pom.xml", ArtifactType.POM_XML, 220, 60, "Java 21"),
+                new DetectedSkillSignal("spring-boot", "app", "pom.xml", ArtifactType.POM_XML, 270, 50, "Spring Boot")
         );
 
         XpCalculationEngine.XpEvaluationResult eval = xpEngine.evaluate(signals);
@@ -78,7 +145,6 @@ class XpCalculationAndBossQuestTest {
         assertThat(quests).noneMatch(q -> q.targetSkillId().equals("docker")
                 || q.targetSkillId().equals("java-core")
                 || q.targetSkillId().equals("spring-boot"));
-        // All top 5 quests must have prerequisitesMet=true since multiple AVAILABLE nodes exist
         assertThat(quests).allMatch(BossQuest::prerequisitesMet);
         assertThat(quests).allSatisfy(q -> {
             assertThat(q.bossTitle()).isNotBlank();

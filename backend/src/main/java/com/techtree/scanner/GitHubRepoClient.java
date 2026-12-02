@@ -2,6 +2,7 @@ package com.techtree.scanner;
 
 import com.techtree.common.validation.GitHubUsername;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,7 +23,17 @@ public interface GitHubRepoClient {
             String optionalBearerToken,
             int maxBytes);
 
-    record GitHubRepoSummary(String name, String defaultBranch, boolean fork, boolean archived) {
+    record GitHubRepoSummary(
+            String name,
+            String defaultBranch,
+            boolean fork,
+            boolean archived,
+            Instant pushedAt,
+            int stargazersCount) {
+
+        public GitHubRepoSummary(String name, String defaultBranch, boolean fork, boolean archived) {
+            this(name, defaultBranch, fork, archived, null, 0);
+        }
     }
 
     record RepoTreeEntry(String path, long sizeBytes) {

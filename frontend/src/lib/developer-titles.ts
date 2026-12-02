@@ -89,10 +89,72 @@ const TITLE_CATALOG: TitleDefinition[] = [
     id: "frontend-alchemist",
     label: "Frontend Alchemist",
     category: "achievement",
-    requirementTr: "React + TypeScript veya Next.js açık",
+    requirementTr: "React + TypeScript, Vue/Nuxt, Angular veya Svelte açık",
     isUnlocked: ({ unlockedIds }) =>
       (unlockedIds.has("react") && unlockedIds.has("typescript")) ||
-      unlockedIds.has("nextjs"),
+      unlockedIds.has("nextjs") ||
+      unlockedIds.has("vue-nuxt") ||
+      unlockedIds.has("angular") ||
+      unlockedIds.has("svelte"),
+  },
+  {
+    id: "pythonic-architect",
+    label: "Pythonic Architect",
+    category: "achievement",
+    requirementTr: "Python Core + Python Web APIs açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("python-core") && unlockedIds.has("python-web"),
+  },
+  {
+    id: "go-concurrency-master",
+    label: "Go Concurrency Master",
+    category: "achievement",
+    requirementTr: "Go Services açık",
+    isUnlocked: ({ unlockedIds }) => unlockedIds.has("go-backend"),
+  },
+  {
+    id: "dotnet-core-engineer",
+    label: ".NET Core Engineer",
+    category: "achievement",
+    requirementTr: "C# / .NET Core açık",
+    isUnlocked: ({ unlockedIds }) => unlockedIds.has("dotnet-backend"),
+  },
+  {
+    id: "rustacean-systems",
+    label: "Rustacean Systems",
+    category: "achievement",
+    requirementTr: "Rust Systems & Web açık",
+    isUnlocked: ({ unlockedIds }) => unlockedIds.has("rust-systems"),
+  },
+  {
+    id: "mobile-craftsperson",
+    label: "Mobile Craftsperson",
+    category: "achievement",
+    requirementTr: "Mobile (RN / Flutter) açık",
+    isUnlocked: ({ unlockedIds }) => unlockedIds.has("mobile-cross"),
+  },
+  {
+    id: "api-contract-weaver",
+    label: "API Contract Weaver",
+    category: "achievement",
+    requirementTr: "GraphQL & gRPC veya API Security açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("graphql-grpc") || unlockedIds.has("api-security"),
+  },
+  {
+    id: "search-vector-sage",
+    label: "Search & Vector Sage",
+    category: "achievement",
+    requirementTr: "Search & Vector DB açık",
+    isUnlocked: ({ unlockedIds }) => unlockedIds.has("search-vector-db"),
+  },
+  {
+    id: "multi-cloud-commander",
+    label: "Multi-Cloud Commander",
+    category: "achievement",
+    requirementTr: "AWS Cloud + GCP & Azure Cloud açık",
+    isUnlocked: ({ unlockedIds }) =>
+      unlockedIds.has("aws-cloud") && unlockedIds.has("gcp-azure-cloud"),
   },
   {
     id: "data-guardian",

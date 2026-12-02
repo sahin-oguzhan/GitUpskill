@@ -26,52 +26,65 @@ interface SkillTreeMapProps {
 }
 
 const CANVAS_W = 760;
-const CANVAS_H = 696;
+const CANVAS_H = 1004;
 const NODE_W = 204;
-const NODE_H = 56;
+const NODE_H = 54;
 
 const COL_X = [18, 278, 538] as const;
 
 /**
- * Hand-crafted zero-crossing DAG layout across 3 depth columns (Root -> Core -> Advanced).
- * Keeps every prerequisite branch crystal-clear and visible at a glance.
+ * Hand-crafted zero-crossing 31-node DAG layout across 3 depth columns (Root -> Core -> Advanced).
+ * Keeps every prerequisite branch crystal-clear and readable across all 6 verticals.
  */
 const NODE_POSITIONS: Record<string, { x: number; y: number }> = {
-  // Backend
+  // Backend & API (10 nodes)
   "java-core": { x: COL_X[0], y: 34 },
   "spring-boot": { x: COL_X[1], y: 34 },
-  "spring-security": { x: COL_X[2], y: 34 },
-  "nodejs-backend": { x: COL_X[0], y: 102 },
+  "api-security": { x: COL_X[2], y: 34 },
+  "python-core": { x: COL_X[0], y: 100 },
+  "python-web": { x: COL_X[1], y: 100 },
+  "graphql-grpc": { x: COL_X[2], y: 100 },
+  "nodejs-backend": { x: COL_X[0], y: 166 },
+  "go-backend": { x: COL_X[1], y: 166 },
+  "dotnet-backend": { x: COL_X[2], y: 166 },
+  "rust-systems": { x: COL_X[0], y: 232 },
 
-  // Frontend
-  typescript: { x: COL_X[0], y: 184 },
-  react: { x: COL_X[1], y: 184 },
-  nextjs: { x: COL_X[2], y: 184 },
-  "tailwind-css": { x: COL_X[2], y: 252 },
+  // Frontend & Mobile (9 nodes — clean zero-crossing fan from TypeScript)
+  typescript: { x: COL_X[0], y: 324 },
+  react: { x: COL_X[1], y: 324 },
+  nextjs: { x: COL_X[2], y: 324 },
+  "vue-nuxt": { x: COL_X[1], y: 390 },
+  "state-data-layer": { x: COL_X[2], y: 390 },
+  angular: { x: COL_X[1], y: 456 },
+  "tailwind-css": { x: COL_X[2], y: 456 },
+  svelte: { x: COL_X[1], y: 522 },
+  "mobile-cross": { x: COL_X[2], y: 522 },
 
-  // Veri & Mesajlaşma
-  postgresql: { x: COL_X[0], y: 334 },
-  redis: { x: COL_X[1], y: 334 },
-  mongodb: { x: COL_X[0], y: 402 },
-  "apache-kafka": { x: COL_X[1], y: 402 },
+  // Veri & Mesajlaşma (5 nodes)
+  postgresql: { x: COL_X[0], y: 614 },
+  redis: { x: COL_X[1], y: 614 },
+  "apache-kafka": { x: COL_X[2], y: 614 },
+  mongodb: { x: COL_X[0], y: 680 },
+  "search-vector-db": { x: COL_X[1], y: 680 },
 
-  // Konteyner & Bulut IaC
-  docker: { x: COL_X[0], y: 484 },
-  kubernetes: { x: COL_X[1], y: 484 },
-  terraform: { x: COL_X[1], y: 552 },
-  "aws-cloud": { x: COL_X[2], y: 552 },
+  // Konteyner & Bulut IaC (5 nodes)
+  docker: { x: COL_X[0], y: 772 },
+  kubernetes: { x: COL_X[1], y: 772 },
+  "aws-cloud": { x: COL_X[2], y: 772 },
+  terraform: { x: COL_X[1], y: 838 },
+  "gcp-azure-cloud": { x: COL_X[2], y: 838 },
 
-  // CI/CD & Test
-  "github-actions": { x: COL_X[0], y: 626 },
-  "automated-testing": { x: COL_X[1], y: 626 },
+  // CI/CD & Test (2 nodes)
+  "github-actions": { x: COL_X[0], y: 930 },
+  "automated-testing": { x: COL_X[1], y: 930 },
 };
 
 const LANE_BANDS = [
-  { label: "Backend", y: 14 },
-  { label: "Frontend", y: 164 },
-  { label: "Veri & Mesajlaşma", y: 314 },
-  { label: "Konteyner & Bulut", y: 464 },
-  { label: "CI/CD & Test", y: 606 },
+  { label: "Backend & API", y: 14 },
+  { label: "Frontend & Mobile", y: 304 },
+  { label: "Veri & Mesajlaşma", y: 594 },
+  { label: "Konteyner & Bulut", y: 752 },
+  { label: "CI/CD & Test", y: 910 },
 ] as const;
 
 const STATUS_LABEL: Record<NodeStatus, string> = {
