@@ -307,6 +307,198 @@ const DEMO_QUEST_BANK: Record<
       "Hata ve güvenlik sınırlarını test et",
     ],
   },
+  "java-core": {
+    bossTitle: "Forge the JVM Citadel",
+    difficulty: "NORMAL",
+    xpReward: 260,
+    brief: "Tekrarlanabilir wrapper ve katı derleme ayarlarıyla Java 21 veya Kotlin Maven/Gradle servisi kur.",
+    deliverableArtifact: "pom.xml / build.gradle.kts",
+    acceptanceCriteria: [
+      "Java 21 veya Kotlin JVM hedefle",
+      "Maven veya Gradle wrapper ekle",
+      "JUnit 5 birim testleri yaz",
+    ],
+  },
+  "python-core": {
+    bossTitle: "Weave the Pythonic Core",
+    difficulty: "NORMAL",
+    xpReward: 260,
+    brief: "pyproject.toml, tip ipuçları ve sabitlenmiş bağımlılıklarla temiz bir Python projesi yapılandır.",
+    deliverableArtifact: "pyproject.toml",
+    acceptanceCriteria: [
+      "pyproject.toml içinde proje metaverilerini tanımla",
+      "Çalışma zamanı ve geliştirme bağımlılıklarını sabitle",
+      "pytest birim testleri ekle",
+    ],
+  },
+  "python-web": {
+    bossTitle: "Ignite the FastAPI Reactor",
+    difficulty: "NORMAL",
+    xpReward: 320,
+    brief: "Pydantic doğrulamasıyla FastAPI, Django veya Flask tabanlı tip güvenli Python REST API yayınla.",
+    deliverableArtifact: "pyproject.toml",
+    acceptanceCriteria: [
+      "FastAPI, Django veya Flask yapılandır",
+      "Pydantic istek/yanıt modellerini zorunlu kıl",
+      "API uç noktaları için entegrasyon testleri yaz",
+    ],
+  },
+  "go-backend": {
+    bossTitle: "Unleash the Go Concurrency Core",
+    difficulty: "NORMAL",
+    xpReward: 300,
+    brief: "go.mod, yapılandırılmış yönlendirme (Gin/Echo/Fiber/Chi) ve tablo tabanlı testlerle hızlı Go servisi geliştir.",
+    deliverableArtifact: "go.mod",
+    acceptanceCriteria: [
+      "Go 1.22+ hedefleyen go.mod oluştur",
+      "Graceful shutdown destekli HTTP sunucusu aç",
+      "*_test.go test kapsamı ekle",
+    ],
+  },
+  "dotnet-backend": {
+    bossTitle: "Forge the .NET Core Bastion",
+    difficulty: "NORMAL",
+    xpReward: 300,
+    brief: "Tip güvenli minimal endpoint, sağlık kontrolleri ve xUnit testleriyle ASP.NET Core 8/9 API kur.",
+    deliverableArtifact: "App.csproj",
+    acceptanceCriteria: [
+      "net8.0 veya net9.0 Web SDK hedefle",
+      "Health check ve OpenAPI yapılandır",
+      "xUnit veya NUnit test projesi ekle",
+    ],
+  },
+  "rust-systems": {
+    bossTitle: "Master the Borrow Checker",
+    difficulty: "EPIC",
+    xpReward: 380,
+    brief: "Cargo, Tokio ve Axum veya Actix-web ile sıfır maliyetli asenkron bir Rust servisi geliştir.",
+    deliverableArtifact: "Cargo.toml",
+    acceptanceCriteria: [
+      "Cargo.toml içine Tokio + Axum/Actix-web ekle",
+      "Sıfır clippy uyarısı zorunlu kıl",
+      "cargo test entegrasyon kontrollerini ekle",
+    ],
+  },
+  "graphql-grpc": {
+    bossTitle: "Bind the Typed Contract Mesh",
+    difficulty: "EPIC",
+    xpReward: 380,
+    brief: "Sıkı tip üretimiyle şema odaklı GraphQL, tRPC veya gRPC/Protobuf API sözleşmesi sun.",
+    deliverableArtifact: "schema.graphql / *.proto",
+    acceptanceCriteria: [
+      "GraphQL, Apollo, tRPC veya gRPC bağımlılığı ekle",
+      "Tip güvenli şema/proto sözleşmesi tanımla",
+      "Resolver ve kontratları testlerle doğrula",
+    ],
+  },
+  typescript: {
+    bossTitle: "Inscribe the JS / Type Grimoire",
+    difficulty: "NORMAL",
+    xpReward: 260,
+    brief: "Temiz ESM modülleri ve lint kurallarıyla modern ES6+ JavaScript veya strict TypeScript kod tabanı kur.",
+    deliverableArtifact: "package.json / tsconfig.json",
+    acceptanceCriteria: [
+      "Modern ESM (\"type\": \"module\") veya Vite/bundler kurulumu yap",
+      "Tip güvenliği bonusu için strict TypeScript (\"strict\": true) ekle",
+      "lint ve typecheck/build komutlarını tanımla",
+    ],
+  },
+  "vue-nuxt": {
+    bossTitle: "Sculpt the Vue Composition Forge",
+    difficulty: "NORMAL",
+    xpReward: 300,
+    brief: "Composition API ve modüler composable yapısıyla tip güvenli bir Vue 3 veya Nuxt uygulaması geliştir.",
+    deliverableArtifact: "package.json",
+    acceptanceCriteria: [
+      "TypeScript destekli Vue 3 veya Nuxt ekle",
+      "Yeniden kullanılabilir composable fonksiyonları ayır",
+      "Vitest bileşen testleri ekle",
+    ],
+  },
+  angular: {
+    bossTitle: "Command the Angular Citadel",
+    difficulty: "NORMAL",
+    xpReward: 300,
+    brief: "Standalone bileşenler, Signals/RxJS ve strict template ayarlarıyla modern bir Angular uygulaması kur.",
+    deliverableArtifact: "package.json",
+    acceptanceCriteria: [
+      "@angular/core standalone mimarisini yapılandır",
+      "tsconfig içinde strictTemplates etkinleştir",
+      "Çekirdek servisleri birim testleriyle kapsa",
+    ],
+  },
+  svelte: {
+    bossTitle: "Compile the Reactive Edge",
+    difficulty: "NORMAL",
+    xpReward: 300,
+    brief: "Sunucu load fonksiyonları ve aşamalı iyileştirme ile yalın bir Svelte / SvelteKit uygulaması yayınla.",
+    deliverableArtifact: "package.json",
+    acceptanceCriteria: [
+      "TypeScript destekli Svelte veya SvelteKit kur",
+      "Veri yükleme için sunucu load fonksiyonları kullan",
+      "CI içinde build ve typecheck doğrulaması ekle",
+    ],
+  },
+  "state-data-layer": {
+    bossTitle: "Architect the Client Cache Layer",
+    difficulty: "NORMAL",
+    xpReward: 300,
+    brief: "TanStack Query, Redux Toolkit, Zustand veya Pinia ile sunucu durumunu ve önbelleği temiz yönet.",
+    deliverableArtifact: "package.json",
+    acceptanceCriteria: [
+      "TanStack Query, Zustand, Redux Toolkit veya Pinia entegre et",
+      "Stale, error ve retry durumlarını eksiksiz işle",
+      "Gereksiz ağ şelalelerini (waterfall) önle",
+    ],
+  },
+  "mobile-cross": {
+    bossTitle: "Launch the Cross-Platform Fleet",
+    difficulty: "EPIC",
+    xpReward: 380,
+    brief: "React Native/Expo veya Flutter ile çevrimdışı dayanıklı çapraz platform mobil istemci geliştir.",
+    deliverableArtifact: "package.json / pubspec.yaml",
+    acceptanceCriteria: [
+      "React Native/Expo veya Flutter pubspec.yaml yapılandır",
+      "Navigasyon ve durum katmanını temiz ayır",
+      "Widget veya bileşen testleri ekle",
+    ],
+  },
+  "search-vector-db": {
+    bossTitle: "Index the Semantic Abyss",
+    difficulty: "LEGENDARY",
+    xpReward: 480,
+    brief: "Elasticsearch, OpenSearch, pgvector, Qdrant veya Pinecone ile tam metin veya vektör arama katmanı kur.",
+    deliverableArtifact: "package.json / pyproject.toml",
+    acceptanceCriteria: [
+      "Elasticsearch, OpenSearch, pgvector, Qdrant veya Pinecone istemcisi ekle",
+      "Açık indeks eşlemeleri veya vektör boyutları tanımla",
+      "Arama alaka düzeyi test senaryoları yaz",
+    ],
+  },
+  docker: {
+    bossTitle: "Seal the Multi-Stage Forge",
+    difficulty: "NORMAL",
+    xpReward: 320,
+    brief: "Root olmayan kullanıcıyla çalışan çok aşamalı (multi-stage) Dockerfile ile uygulamanı paketle.",
+    deliverableArtifact: "Dockerfile",
+    acceptanceCriteria: [
+      "Çok aşamalı FROM ... AS build/runtime yapısı kullan",
+      "Özel bir non-root USER tanımla",
+      "Slim, alpine veya distroless taban imajı seç",
+    ],
+  },
+  "gcp-azure-cloud": {
+    bossTitle: "Command the Multi-Cloud Horizon",
+    difficulty: "LEGENDARY",
+    xpReward: 520,
+    brief: "En az yetkili IAM ve IaC ile Google Cloud Platform veya Microsoft Azure servislerini entegre et.",
+    deliverableArtifact: "infra/terraform/cloud.tf",
+    acceptanceCriteria: [
+      "GCP veya Azure SDK / Terraform sağlayıcısını yapılandır",
+      "Workload Identity veya Managed Identity kimlik doğrulaması kullan",
+      "Şifreli depolama veya bilgi işlem kaynaklarını bildirimsel tanımla",
+    ],
+  },
 };
 
 function ev(
@@ -368,16 +560,45 @@ function buildDemoSnapshot(
   );
   const characterRank = rankFromLevel(level);
 
+  const activeCategories = new Set<SkillCategory>(
+    nodes.filter((n) => n.status === "UNLOCKED").map((n) => n.category)
+  );
+  const complementaryCategories = new Set<SkillCategory>([
+    "CONTAINERS_ORCHESTRATION",
+    "CICD_QUALITY",
+    "DATA_MESSAGING",
+    "CLOUD_IAC",
+  ]);
+  const alternativeLanguageRoots = new Set<string>([
+    "java-core",
+    "nodejs-backend",
+    "python-core",
+    "go-backend",
+    "dotnet-backend",
+    "rust-systems",
+    "typescript",
+    "mobile-cross",
+  ]);
+
+  const priorityBucket = (node: EvaluatedSkillNode): number => {
+    const inActive = activeCategories.has(node.category);
+    if (node.status === "AVAILABLE") {
+      if (inActive && !alternativeLanguageRoots.has(node.id)) return 0;
+      if (complementaryCategories.has(node.category)) return 1;
+      return 2;
+    }
+    return inActive ? 3 : 4;
+  };
+
   const bossQuests: BossQuest[] = nodes
     .filter((n) => n.status !== "UNLOCKED")
     .sort((a, b) => {
-      const aAvail = a.status === "AVAILABLE" ? 0 : 1;
-      const bAvail = b.status === "AVAILABLE" ? 0 : 1;
-      if (aAvail !== bAvail) return aAvail - bAvail;
+      const bucketDiff = priorityBucket(a) - priorityBucket(b);
+      if (bucketDiff !== 0) return bucketDiff;
       if (a.tier !== b.tier) return a.tier - b.tier;
-      return b.maxXp - a.maxXp;
+      if (a.maxXp !== b.maxXp) return b.maxXp - a.maxXp;
+      return a.id.localeCompare(b.id);
     })
-    .slice(0, 5)
     .map((node) => {
       const blueprint = DEMO_QUEST_BANK[node.id] ?? {
         bossTitle: `Master of ${node.name}`,
