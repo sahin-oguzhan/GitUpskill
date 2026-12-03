@@ -67,8 +67,8 @@ export async function generateMetadata({
       images: [
         {
           url: ogImageUrl,
-          width: 960,
-          height: 595,
+          width: 1200,
+          height: 744,
           alt: `@${username} TechTree Geliştirici Kartı`,
         },
       ],

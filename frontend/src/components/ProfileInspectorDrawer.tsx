@@ -6,6 +6,7 @@ import {
   Cpu,
   ExternalLink,
   FolderGit2,
+  GitCompareArrows,
   Network,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ interface ProfileInspectorDrawerProps {
   demoKey: DemoPresetKey | null;
   initialView?: "card" | "skills";
   onClose: () => void;
+  onCompareWithSelf?: (snapshot: TechTreeSnapshotResponse) => void;
 }
 
 const CATEGORY_LABELS: Record<SkillCategory, string> = {
@@ -53,6 +55,7 @@ export function ProfileInspectorDrawer({
   demoKey,
   initialView = "card",
   onClose,
+  onCompareWithSelf,
 }: ProfileInspectorDrawerProps) {
   const [drawerView, setDrawerView] = useState<"card" | "skills">(initialView);
 
@@ -359,16 +362,28 @@ export function ProfileInspectorDrawer({
           )}
         </div>
 
-        {/* Footer reminder that own profile stays safe */}
-        <div className="flex items-center justify-between gap-2 border-t border-border bg-card/90 px-5 py-3 text-xs text-muted-foreground">
+        {/* Footer reminder + 1-click Compare with Self */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/90 px-5 py-3 text-xs text-muted-foreground">
           <span>Kendi profiliniz arka planda korunur.</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="tactile-press focus-ring inline-flex min-h-[32px] items-center rounded-lg bg-[#16181D] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#2A2E37]"
-          >
-            Kapat
-          </button>
+          <div className="flex items-center gap-2">
+            {onCompareWithSelf && (
+              <button
+                type="button"
+                onClick={() => onCompareWithSelf(snapshot)}
+                className="tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-emerald-600/35 bg-emerald-50/80 px-3 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100/80"
+              >
+                <GitCompareArrows className="h-3.5 w-3.5 text-emerald-700" strokeWidth={1.9} aria-hidden="true" />
+                <span>Kendi Profilimle Karşılaştır</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="tactile-press focus-ring inline-flex min-h-[32px] items-center rounded-lg bg-[#16181D] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#2A2E37]"
+            >
+              Kapat
+            </button>
+          </div>
         </div>
       </aside>
     </div>
