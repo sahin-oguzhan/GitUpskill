@@ -716,6 +716,14 @@ export function TechTreeWorkspace() {
               bossQuests={homeSnapshot.bossQuests}
               selectedNodeId={selectedNodeId}
               onSelectNode={setSelectedNodeId}
+              levelSummary={{
+                level: homeSnapshot.level,
+                characterRank: homeSnapshot.characterRank,
+                totalXp: homeSnapshot.totalXp,
+                currentLevelFloorXp: homeSnapshot.currentLevelFloorXp,
+                nextLevelXp: homeSnapshot.nextLevelXp,
+                progressPercent: homeSnapshot.progressPercent,
+              }}
             />
           )}
 
