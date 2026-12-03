@@ -5,14 +5,18 @@ import { useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertCircle,
+  ArrowUpRight,
   Cpu,
   GitBranch,
+  GitCompareArrows,
   Loader2,
   Network,
   Play,
   Swords,
+  TrendingUp,
   Trophy,
   UserCheck,
+  X,
 } from "lucide-react";
 import {
   ApiClientError,
@@ -26,6 +30,10 @@ import {
 } from "@/lib/api-client";
 import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
 import {
+  computeScanDelta,
+  type ScanDeltaSummary,
+} from "@/lib/compare-and-delta";
+import {
   DEMO_PRESETS,
   findDemoPreset,
   findDemoPresetByLeaderboardHandle,
@@ -36,6 +44,7 @@ import {
   getDefaultDeveloperTitleId,
 } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
+import { SkillLogo } from "@/lib/skill-icons";
 import type {
   ActivityEntry,
   CharacterRankCode,
@@ -43,13 +52,14 @@ import type {
 } from "@/lib/techtree-types";
 import { BossQuestsPanel } from "./BossQuestsPanel";
 import { CardTitlePicker } from "./CardTitlePicker";
+import { ComparePanel } from "./ComparePanel";
 import { HolographicCard } from "./HolographicCard";
 import { LeaderboardPanel } from "./LeaderboardPanel";
 import { ProfileInspectorDrawer } from "./ProfileInspectorDrawer";
 import { ReadmeEmbedCard } from "./ReadmeEmbedCard";
 import { SkillTreeMap } from "./SkillTreeMap";
 
-type WorkspaceTab = "tree" | "quests" | "card" | "leaderboard";
+type WorkspaceTab = "tree" | "quests" | "card" | "leaderboard" | "compare";
 
 interface InspectedProfileState {
   snapshot: TechTreeSnapshotResponse;
@@ -146,6 +156,14 @@ export function TechTreeWorkspace() {
     "card"
   );
 
+  // Two-developer Compare state & Scan Delta state
+  const [compareRightSnapshot, setCompareRightSnapshot] =
+    useState<TechTreeSnapshotResponse | null>(null);
+  const [scanDelta, setScanDelta] = useState<ScanDeltaSummary | null>(null);
+  const previousSnapshotsRef = useRef<Map<string, TechTreeSnapshotResponse>>(
+    new Map()
+  );
+
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [liveStatusMessage, setLiveStatusMessage] = useState("");
   const [leaderboardTotalCount, setLeaderboardTotalCount] = useState<
@@ -182,7 +200,7 @@ export function TechTreeWorkspace() {
       setInspectedProfile(null);
       if (targetTab) {
         setActiveTab(targetTab);
-      } else if (activeTab === "leaderboard") {
+      } else if (activeTab === "leaderboard" || activeTab === "compare") {
         setActiveTab("tree");
       }
       setLiveStatusMessage(
@@ -202,6 +220,7 @@ export function TechTreeWorkspace() {
         : preset.snapshot.githubUsername;
 
     setInspectedProfile(null);
+    setScanDelta(null);
     setHomeDemoKey(preset.key);
     const nextSnapshot: TechTreeSnapshotResponse = {
       ...preset.snapshot,
@@ -219,7 +238,7 @@ export function TechTreeWorkspace() {
     if (!titleManuallyCleared) {
       setSelectedTitleId(getDefaultDeveloperTitleId(nextSnapshot));
     }
-    if (activeTab === "leaderboard") {
+    if (activeTab === "leaderboard" || activeTab === "compare") {
       setActiveTab("tree");
     }
     setLiveStatusMessage(
@@ -250,7 +269,23 @@ export function TechTreeWorkspace() {
     setLiveStatusMessage(`${validation.value} depoları taranıyor...`);
 
     try {
+      const canonical =
+        validation.canonical ?? validation.value.toLowerCase();
+      let priorSnapshot: TechTreeSnapshotResponse | null =
+        homeDemoKey === null && homeSnapshot.canonicalUsername === canonical
+          ? homeSnapshot
+          : (previousSnapshotsRef.current.get(canonical) ?? null);
+
+      if (!priorSnapshot) {
+        priorSnapshot = await fetchPublicTechTree(validation.value).catch(
+          () => null
+        );
+      }
+
       const result = await runPublicScan(validation.value);
+      previousSnapshotsRef.current.set(result.canonicalUsername, result);
+      setScanDelta(computeScanDelta(priorSnapshot, result));
+
       setInspectedProfile(null);
       setHomeDemoKey(null);
       setHomeSnapshot(result);
@@ -263,7 +298,7 @@ export function TechTreeWorkspace() {
       const feed = await fetchUserActivity(result.githubUsername);
       setHomeActivities(feed?.entries ?? []);
       setLeaderboardRefreshKey((k) => k + 1);
-      if (activeTab === "leaderboard") {
+      if (activeTab === "leaderboard" || activeTab === "compare") {
         setActiveTab("tree");
       }
       setLiveStatusMessage(
@@ -341,6 +376,19 @@ export function TechTreeWorkspace() {
     inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, []);
 
+  const handleCompareFromDrawer = useCallback(
+    (targetSnapshot: TechTreeSnapshotResponse) => {
+      setInspectedProfile(null);
+      setCompareRightSnapshot(targetSnapshot);
+      setActiveTab("compare");
+      stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setLiveStatusMessage(
+        `@${homeSnapshot.githubUsername} ile @${targetSnapshot.githubUsername} karşılaştırılıyor.`
+      );
+    },
+    [homeSnapshot.githubUsername]
+  );
+
   const homeRankCta = RANK_CTA_STYLE[homeSnapshot.characterRank.code];
   const homeMiniAvatarUrl = getGitHubAvatarUrl(homeSnapshot.githubUsername, 64);
 
@@ -385,19 +433,19 @@ export function TechTreeWorkspace() {
 
             <span aria-hidden="true" className="h-4 w-px bg-border" />
 
-            {/* Global Leaderboard Nav Button */}
-            <nav aria-label="Ana navigasyon">
+            {/* Global Navigation: Leaderboard & Compare */}
+            <nav aria-label="Ana navigasyon" className="flex items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 aria-current={activeTab === "leaderboard" ? "page" : undefined}
                 onClick={() => setActiveTab("leaderboard")}
-                className={`tactile-press focus-ring inline-flex min-h-[34px] items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                   activeTab === "leaderboard"
                     ? "bg-[#16181D] text-white shadow-xs"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
-                <Trophy className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                <Trophy className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 <span>Leaderboard</span>
                 {leaderboardTotalCount !== null && leaderboardTotalCount > 0 && (
                   <span
@@ -410,6 +458,20 @@ export function TechTreeWorkspace() {
                     {leaderboardTotalCount}
                   </span>
                 )}
+              </button>
+
+              <button
+                type="button"
+                aria-current={activeTab === "compare" ? "page" : undefined}
+                onClick={() => setActiveTab("compare")}
+                className={`tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  activeTab === "compare"
+                    ? "bg-[#16181D] text-white shadow-xs"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                <GitCompareArrows className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                <span className="hidden xs:inline sm:inline">Karşılaştır</span>
               </button>
             </nav>
           </div>
@@ -554,6 +616,82 @@ export function TechTreeWorkspace() {
             </form>
           </div>
 
+          {/* Scan Delta Banner ("Son Taramadan Beri") */}
+          {scanDelta &&
+            activeTab !== "leaderboard" &&
+            activeTab !== "compare" && (
+              <div
+                role="status"
+                className="surface-paper rounded-2xl border-emerald-500/40 bg-emerald-50/55 px-4 py-3 text-xs"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                        <TrendingUp className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+                      </span>
+                      <span className="font-display text-xs font-bold text-foreground sm:text-sm">
+                        Son Taramadan Beri (@{scanDelta.githubUsername})
+                      </span>
+
+                      {scanDelta.xpGained !== 0 ? (
+                        <span className="tabular-nums rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
+                          {scanDelta.xpGained > 0 ? "+" : ""}
+                          {scanDelta.xpGained.toLocaleString("tr-TR")} XP
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          XP Değişmedi
+                        </span>
+                      )}
+
+                      {scanDelta.levelDelta > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-900">
+                          Lv. {scanDelta.previousLevel} <ArrowUpRight className="h-3 w-3" aria-hidden="true" /> Lv. {scanDelta.currentLevel}
+                        </span>
+                      )}
+
+                      {scanDelta.rankChanged && (
+                        <span className="rounded-full border border-purple-300 bg-purple-50 px-2.5 py-0.5 text-[11px] font-semibold text-purple-900">
+                          {scanDelta.previousRank.titleTr} → {scanDelta.currentRank.titleTr}
+                        </span>
+                      )}
+                    </div>
+
+                    {scanDelta.newlyUnlockedNodes.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1.5 pl-8">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          Yeni açılanlar:
+                        </span>
+                        {scanDelta.newlyUnlockedNodes.map((node) => (
+                          <span
+                            key={node.id}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-card px-2 py-0.5 text-[11px] font-medium text-foreground"
+                          >
+                            <SkillLogo skillId={node.id} size={13} />
+                            <span>{node.name}</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : !scanDelta.hasChanges ? (
+                      <p className="pl-8 text-[11px] text-muted-foreground">
+                        Son taramadan bu yana yeni yetkinlik veya XP değişimi tespit edilmedi.
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setScanDelta(null)}
+                    aria-label="Gelişim özetini kapat"
+                    className="focus-ring rounded-lg p-1 text-muted-foreground hover:bg-emerald-100/80 hover:text-foreground"
+                  >
+                    <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+
           {/* Error Recovery Banner */}
           {scanError && (
             <div
@@ -681,7 +819,9 @@ export function TechTreeWorkspace() {
               </span>
               {DEMO_PRESETS.map((preset) => {
                 const isActive =
-                  activeTab !== "leaderboard" && homeDemoKey === preset.key;
+                  activeTab !== "leaderboard" &&
+                  activeTab !== "compare" &&
+                  homeDemoKey === preset.key;
                 return (
                   <button
                     key={preset.key}
@@ -747,6 +887,14 @@ export function TechTreeWorkspace() {
               onInspectProfile={handleInspectLeaderboardProfile}
               onTotalCountChange={setLeaderboardTotalCount}
               onFocusScanInput={handleFocusScanInput}
+            />
+          )}
+
+          {activeTab === "compare" && (
+            <ComparePanel
+              leftSnapshot={homeSnapshot}
+              rightSnapshot={compareRightSnapshot}
+              onSelectRightSnapshot={setCompareRightSnapshot}
             />
           )}
 
@@ -838,6 +986,7 @@ export function TechTreeWorkspace() {
         demoKey={inspectedProfile?.demoKey ?? null}
         initialView={drawerInitialView}
         onClose={() => setInspectedProfile(null)}
+        onCompareWithSelf={handleCompareFromDrawer}
       />
 
       <div role="status" aria-live="polite" className="sr-only">
