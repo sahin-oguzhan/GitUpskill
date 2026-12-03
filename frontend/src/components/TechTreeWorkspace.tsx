@@ -253,7 +253,7 @@ export function TechTreeWorkspace() {
       </a>
 
       {/* Clean Light Architectural Header */}
-      <header className="border-b border-border bg-white/85 backdrop-blur-sm">
+      <header className="border-b border-border bg-card/85 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
@@ -269,7 +269,7 @@ export function TechTreeWorkspace() {
             <button
               type="button"
               onClick={() => setActiveTab("card")}
-              className={`tactile-press focus-ring hidden items-center gap-2 rounded-full border bg-white py-1 pl-1.5 pr-3 text-xs text-foreground shadow-sm transition-colors sm:inline-flex ${rankCta.headerPillBorder}`}
+              className={`tactile-press focus-ring hidden items-center gap-2 rounded-full border bg-card py-1 pl-1.5 pr-3 text-xs text-foreground shadow-sm transition-colors sm:inline-flex ${rankCta.headerPillBorder}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar preview */}
               <img
@@ -288,14 +288,14 @@ export function TechTreeWorkspace() {
             </button>
 
             {authStatus?.authenticated && authStatus.user ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-2.5 py-1 font-mono text-xs text-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 font-mono text-xs text-foreground">
                 <UserCheck className="h-3.5 w-3.5 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
                 <span>@{authStatus.user.githubUsername}</span>
               </span>
             ) : authStatus?.oauthEnabled ? (
               <a
                 href={`${getApiBaseUrl()}/api/v1/auth/github/login`}
-                className="tactile-press focus-ring inline-flex min-h-[34px] items-center rounded-lg border border-border bg-white px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary"
+                className="tactile-press focus-ring inline-flex min-h-[34px] items-center rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary"
               >
                 GitHub Bağla
               </a>
@@ -333,7 +333,7 @@ export function TechTreeWorkspace() {
               <label htmlFor="github-username-input" className="sr-only">
                 GitHub Kullanıcı Adı
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-input bg-white p-1.5 shadow-sm focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/15">
+              <div className="flex items-center gap-2 rounded-xl border border-input bg-card p-1.5 shadow-sm focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/15">
                 <span
                   aria-hidden="true"
                   className="pl-2.5 font-mono text-sm text-muted-foreground"
@@ -393,7 +393,7 @@ export function TechTreeWorkspace() {
               <button
                 type="button"
                 onClick={() => handleSelectDemoPreset("grand-architect")}
-                className="tactile-press focus-ring inline-flex items-center gap-1 rounded-md border border-red-300 bg-white px-2.5 py-1 font-medium text-red-700 hover:bg-red-100"
+                className="tactile-press focus-ring inline-flex items-center gap-1 rounded-md border border-red-300 bg-card px-2.5 py-1 font-medium text-red-700 hover:bg-red-100"
               >
                 <Play className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
                 <span>Demo Yükle</span>
@@ -473,7 +473,7 @@ export function TechTreeWorkspace() {
                   className={`relative z-10 inline-flex items-center gap-2 rounded-[8.5px] px-3.5 py-1.5 text-sm font-medium transition-colors ${
                     activeTab === "card"
                       ? "bg-[#16181D] text-white"
-                      : "bg-white text-foreground hover:bg-[#FAFAF7]"
+                      : "bg-card text-foreground hover:bg-[#F6F5F0]"
                   }`}
                 >
                   <Cpu
@@ -506,7 +506,7 @@ export function TechTreeWorkspace() {
                     className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                       isActive
                         ? "border-emerald-600/40 bg-emerald-50 text-emerald-900"
-                        : "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-white hover:text-foreground"
+                        : "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground"
                     }`}
                   >
                     <span
@@ -566,7 +566,7 @@ export function TechTreeWorkspace() {
 
                 <section
                   aria-labelledby="activity-feed-heading"
-                  className="surface-paper rounded-2xl bg-white p-5 space-y-3"
+                  className="surface-paper rounded-2xl bg-card p-5 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">

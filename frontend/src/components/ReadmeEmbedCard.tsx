@@ -53,7 +53,7 @@ export function ReadmeEmbedCard({
   return (
     <section
       aria-labelledby="readme-embed-heading"
-      className="surface-paper rounded-2xl bg-white p-5 space-y-3.5"
+      className="surface-paper rounded-2xl bg-card p-5 space-y-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -69,7 +69,7 @@ export function ReadmeEmbedCard({
         <div
           role="tablist"
           aria-label="Embed formatı"
-          className="flex items-center gap-1 rounded-lg border border-border bg-[#FAFAF7] p-1"
+          className="flex items-center gap-1 rounded-lg border border-border bg-[#F6F5F0] p-1"
         >
           <button
             type="button"
@@ -113,7 +113,7 @@ export function ReadmeEmbedCard({
           type="button"
           onClick={handleCopy}
           aria-label={copied ? "Kopyalandı" : "Embed kodunu kopyala"}
-          className="tactile-press focus-ring absolute right-2 top-2 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground shadow-sm hover:bg-secondary"
+          className="tactile-press focus-ring absolute right-2 top-2 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-sm hover:bg-secondary"
         >
           <span className="relative h-3.5 w-3.5" aria-hidden="true">
             <Copy
