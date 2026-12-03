@@ -279,7 +279,7 @@ export function HolographicCard({
   return (
     <section
       aria-labelledby="holo-card-heading"
-      className="surface-paper rounded-2xl bg-white p-5 space-y-4"
+      className="surface-paper rounded-2xl bg-card p-5 space-y-4"
     >
       <h2 id="holo-card-heading" className="sr-only">
         Geliştirici İşlemci Kartı
@@ -296,7 +296,7 @@ export function HolographicCard({
           href={svgPreviewHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border bg-[#FAFAF7] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
+          className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
         >
           <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
           <span>SVG</span>
@@ -624,7 +624,7 @@ export function HolographicCard({
             <div
               role="dialog"
               aria-label="Diğer açılan teknolojiler"
-              className="surface-paper mt-3 rounded-xl bg-white p-3.5 shadow-lg"
+              className="surface-paper mt-3 rounded-xl bg-card p-3.5 shadow-lg"
             >
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-foreground">
@@ -643,7 +643,7 @@ export function HolographicCard({
                 {overflowSkills.map((skill) => (
                   <li
                     key={skill.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-[#FAFAF7] px-2.5 py-1.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1.5 text-xs"
                   >
                     <span className="inline-flex min-w-0 items-center gap-2">
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B0F19] ring-1 ring-black/15">

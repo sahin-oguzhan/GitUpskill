@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown, ChevronUp, Flame, Lock, Shield, Swords } from "lucide-react";
+import type { CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  ChevronsDown,
+  ChevronUp,
+  Flame,
+  Lock,
+  Shield,
+  Swords,
+} from "lucide-react";
 import type { BossQuest } from "@/lib/techtree-types";
 
 interface BossQuestsPanelProps {
@@ -9,7 +18,8 @@ interface BossQuestsPanelProps {
   onInspectNode: (skillId: string) => void;
 }
 
-const PAGE_SIZE = 6;
+const INITIAL_VISIBLE_ROWS = 2; // First 6 quests visible immediately
+const ROW_SIZE = 3;
 
 const DIFFICULTY_STYLES: Record<
   BossQuest["difficulty"],
@@ -20,20 +30,222 @@ const DIFFICULTY_STYLES: Record<
   LEGENDARY: { label: "Legendary", badgeClass: "bg-amber-50 text-amber-800" },
 };
 
+function QuestCard({
+  quest,
+  onInspectNode,
+  state,
+  delayMs,
+}: {
+  quest: BossQuest;
+  onInspectNode: (skillId: string) => void;
+  state: "static" | "hidden" | "revealed";
+  delayMs: number;
+}) {
+  const diff = DIFFICULTY_STYLES[quest.difficulty];
+  const isRevealed = state === "revealed";
+  const isHidden = state === "hidden";
+
+  const animStyle = isRevealed
+    ? ({
+        animationDelay: `${delayMs}ms`,
+        "--sheen-delay": `${delayMs + 160}ms`,
+      } as CSSProperties)
+    : undefined;
+
+  return (
+    <article
+      style={animStyle}
+      aria-hidden={isHidden}
+      className={`surface-paper flex flex-col justify-between rounded-2xl bg-card p-5 ${
+        isHidden
+          ? "quest-card-hidden"
+          : isRevealed
+            ? "quest-card-unfurl quest-card-sheen"
+            : ""
+      }`}
+    >
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${diff.badgeClass}`}
+          >
+            {quest.difficulty === "LEGENDARY" ? (
+              <Flame className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            ) : quest.difficulty === "EPIC" ? (
+              <Swords className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Shield className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>{diff.label}</span>
+          </span>
+          <span className="tabular-nums font-mono text-xs font-semibold text-emerald-700">
+            +{quest.xpReward} XP
+          </span>
+        </div>
+
+        <div>
+          <h3 className="font-display text-base font-bold text-foreground">
+            {quest.bossTitle}
+          </h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {quest.targetSkillName}
+          </p>
+        </div>
+
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {quest.brief}
+        </p>
+
+        <div className="rounded-xl border border-border bg-[#F6F5F0] px-3 py-2 font-mono text-[11px] text-muted-foreground">
+          Hedef dosya:{" "}
+          <span className="font-semibold text-foreground">
+            {quest.deliverableArtifact}
+          </span>
+        </div>
+
+        <ul className="space-y-1.5 text-xs text-muted-foreground">
+          {quest.acceptanceCriteria.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <span
+                aria-hidden="true"
+                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600/60"
+              />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between gap-2 border-t border-border pt-3">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          {quest.prerequisitesMet ? (
+            <span className="font-medium text-emerald-700">Başlamaya hazır</span>
+          ) : (
+            <>
+              <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+              <span>Önkoşul gerekli</span>
+            </>
+          )}
+        </span>
+
+        <button
+          type="button"
+          tabIndex={isHidden ? -1 : 0}
+          onClick={() => onInspectNode(quest.targetSkillId)}
+          className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
+        >
+          <span>Ağaçta Gör</span>
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </div>
+    </article>
+  );
+}
+
 export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps) {
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [revealFromIndex, setRevealFromIndex] = useState(0);
+  const [revealedRows, setRevealedRows] = useState<Set<number>>(() => new Set());
+  const [forceAllRevealed, setForceAllRevealed] = useState(false);
+  const [resetEpoch, setResetEpoch] = useState(0);
+
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const rowRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const collapseGuardUntilRef = useRef(0);
+  const lastScrollYRef = useRef(0);
 
   const listSignature = quests.map((q) => q.questId).join(",");
 
+  const rows = useMemo(() => {
+    const chunks: BossQuest[][] = [];
+    for (let i = 0; i < quests.length; i += ROW_SIZE) {
+      chunks.push(quests.slice(i, i + ROW_SIZE));
+    }
+    return chunks;
+  }, [quests]);
+
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-    setRevealFromIndex(0);
+    setRevealedRows(new Set());
+    setForceAllRevealed(false);
+    setResetEpoch((e) => e + 1);
   }, [listSignature]);
+
+  // Observe every scroll-reveal row individually; trigger ONLY when the user scrolls deep enough
+  // that ~45% of the row rises past the lower 32% of the viewport (right into the user's focal zone).
+  useEffect(() => {
+    if (rows.length <= INITIAL_VISIBLE_ROWS || forceAllRevealed) return;
+
+    lastScrollYRef.current = window.scrollY;
+
+    const revealRow = (rowIdx: number) => {
+      setRevealedRows((prev) => {
+        if (prev.has(rowIdx)) return prev;
+        const next = new Set(prev);
+        next.add(rowIdx);
+        return next;
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() < collapseGuardUntilRef.current) return;
+
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const idxAttr = entry.target.getAttribute("data-row-index");
+          if (!idxAttr) continue;
+          const rowIdx = Number(idxAttr);
+          if (!Number.isNaN(rowIdx)) {
+            revealRow(rowIdx);
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      {
+        // Deep trigger: row must travel ~32% up from the bottom edge AND be >=45% visible
+        // before unfolding — prevents early off-screen triggers and rewards slow scrolling.
+        rootMargin: "0px 0px -32% 0px",
+        threshold: 0.45,
+      }
+    );
+
+    rowRefs.current.forEach((el, idx) => {
+      if (idx >= INITIAL_VISIBLE_ROWS) {
+        observer.observe(el);
+      }
+    });
+
+    // Only when actively scrolling down to the very bottom of the page, reveal the final row(s)
+    // that cannot physically scroll up to the middle of the viewport.
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      const scrollingDown = currentY > lastScrollYRef.current;
+      lastScrollYRef.current = currentY;
+
+      if (!scrollingDown || Date.now() < collapseGuardUntilRef.current) return;
+
+      const nearBottom =
+        window.innerHeight + currentY >=
+        document.documentElement.scrollHeight - 40;
+      if (!nearBottom) return;
+
+      rowRefs.current.forEach((el, idx) => {
+        if (idx < INITIAL_VISIBLE_ROWS) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight - 24) {
+          revealRow(idx);
+        }
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [rows.length, forceAllRevealed, listSignature, resetEpoch]);
 
   if (quests.length === 0) {
     return (
-      <div className="surface-paper rounded-2xl bg-white p-10 text-center">
+      <div className="surface-paper rounded-2xl bg-card p-10 text-center">
         <p className="font-display text-base font-bold text-foreground">
           Tüm Skill Tree Düğümleri Açıldı
         </p>
@@ -44,162 +256,159 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
     );
   }
 
-  const clampedVisible = Math.min(visibleCount, quests.length);
-  const visibleQuests = quests.slice(0, clampedVisible);
-  const remaining = quests.length - clampedVisible;
-  const nextBatch = Math.min(PAGE_SIZE, remaining);
+  const revealedQuestCount = forceAllRevealed
+    ? quests.length
+    : rows.reduce((sum, row, idx) => {
+        if (idx < INITIAL_VISIBLE_ROWS || revealedRows.has(idx)) {
+          return sum + row.length;
+        }
+        return sum;
+      }, 0);
 
-  const handleShowMore = () => {
-    setRevealFromIndex(clampedVisible);
-    setVisibleCount((prev) => Math.min(quests.length, prev + PAGE_SIZE));
+  const hasExpandedRows = forceAllRevealed || revealedRows.size > 0;
+  const remaining = Math.max(0, quests.length - revealedQuestCount);
+  const progressPct = Math.round((revealedQuestCount / quests.length) * 100);
+
+  const handleRevealAll = () => {
+    setForceAllRevealed(true);
+    setRevealedRows(
+      new Set(rows.map((_, idx) => idx).filter((idx) => idx >= INITIAL_VISIBLE_ROWS))
+    );
   };
 
-  const handleShowAll = () => {
-    setRevealFromIndex(clampedVisible);
-    setVisibleCount(quests.length);
+  const handleScrollToNextRow = () => {
+    const nextRowIdx = rows.findIndex(
+      (_, idx) => idx >= INITIAL_VISIBLE_ROWS && !revealedRows.has(idx)
+    );
+    if (nextRowIdx === -1) return;
+    const nextEl = rowRefs.current.get(nextRowIdx);
+    if (!nextEl) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    nextEl.scrollIntoView({
+      behavior: prefersReduced ? "auto" : "smooth",
+      block: "center",
+    });
   };
 
-  const handleCollapse = () => {
-    setRevealFromIndex(0);
-    setVisibleCount(PAGE_SIZE);
+  const handleCollapseToTop = () => {
+    // Pause scroll-reveal triggers while smoothly scrolling back to top so row 3 never peeks/re-opens
+    collapseGuardUntilRef.current = Date.now() + 800;
+    setForceAllRevealed(false);
+    setRevealedRows(new Set());
+    setResetEpoch((e) => e + 1);
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sectionRef.current?.scrollIntoView({
+      behavior: prefersReduced ? "auto" : "smooth",
+      block: "start",
+    });
   };
 
   return (
-    <section aria-label="Boss Quest Görevleri" className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {visibleQuests.map((quest, index) => {
-          const diff = DIFFICULTY_STYLES[quest.difficulty];
-          const isNewlyRevealed = index >= revealFromIndex;
-          const staggerMs = isNewlyRevealed
-            ? Math.min(240, (index - revealFromIndex) * 40)
-            : 0;
+    <section ref={sectionRef} aria-label="Boss Quest Görevleri" className="space-y-4">
+      {rows.map((rowQuests, rowIdx) => {
+        const isInitialRow = rowIdx < INITIAL_VISIBLE_ROWS;
+        const isRevealed = !isInitialRow && (forceAllRevealed || revealedRows.has(rowIdx));
+        const cardState = isInitialRow
+          ? "static"
+          : isRevealed
+            ? "revealed"
+            : "hidden";
 
-          return (
-            <article
-              key={quest.questId}
-              style={
-                isNewlyRevealed
-                  ? { animationDelay: `${staggerMs}ms` }
-                  : undefined
+        return (
+          <div
+            key={`quest-row-${rowIdx}-${resetEpoch}`}
+            data-row-index={rowIdx}
+            ref={(el) => {
+              if (el) {
+                rowRefs.current.set(rowIdx, el);
+              } else {
+                rowRefs.current.delete(rowIdx);
               }
-              className={`surface-paper flex flex-col justify-between rounded-2xl bg-white p-5 ${
-                isNewlyRevealed ? "quest-card-enter" : ""
-              }`}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${diff.badgeClass}`}
+            }}
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          >
+            {rowQuests.map((quest, colIdx) => (
+              <QuestCard
+                key={quest.questId}
+                quest={quest}
+                onInspectNode={onInspectNode}
+                state={cardState}
+                delayMs={colIdx * 110}
+              />
+            ))}
+          </div>
+        );
+      })}
+
+      {/* Sticky Scroll-to-Reveal Action Pill — floats at viewport bottom while more quests await */}
+      {rows.length > INITIAL_VISIBLE_ROWS && (
+        <div className="pointer-events-none sticky bottom-5 z-20 flex justify-center pt-2">
+          <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-card/92 px-3.5 py-2 shadow-[0_10px_30px_-10px_rgba(20,18,14,0.16)] backdrop-blur-md">
+            {remaining > 0 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleScrollToNextRow}
+                  className="group tactile-press focus-ring inline-flex min-h-[34px] items-center gap-2 rounded-xl bg-emerald-50/90 px-3 py-1.5 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/90"
+                >
+                  <ChevronsDown
+                    className="quest-scroll-cue h-4 w-4 text-emerald-700"
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
+                  <span>Aşağı kaydır · {remaining} görev daha</span>
+                </button>
+
+                <div className="hidden items-center gap-2 px-1 text-[11px] font-medium text-muted-foreground sm:flex">
+                  <span className="tabular-nums">
+                    {revealedQuestCount}/{quests.length}
+                  </span>
+                  <div
+                    aria-hidden="true"
+                    className="h-1.5 w-16 overflow-hidden rounded-full bg-secondary"
                   >
-                    {quest.difficulty === "LEGENDARY" ? (
-                      <Flame className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    ) : quest.difficulty === "EPIC" ? (
-                      <Swords className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    ) : (
-                      <Shield className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                    <span>{diff.label}</span>
-                  </span>
-                  <span className="tabular-nums font-mono text-xs font-semibold text-emerald-700">
-                    +{quest.xpReward} XP
-                  </span>
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-[width] duration-400 ease-out"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
                 </div>
-
-                <div>
-                  <h3 className="font-display text-base font-bold text-foreground">
-                    {quest.bossTitle}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {quest.targetSkillName}
-                  </p>
-                </div>
-
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {quest.brief}
-                </p>
-
-                <div className="rounded-xl border border-border bg-[#FAFAF7] px-3 py-2 font-mono text-[11px] text-muted-foreground">
-                  Hedef dosya:{" "}
-                  <span className="font-semibold text-foreground">
-                    {quest.deliverableArtifact}
-                  </span>
-                </div>
-
-                <ul className="space-y-1.5 text-xs text-muted-foreground">
-                  {quest.acceptanceCriteria.map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600/60"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-5 flex items-center justify-between gap-2 border-t border-border pt-3">
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  {quest.prerequisitesMet ? (
-                    <span className="font-medium text-emerald-700">Başlamaya hazır</span>
-                  ) : (
-                    <>
-                      <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Önkoşul gerekli</span>
-                    </>
-                  )}
-                </span>
 
                 <button
                   type="button"
-                  onClick={() => onInspectNode(quest.targetSkillId)}
-                  className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-[#FAFAF7] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
+                  onClick={handleRevealAll}
+                  className="tactile-press focus-ring inline-flex min-h-[34px] items-center rounded-xl border border-border bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
-                  <span>Ağaçta Gör</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  Tümünü Aç
                 </button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {/* Progressive Reveal Controls */}
-      {quests.length > PAGE_SIZE && (
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-          {remaining > 0 && (
-            <button
-              type="button"
-              onClick={handleShowMore}
-              className="tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-border bg-white px-4 py-2 text-xs font-semibold text-foreground shadow-xs hover:bg-secondary"
-            >
-              <span>
-                {nextBatch} Görev Daha Göster (Kalan: {remaining})
+              </>
+            ) : (
+              <span className="px-1 text-xs font-medium text-emerald-800">
+                Tüm {quests.length} görev açıldı
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
-            </button>
-          )}
+            )}
 
-          {remaining > PAGE_SIZE && (
-            <button
-              type="button"
-              onClick={handleShowAll}
-              className="tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-border bg-[#FAFAF7] px-3.5 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              <span>Tümünü Göster ({quests.length})</span>
-            </button>
-          )}
-
-          {clampedVisible > PAGE_SIZE && (
-            <button
-              type="button"
-              onClick={handleCollapse}
-              className="tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-border bg-[#FAFAF7] px-3.5 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              <span>Daralt</span>
-              <ChevronUp className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            </button>
-          )}
+            {hasExpandedRows && (
+              <button
+                type="button"
+                onClick={handleCollapseToTop}
+                className="group tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-border bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <span>Başa Daralt</span>
+                <ChevronUp
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
         </div>
       )}
     </section>

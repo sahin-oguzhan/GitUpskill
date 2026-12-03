@@ -43,7 +43,7 @@ export function CardTitlePicker({
   return (
     <section
       aria-labelledby="card-title-picker-heading"
-      className="surface-paper rounded-2xl bg-white p-5 space-y-3"
+      className="surface-paper rounded-2xl bg-card p-5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -74,7 +74,7 @@ export function CardTitlePicker({
           className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
             selectedTitleId === null
               ? "border-[#16181D] bg-[#16181D] text-white"
-              : "border-border bg-[#FAFAF7] text-muted-foreground hover:bg-secondary hover:text-foreground"
+              : "border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground"
           }`}
         >
           <span>Ünvansız</span>
@@ -93,7 +93,7 @@ export function CardTitlePicker({
               className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                 isSelected
                   ? "border-[#16181D] bg-[#16181D] text-white shadow-xs"
-                  : "border-border bg-[#FAFAF7] text-foreground hover:bg-secondary"
+                  : "border-border bg-[#F6F5F0] text-foreground hover:bg-secondary"
               }`}
             >
               {isSelected ? (
@@ -174,7 +174,7 @@ export function CardTitlePicker({
             <li
               key={title.id}
               title={`Kilitli · ${title.requirementTr}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border bg-[#FAFAF7]/70 px-2.5 py-1 text-[11px] text-muted-foreground/80"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border bg-[#F6F5F0]/70 px-2.5 py-1 text-[11px] text-muted-foreground/80"
             >
               <Lock className="h-2.5 w-2.5 shrink-0 opacity-70" strokeWidth={2} aria-hidden="true" />
               <span className="font-mono text-[10.5px]">

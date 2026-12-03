@@ -173,7 +173,7 @@ export function SkillTreeMap({
         <div
           role="group"
           aria-label="Durum filtresi"
-          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white p-1"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card p-1"
         >
           {(
             [
@@ -337,10 +337,10 @@ export function SkillTreeMap({
                 "border-[#DCDAD2] bg-[#FAF9F6] text-[#6B707B] hover:border-[#BDBAB0]";
               if (node.status === "UNLOCKED") {
                 tileStyle =
-                  "border-emerald-600/35 bg-white text-[#16181D] shadow-sm hover:border-emerald-600/70";
+                  "border-emerald-600/35 bg-card text-[#16181D] shadow-sm hover:border-emerald-600/70";
               } else if (node.status === "AVAILABLE") {
                 tileStyle =
-                  "border-dashed border-blue-500/60 bg-white text-[#16181D] hover:border-blue-600";
+                  "border-dashed border-blue-500/60 bg-card text-[#16181D] hover:border-blue-600";
               }
 
               return (
@@ -398,7 +398,7 @@ export function SkillTreeMap({
         {/* Sticky Node Inspector Card */}
         <aside
           aria-label="Seçili düğüm detayları"
-          className="surface-paper h-fit rounded-2xl bg-white p-5 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:overscroll-contain"
+          className="surface-paper h-fit rounded-2xl bg-card p-5 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:overscroll-contain"
         >
           {!selectedNode ? (
             <div className="space-y-2.5 py-8 text-center">
@@ -448,7 +448,7 @@ export function SkillTreeMap({
               </p>
 
               {/* Node XP Progress */}
-              <div className="rounded-xl border border-border bg-[#FAFAF7] p-3">
+              <div className="rounded-xl border border-border bg-[#F6F5F0] p-3">
                 <div className="flex items-center justify-between font-mono text-xs">
                   <span className="text-muted-foreground">Yetkinlik XP</span>
                   <span className="tabular-nums font-semibold text-foreground">
@@ -479,7 +479,7 @@ export function SkillTreeMap({
                           key={prereqId}
                           type="button"
                           onClick={() => onSelectNode(prereqId)}
-                          className="tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-border bg-[#FAFAF7] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
+                          className="tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
                         >
                           <span>{prereq?.name ?? prereqId}</span>
                           <ArrowRight className="h-3 w-3 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
@@ -500,7 +500,7 @@ export function SkillTreeMap({
                     {selectedNode.evidences.map((ev, idx) => (
                       <li
                         key={`${ev.repositoryName}-${ev.filePath}-${idx}`}
-                        className="rounded-xl border border-border bg-[#FAFAF7] p-3 text-xs"
+                        className="rounded-xl border border-border bg-[#F6F5F0] p-3 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="truncate font-mono font-semibold text-foreground">
