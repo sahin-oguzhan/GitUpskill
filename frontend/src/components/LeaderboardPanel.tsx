@@ -389,11 +389,11 @@ export function LeaderboardPanel({
       {/* Top Control Bar: Rank Filters + Username Search + Temporary A/B Inspection Mode Preview */}
       <div className="surface-paper rounded-2xl bg-card p-4 space-y-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Rank Filter Chips */}
+          {/* Rank Filter Chips — Horizontally scrollable on phones */}
           <div
             role="group"
             aria-label="Rütbe filtresi"
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           >
             {RANK_FILTERS.map((filter) => {
               const isSelected = rankFilter === filter.value;
@@ -403,7 +403,7 @@ export function LeaderboardPanel({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => handleRankChange(filter.value)}
-                  className={`tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`tactile-press focus-ring inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                     isSelected
                       ? "border-[#16181D] bg-[#16181D] text-white"
                       : "border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground"

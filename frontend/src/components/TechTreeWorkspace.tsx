@@ -415,7 +415,7 @@ export function TechTreeWorkspace() {
           </div>
 
           {/* User's OWN Rank-Colored Mini Profile Shortcut Pill + Optional OAuth */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() =>
@@ -426,9 +426,9 @@ export function TechTreeWorkspace() {
               title={
                 activeTab === "leaderboard"
                   ? `Kendi profiline dön (@${homeSnapshot.githubUsername})`
-                  : "İşlemci kartını aç"
+                  : "Kartını aç"
               }
-              className={`tactile-press focus-ring hidden items-center gap-2 rounded-full border bg-card py-1 pl-1.5 pr-3 text-xs text-foreground shadow-sm transition-colors sm:inline-flex ${homeRankCta.headerPillBorder}`}
+              className={`tactile-press focus-ring inline-flex items-center gap-1.5 sm:gap-2 rounded-full border bg-card py-1 pl-1.5 pr-2.5 sm:pr-3 text-xs text-foreground shadow-sm transition-colors ${homeRankCta.headerPillBorder}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar preview */}
               <img
@@ -439,12 +439,15 @@ export function TechTreeWorkspace() {
                 referrerPolicy="no-referrer"
                 className="h-5 w-5 rounded-full object-cover ring-1 ring-black/10"
               />
-              <span className="font-mono font-medium">
+              <span className="hidden font-mono font-medium sm:inline">
                 @{homeSnapshot.githubUsername}
               </span>
-              <span className="text-muted-foreground">·</span>
+              <span className="hidden text-muted-foreground sm:inline">·</span>
               <span className={`font-semibold ${homeRankCta.headerTierText}`}>
-                Lvl {homeSnapshot.level} {homeSnapshot.characterRank.titleTr}
+                Lvl {homeSnapshot.level}{" "}
+                <span className="hidden md:inline">
+                  {homeSnapshot.characterRank.titleTr}
+                </span>
               </span>
             </button>
 
@@ -592,13 +595,13 @@ export function TechTreeWorkspace() {
                 role="tab"
                 aria-selected={activeTab === "tree"}
                 onClick={() => setActiveTab("tree")}
-                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium ${
+                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
                   activeTab === "tree"
                     ? "bg-[#16181D] text-white"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
-                <Network className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Network className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>Skill Tree</span>
                 <span
                   className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
@@ -616,13 +619,13 @@ export function TechTreeWorkspace() {
                 role="tab"
                 aria-selected={activeTab === "quests"}
                 onClick={() => setActiveTab("quests")}
-                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium ${
+                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
                   activeTab === "quests"
                     ? "bg-[#16181D] text-white"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
-                <Swords className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Swords className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>Boss Quests</span>
                 <span
                   className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
@@ -649,14 +652,14 @@ export function TechTreeWorkspace() {
               >
                 <span aria-hidden="true" className="rank-orbit-seq" />
                 <span
-                  className={`relative z-10 inline-flex items-center gap-2 rounded-[8.5px] px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  className={`relative z-10 inline-flex items-center gap-1.5 sm:gap-2 rounded-[8.5px] px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
                     activeTab === "card"
                       ? "bg-[#16181D] text-white"
                       : "bg-card text-foreground hover:bg-[#F6F5F0]"
                   }`}
                 >
                   <Cpu
-                    className={`h-4 w-4 ${
+                    className={`h-4 w-4 shrink-0 ${
                       activeTab === "card" ? "text-white" : homeRankCta.iconColor
                     }`}
                     strokeWidth={1.75}
@@ -667,13 +670,13 @@ export function TechTreeWorkspace() {
               </button>
             </div>
 
-            {/* Quiet 6-Tier Evolution Bar — Click to watch the Skill Tree grow! */}
+            {/* Quiet 6-Tier Evolution Bar — Horizontally scrollable on phones */}
             <div
               role="group"
               aria-label="Seviye aşaması demo önizlemesi"
-              className="flex flex-wrap items-center gap-1"
+              className="flex w-full items-center gap-1 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
             >
-              <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+              <span className="mr-1 shrink-0 text-[11px] font-medium text-muted-foreground">
                 Demo:
               </span>
               {DEMO_PRESETS.map((preset) => {
@@ -685,7 +688,7 @@ export function TechTreeWorkspace() {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => handleSelectDemoPreset(preset.key)}
-                    className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                    className={`tactile-press focus-ring inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                       isActive
                         ? "border-emerald-600/40 bg-emerald-50 text-emerald-900"
                         : "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground"
