@@ -414,24 +414,24 @@ export function TechTreeWorkspace() {
         İçeriğe atla
       </a>
 
-      {/* Clean Light Architectural Header with Global Leaderboard Navigation */}
+      {/* Clean Light Architectural Header with Global Navigation */}
       <header className="border-b border-border bg-card/85 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3 sm:gap-4">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <button
               type="button"
               onClick={() => handleReturnToHomeProfile("tree")}
-              className="focus-ring inline-flex items-center gap-2.5 rounded-lg py-0.5 text-left"
+              className="focus-ring inline-flex shrink-0 items-center gap-2 rounded-lg py-0.5 text-left sm:gap-2.5"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
                 <GitBranch className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
-              <span className="font-display text-base font-bold tracking-tight text-foreground">
+              <span className="hidden font-display text-sm font-bold tracking-tight text-foreground min-[410px]:inline sm:text-base">
                 TechTree
               </span>
             </button>
 
-            <span aria-hidden="true" className="h-4 w-px bg-border" />
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
 
             {/* Global Navigation: Leaderboard & Compare */}
             <nav aria-label="Ana navigasyon" className="flex items-center gap-1 sm:gap-1.5">
@@ -439,7 +439,7 @@ export function TechTreeWorkspace() {
                 type="button"
                 aria-current={activeTab === "leaderboard" ? "page" : undefined}
                 onClick={() => setActiveTab("leaderboard")}
-                className={`tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-3 sm:text-sm ${
                   activeTab === "leaderboard"
                     ? "bg-[#16181D] text-white shadow-xs"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -449,7 +449,7 @@ export function TechTreeWorkspace() {
                 <span>Leaderboard</span>
                 {leaderboardTotalCount !== null && leaderboardTotalCount > 0 && (
                   <span
-                    className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                    className={`hidden tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] sm:inline-block ${
                       activeTab === "leaderboard"
                         ? "bg-white/15 text-white"
                         : "bg-secondary text-muted-foreground"
@@ -464,33 +464,35 @@ export function TechTreeWorkspace() {
                 type="button"
                 aria-current={activeTab === "compare" ? "page" : undefined}
                 onClick={() => setActiveTab("compare")}
-                className={`tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-3 sm:text-sm ${
                   activeTab === "compare"
                     ? "bg-[#16181D] text-white shadow-xs"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
                 <GitCompareArrows className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                <span className="hidden xs:inline sm:inline">Karşılaştır</span>
+                <span>Karşılaştır</span>
               </button>
             </nav>
           </div>
 
           {/* User's OWN Rank-Colored Mini Profile Shortcut Pill + Optional OAuth */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() =>
                 handleReturnToHomeProfile(
-                  activeTab === "leaderboard" ? "tree" : "card"
+                  activeTab === "leaderboard" || activeTab === "compare"
+                    ? "tree"
+                    : "card"
                 )
               }
               title={
-                activeTab === "leaderboard"
+                activeTab === "leaderboard" || activeTab === "compare"
                   ? `Kendi profiline dön (@${homeSnapshot.githubUsername})`
                   : "Kartını aç"
               }
-              className={`tactile-press focus-ring inline-flex items-center gap-1.5 sm:gap-2 rounded-full border bg-card py-1 pl-1.5 pr-2.5 sm:pr-3 text-xs text-foreground shadow-sm transition-colors ${homeRankCta.headerPillBorder}`}
+              className={`tactile-press focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-card py-1 pl-1 pr-2 text-xs text-foreground shadow-sm transition-colors sm:gap-2 sm:pl-1.5 sm:pr-3 ${homeRankCta.headerPillBorder}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar preview */}
               <img
@@ -499,16 +501,16 @@ export function TechTreeWorkspace() {
                 width={20}
                 height={20}
                 referrerPolicy="no-referrer"
-                className="h-5 w-5 rounded-full object-cover ring-1 ring-black/10"
+                className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-black/10"
               />
               <span className="hidden font-mono font-medium sm:inline">
                 @{homeSnapshot.githubUsername}
               </span>
               <span className="hidden text-muted-foreground sm:inline">·</span>
-              <span className={`font-semibold ${homeRankCta.headerTierText}`}>
-                Lvl {homeSnapshot.level}{" "}
+              <span className={`whitespace-nowrap font-semibold tabular-nums ${homeRankCta.headerTierText}`}>
+                Lvl {homeSnapshot.level}
                 <span className="hidden md:inline">
-                  {homeSnapshot.characterRank.titleTr}
+                  {" "}{homeSnapshot.characterRank.titleTr}
                 </span>
               </span>
             </button>
