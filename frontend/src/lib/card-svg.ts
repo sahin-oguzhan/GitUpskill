@@ -11,15 +11,9 @@ interface CardSvgStyle {
   levelChipBg: string;
   levelChipBorder: string;
   levelChipText: string;
-  busBg: string;
-  busBorder: string;
-  cellStartRgb: [number, number, number];
-  cellEndRgb: [number, number, number];
   cellFrontier: string;
-  socketRingPrimary: string;
   socketRingSecondary: string;
   logoBg: string;
-  logoBorder: string;
   logoOverflowText: string;
 }
 
@@ -32,15 +26,9 @@ const CARD_SVG_STYLES: Record<CharacterRankCode, CardSvgStyle> = {
     levelChipBg: "#332014",
     levelChipBorder: "#C8885B",
     levelChipText: "#F2CBA8",
-    busBg: "#120B07",
-    busBorder: "#C8885B",
-    cellStartRgb: [148, 86, 46],
-    cellEndRgb: [242, 203, 168],
     cellFrontier: "#FFE3C4",
-    socketRingPrimary: "#F2CBA8",
     socketRingSecondary: "#B87A4E",
     logoBg: "#120C09",
-    logoBorder: "#C8885B",
     logoOverflowText: "#F2CBA8",
   },
   SILVER: {
@@ -51,15 +39,9 @@ const CARD_SVG_STYLES: Record<CharacterRankCode, CardSvgStyle> = {
     levelChipBg: "#1E293B",
     levelChipBorder: "#CBD5E1",
     levelChipText: "#FFFFFF",
-    busBg: "#0B1018",
-    busBorder: "#CBD5E1",
-    cellStartRgb: [148, 163, 184],
-    cellEndRgb: [248, 250, 252],
     cellFrontier: "#FFFFFF",
-    socketRingPrimary: "#FFFFFF",
     socketRingSecondary: "#CBD5E1",
     logoBg: "#0F172A",
-    logoBorder: "#CBD5E1",
     logoOverflowText: "#F8FAFC",
   },
   GOLD: {
@@ -70,15 +52,9 @@ const CARD_SVG_STYLES: Record<CharacterRankCode, CardSvgStyle> = {
     levelChipBg: "#2D2109",
     levelChipBorder: "#F59E0B",
     levelChipText: "#FEF08A",
-    busBg: "#120D05",
-    busBorder: "#F59E0B",
-    cellStartRgb: [217, 119, 6],
-    cellEndRgb: [254, 240, 138],
     cellFrontier: "#FEF9C3",
-    socketRingPrimary: "#FEF08A",
     socketRingSecondary: "#F59E0B",
     logoBg: "#120E06",
-    logoBorder: "#F59E0B",
     logoOverflowText: "#FEF08A",
   },
   PLATINUM: {
@@ -89,15 +65,9 @@ const CARD_SVG_STYLES: Record<CharacterRankCode, CardSvgStyle> = {
     levelChipBg: "#0C2B31",
     levelChipBorder: "#2DD4BF",
     levelChipText: "#CCFBF1",
-    busBg: "#061519",
-    busBorder: "#2DD4BF",
-    cellStartRgb: [8, 145, 178],
-    cellEndRgb: [153, 246, 228],
     cellFrontier: "#CCFBF1",
-    socketRingPrimary: "#CCFBF1",
     socketRingSecondary: "#2DD4BF",
     logoBg: "#071519",
-    logoBorder: "#2DD4BF",
     logoOverflowText: "#CCFBF1",
   },
   DIAMOND: {
@@ -108,15 +78,9 @@ const CARD_SVG_STYLES: Record<CharacterRankCode, CardSvgStyle> = {
     levelChipBg: "#0F234D",
     levelChipBorder: "#60A5FA",
     levelChipText: "#E0F2FE",
-    busBg: "#071024",
-    busBorder: "#60A5FA",
-    cellStartRgb: [37, 99, 235],
-    cellEndRgb: [186, 230, 253],
     cellFrontier: "#E0F2FE",
-    socketRingPrimary: "#E0F2FE",
     socketRingSecondary: "#60A5FA",
     logoBg: "#081226",
-    logoBorder: "#60A5FA",
     logoOverflowText: "#E0F2FE",
   },
   GRAND_ARCHITECT: {
@@ -127,29 +91,12 @@ const CARD_SVG_STYLES: Record<CharacterRankCode, CardSvgStyle> = {
     levelChipBg: "#271242",
     levelChipBorder: "#A855F7",
     levelChipText: "#E9D5FF",
-    busBg: "#0E071A",
-    busBorder: "#A855F7",
-    cellStartRgb: [147, 51, 234],
-    cellEndRgb: [253, 230, 138],
     cellFrontier: "#FEF08A",
-    socketRingPrimary: "#E9D5FF",
     socketRingSecondary: "#A855F7",
     logoBg: "#11091F",
-    logoBorder: "#A855F7",
     logoOverflowText: "#E9D5FF",
   },
 };
-
-function lerpHex(
-  start: [number, number, number],
-  end: [number, number, number],
-  ratio: number
-): string {
-  const r = Math.round(start[0] + (end[0] - start[0]) * ratio);
-  const g = Math.round(start[1] + (end[1] - start[1]) * ratio);
-  const b = Math.round(start[2] + (end[2] - start[2]) * ratio);
-  return `rgb(${r},${g},${b})`;
-}
 
 function escapeXml(value: string): string {
   return value
@@ -162,9 +109,10 @@ function escapeXml(value: string): string {
 
 /**
  * Generates a refined 960x595 SVG matching the 3D sculpted square-socket CPU chassis PNGs:
- * - Embeds the local cropped CPU chassis PNG (with color-matched 3D square CPU socket)
+ * - Embeds the local pixel-aligned CPU chassis PNG
  * - Seats the GitHub avatar millimeter-flush inside the 3D socket die cavity at (711, 298.5), 156x156
- * - Clean integrated rank & level identity (`Gold · Lv. 6`) + compact 38px framework logos
+ * - Laser-etched TECHTREE brand mark centered above the 3D socket at (711, 149)
+ * - Clean identity, enlarged <Title /> nameplate, compact summary stats, and bottom framework logos
  */
 export function generateDeveloperCardSvg(
   snapshot: TechTreeSnapshotResponse,
@@ -178,28 +126,8 @@ export function generateDeveloperCardSvg(
   const rankTitle = escapeXml(snapshot.characterRank.titleTr.toUpperCase());
   const monogram = escapeXml(getInitialsMonogram(snapshot.githubUsername));
   const levelLabel = `Lv. ${snapshot.level}`;
-  const xpLabel = `${snapshot.totalXp.toLocaleString("en-US")} XP`;
-  const statsLabel = `${snapshot.unlockedNodesCount}/${snapshot.totalNodesCount} Yetkinlik  ·  ${snapshot.scannedRepositories.length} Depo`;
-  const clampedPct = Math.max(0, Math.min(100, snapshot.progressPercent));
-  const totalCells = 20;
-  const litCells =
-    clampedPct <= 0 ? 0 : Math.min(totalCells, Math.max(1, Math.round((clampedPct / 100) * totalCells)));
-
-  // 20-cell recessed Silicon Core-Bus XP telemetry gauge (x=140..564, y=274, h=22)
-  const cellW = 17.1;
-  const cellGap = 3.8;
-  const xpCellsSvg = Array.from({ length: totalCells }, (_, idx) => {
-    const cx = (145 + idx * (cellW + cellGap)).toFixed(1);
-    const isLit = idx < litCells;
-    const isFrontier = isLit && idx === litCells - 1 && clampedPct < 100;
-    const fill = isFrontier
-      ? s.cellFrontier
-      : isLit
-        ? lerpHex(s.cellStartRgb, s.cellEndRgb, idx / (totalCells - 1))
-        : "#FFFFFF";
-    const opacity = isLit ? "1" : "0.08";
-    return `<rect x="${cx}" y="279" width="${cellW}" height="12" rx="2" fill="${fill}" fill-opacity="${opacity}"/>`;
-  }).join("");
+  const xpLabel = `${snapshot.totalXp.toLocaleString("tr-TR")} XP`;
+  const statsPrefix = `${snapshot.unlockedNodesCount}/${snapshot.totalNodesCount} Yetkinlik  ·  ${snapshot.scannedRepositories.length} Depo  ·  `;
 
   const safeChassisDataUri =
     chassisDataUri && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(chassisDataUri)
@@ -225,15 +153,15 @@ export function generateDeveloperCardSvg(
   const rankTextApproxWidth = snapshot.characterRank.titleTr.length * 12.2;
   const levelChipX = Math.min(490, Math.round(140 + rankTextApproxWidth + 14));
 
-  // Optional developer-syntax personal title nameplate (<Title />) in the left IHS slot
+  // Enlarged developer-syntax personal title nameplate (<Title />) in the center of the left IHS zone
   let titleNameplateSvg = "";
   if (selectedTitle) {
     const safeTitle = escapeXml(selectedTitle.label);
-    const pillWidth = Math.min(424, Math.max(168, Math.round((selectedTitle.label.length + 4) * 9.0 + 30)));
+    const pillWidth = Math.min(426, Math.max(200, Math.round((selectedTitle.label.length + 4) * 10.6 + 38)));
     titleNameplateSvg = `
       <g>
-        <rect x="140" y="352" width="${pillWidth}" height="34" rx="7" fill="${s.levelChipBg}" fill-opacity="0.88" stroke="${s.levelChipBorder}" stroke-opacity="0.72" stroke-width="1.2"/>
-        <text x="155" y="374" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="14" font-weight="700" letter-spacing="0.2"><tspan fill="${s.cellFrontier}" fill-opacity="0.85">&lt;</tspan><tspan fill="${s.levelChipText}">${safeTitle}</tspan><tspan fill="${s.cellFrontier}" fill-opacity="0.85"> /&gt;</tspan></text>
+        <rect x="140" y="266" width="${pillWidth}" height="44" rx="8" fill="${s.levelChipBg}" fill-opacity="0.9" stroke="${s.levelChipBorder}" stroke-opacity="0.78" stroke-width="1.4"/>
+        <text x="158" y="294" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="17" font-weight="700" letter-spacing="0.25"><tspan fill="${s.cellFrontier}" fill-opacity="0.88">&lt;</tspan><tspan fill="${s.levelChipText}">${safeTitle}</tspan><tspan fill="${s.cellFrontier}" fill-opacity="0.88"> /&gt;</tspan></text>
       </g>
     `;
   }
@@ -283,7 +211,7 @@ export function generateDeveloperCardSvg(
     </clipPath>
   </defs>
 
-  <!-- 1. Cleaned Symmetric CPU Chassis PNG with 3D Sculpted Square CPU Socket -->
+  <!-- 1. Pixel-Aligned Symmetric CPU Chassis PNG with 3D Sculpted Square CPU Socket -->
   ${backgroundLayer}
 
   <!-- 2. Clean Hairline Rim around 3D Square Socket + Seated GitHub Avatar -->
@@ -291,24 +219,31 @@ export function generateDeveloperCardSvg(
   ${avatarGraphic}
   <rect x="633" y="220" width="156" height="156" rx="10" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="2"/>
 
-  <!-- 3. Left Identity & Integrated Level -->
-  <text x="140" y="176" fill="${s.primaryText}" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="42" font-weight="800">@${username}</text>
-  <text x="140" y="210" fill="${s.accentText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="1.2">${rankTitle}</text>
-  <rect x="${levelChipX}" y="191" width="70" height="24" rx="5" fill="${s.levelChipBg}" fill-opacity="0.88" stroke="${s.levelChipBorder}" stroke-width="1.1"/>
-  <text x="${levelChipX + 35}" y="207" text-anchor="middle" fill="${s.levelChipText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700">${levelLabel}</text>
+  <!-- 3. Laser-Etched TECHTREE Brand Mark Centered Above 3D Square Socket (x=711, y=148) -->
+  <g transform="translate(656, 138)" opacity="0.68">
+    <svg x="0" y="2" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="6" x2="6" y1="3" y2="15"/>
+      <circle cx="18" cy="6" r="3"/>
+      <circle cx="6" cy="18" r="3"/>
+      <path d="M18 9a9 9 0 0 1-9 9"/>
+    </svg>
+    <text x="21" y="13.5" fill="#FFFFFF" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="3.2">TECHTREE</text>
+  </g>
 
-  <!-- 4. Silicon Core-Bus Segmented XP Telemetry Gauge & Stats -->
-  <circle cx="144" cy="259" r="3.2" fill="${s.cellFrontier}"/>
-  <text x="154" y="264" fill="${s.primaryText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="16" font-weight="700">${xpLabel}</text>
-  <text x="564" y="264" text-anchor="end" fill="${s.accentText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="15" font-weight="700">%${clampedPct}</text>
-  <rect x="140" y="274" width="424" height="22" rx="5" fill="${s.busBg}" fill-opacity="0.82" stroke="${s.busBorder}" stroke-opacity="0.45" stroke-width="1.1"/>
-  ${xpCellsSvg}
-  <text x="140" y="322" fill="${s.mutedText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="14" font-weight="600">${statsLabel}</text>
+  <!-- 4. Left Identity & Integrated Level -->
+  <text x="140" y="182" fill="${s.primaryText}" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="43" font-weight="800">@${username}</text>
+  <text x="140" y="218" fill="${s.accentText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="1.2">${rankTitle}</text>
+  <rect x="${levelChipX}" y="199" width="70" height="24" rx="5" fill="${s.levelChipBg}" fill-opacity="0.88" stroke="${s.levelChipBorder}" stroke-width="1.1"/>
+  <text x="${levelChipX + 35}" y="215" text-anchor="middle" fill="${s.levelChipText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700">${levelLabel}</text>
 
-  <!-- 5. Dedicated Personal Engraved Developer Title Nameplate -->
+  <!-- 5. Prominent Enlarged Personal Developer Title Nameplate -->
   ${titleNameplateSvg}
 
-  <!-- 6. Full-Width Bottom Framework Logo Corridor -->
+  <!-- 6. Compact Single-Line Summary Stats -->
+  <circle cx="144" cy="371" r="3.2" fill="${s.cellFrontier}"/>
+  <text x="155" y="376" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="14.5" font-weight="600"><tspan fill="${s.mutedText}">${statsPrefix}</tspan><tspan fill="${s.primaryText}" font-weight="700">${xpLabel}</tspan></text>
+
+  <!-- 7. Full-Width Bottom Framework Logo Corridor -->
   ${logosSvg}
   ${extraBadgeSvg}
 </svg>`;

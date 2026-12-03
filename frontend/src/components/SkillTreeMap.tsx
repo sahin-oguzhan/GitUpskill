@@ -12,10 +12,21 @@ import {
 } from "lucide-react";
 import type {
   BossQuest,
+  CharacterRankCode,
+  CharacterRankView,
   EvaluatedSkillNode,
   NodeStatus,
   SkillEdge,
 } from "@/lib/techtree-types";
+
+export interface SkillTreeLevelSummary {
+  level: number;
+  characterRank: CharacterRankView;
+  totalXp: number;
+  currentLevelFloorXp: number;
+  nextLevelXp: number;
+  progressPercent: number;
+}
 
 interface SkillTreeMapProps {
   nodes: EvaluatedSkillNode[];
@@ -23,7 +34,50 @@ interface SkillTreeMapProps {
   bossQuests: BossQuest[];
   selectedNodeId: string | null;
   onSelectNode: (nodeId: string | null) => void;
+  levelSummary?: SkillTreeLevelSummary;
 }
+
+const RANK_PROGRESS_STYLE: Record<
+  CharacterRankCode,
+  { badge: string; dot: string; bar: string; pctText: string }
+> = {
+  GRAND_ARCHITECT: {
+    badge: "border-purple-300/70 bg-purple-50/80 text-purple-800",
+    dot: "bg-purple-600",
+    bar: "bg-purple-600",
+    pctText: "text-purple-800",
+  },
+  DIAMOND: {
+    badge: "border-blue-400/75 bg-blue-50/90 text-[#1E40AF]",
+    dot: "bg-[#1D4ED8]",
+    bar: "bg-[#2563EB]",
+    pctText: "text-[#1E40AF]",
+  },
+  PLATINUM: {
+    badge: "border-[#5EEAD4]/85 bg-[#F0FDFA]/90 text-[#0F766E]",
+    dot: "bg-[#14B8A6]",
+    bar: "bg-[#14B8A6]",
+    pctText: "text-[#0F766E]",
+  },
+  GOLD: {
+    badge: "border-amber-300/80 bg-amber-50/80 text-amber-800",
+    dot: "bg-amber-500",
+    bar: "bg-amber-500",
+    pctText: "text-amber-800",
+  },
+  SILVER: {
+    badge: "border-slate-300/80 bg-slate-100/80 text-slate-700",
+    dot: "bg-slate-400",
+    bar: "bg-slate-500",
+    pctText: "text-slate-700",
+  },
+  BRONZE: {
+    badge: "border-[#D9A782]/70 bg-[#FBF2EB] text-[#8E4B23]",
+    dot: "bg-[#B87344]",
+    bar: "bg-[#B87344]",
+    pctText: "text-[#8E4B23]",
+  },
+};
 
 const CANVAS_W = 760;
 const CANVAS_H = 1004;
@@ -99,6 +153,7 @@ export function SkillTreeMap({
   bossQuests,
   selectedNodeId,
   onSelectNode,
+  levelSummary,
 }: SkillTreeMapProps) {
   const [statusFilter, setStatusFilter] = useState<NodeStatus | "ALL">("ALL");
 
@@ -166,8 +221,73 @@ export function SkillTreeMap({
     );
   };
 
+  const xpSummary = levelSummary
+    ? (() => {
+        const clampedPct = Math.max(0, Math.min(100, levelSummary.progressPercent));
+        const remainingXp = Math.max(0, levelSummary.nextLevelXp - levelSummary.totalXp);
+        const style = RANK_PROGRESS_STYLE[levelSummary.characterRank.code];
+        return { clampedPct, remainingXp, style };
+      })()
+    : null;
+
   return (
     <section aria-label="Bağlantılı Yetenek Ağacı Haritası" className="space-y-4">
+      {/* Level & XP Progress Strip */}
+      {levelSummary && xpSummary && (
+        <div className="surface-paper rounded-2xl bg-card px-4 py-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${xpSummary.style.badge}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${xpSummary.style.dot}`}
+                />
+                <span>{levelSummary.characterRank.titleTr}</span>
+              </span>
+              <span className="font-display text-sm font-bold text-foreground tabular-nums">
+                Seviye {levelSummary.level}
+              </span>
+              <span className="text-muted-foreground" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                <strong className="font-semibold text-foreground">
+                  {levelSummary.totalXp.toLocaleString("tr-TR")}
+                </strong>{" "}
+                / {levelSummary.nextLevelXp.toLocaleString("tr-TR")} XP
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2.5 text-xs tabular-nums">
+              <span className="text-muted-foreground">
+                {xpSummary.remainingXp > 0
+                  ? `Sonraki seviyeye ${xpSummary.remainingXp.toLocaleString("tr-TR")} XP`
+                  : "Seviye tamamlandı"}
+              </span>
+              <span className={`font-mono font-bold ${xpSummary.style.pctText}`}>
+                %{xpSummary.clampedPct}
+              </span>
+            </div>
+          </div>
+
+          <div
+            role="progressbar"
+            aria-valuenow={xpSummary.clampedPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Seviye ${levelSummary.level} XP ilerlemesi`}
+            className="h-2 w-full overflow-hidden rounded-full bg-secondary"
+          >
+            <div
+              className={`h-full rounded-full transition-[width] duration-400 ease-out ${xpSummary.style.bar}`}
+              style={{ width: `${xpSummary.clampedPct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Compact Toolbar: Status Filter + Legend */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div

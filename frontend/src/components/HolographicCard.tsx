@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, X } from "lucide-react";
+import { Download, ExternalLink, GitBranch, X } from "lucide-react";
 import { getGitHubAvatarUrl, getInitialsMonogram } from "@/lib/avatar-fetcher";
 import type { DeveloperTitleOption } from "@/lib/developer-titles";
 import { SkillLogo } from "@/lib/skill-icons";
@@ -170,18 +170,6 @@ const RANK_CARD_CONFIG: Record<
 };
 
 const MAX_INLINE_ICONS = 16;
-const XP_BUS_CELLS = 20;
-
-function lerpCellColor(
-  start: [number, number, number],
-  end: [number, number, number],
-  ratio: number
-): string {
-  const r = Math.round(start[0] + (end[0] - start[0]) * ratio);
-  const g = Math.round(start[1] + (end[1] - start[1]) * ratio);
-  const b = Math.round(start[2] + (end[2] - start[2]) * ratio);
-  return `rgb(${r}, ${g}, ${b})`;
-}
 
 export function HolographicCard({
   snapshot,
@@ -272,11 +260,6 @@ export function HolographicCard({
   };
 
   const textShadow = "0 1px 3px rgba(0, 0, 0, 0.88)";
-  const clampedPct = Math.max(0, Math.min(100, snapshot.progressPercent));
-  const litCellCount =
-    clampedPct <= 0
-      ? 0
-      : Math.min(XP_BUS_CELLS, Math.max(1, Math.round((clampedPct / 100) * XP_BUS_CELLS)));
 
   return (
     <section
@@ -334,7 +317,7 @@ export function HolographicCard({
             <img
               src={cfg.imageSrc}
               alt={`${snapshot.characterRank.titleTr} CPU işlemci şasisi`}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              className="pointer-events-none absolute inset-0 h-full w-full object-fill"
             />
 
             {/* 2. Ultra-Subtle Brushed-Metal Glint Sweep */}
@@ -432,21 +415,41 @@ export function HolographicCard({
               )}
             </div>
 
-            {/* 6. LEFT BRUSHED-METAL IHS CONTENT ZONE (Identity + XP Core-Bus + Personal Title Slot) */}
+            {/* 5b. LASER-ETCHED TECHTREE BRAND MARK ABOVE THE 3D SQUARE SOCKET */}
+            <div
+              aria-hidden="true"
+              style={{
+                left: "74.06%",
+                top: "24.6%",
+                transform: "translate(-50%, -50%)",
+                textShadow: "0 1px 1px rgba(0, 0, 0, 0.88)",
+              }}
+              className="pointer-events-none absolute inline-flex select-none items-center gap-1.5 text-white/65"
+            >
+              <GitBranch
+                className="h-2.5 w-2.5 sm:h-3 sm:w-3 opacity-85"
+                strokeWidth={2.2}
+              />
+              <span className="font-mono text-[8.5px] font-bold uppercase tracking-[0.26em] sm:text-[10.5px]">
+                TECHTREE
+              </span>
+            </div>
+
+            {/* 6. LEFT BRUSHED-METAL IHS CONTENT ZONE (Identity + Enlarged Personal Title + Summary Stats) */}
             <div
               style={{
                 left: "14.5%",
-                top: "19.5%",
+                top: "20%",
                 width: "44.5%",
-                height: "49.5%",
+                height: "47.5%",
               }}
               className="absolute flex flex-col justify-between"
             >
               {/* Identity + Naturally Integrated Level Indicator */}
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <p
                   style={{ textShadow }}
-                  className={`truncate font-display text-lg font-bold leading-tight tracking-tight sm:text-[26px] ${cfg.primaryText}`}
+                  className={`truncate font-display text-lg font-bold leading-tight tracking-tight sm:text-[27px] ${cfg.primaryText}`}
                 >
                   @{snapshot.githubUsername}
                 </p>
@@ -465,110 +468,58 @@ export function HolographicCard({
                 </div>
               </div>
 
-              {/* Silicon Core-Bus Segmented XP Telemetry Gauge & Core Stats */}
-              <div className="space-y-1.5">
-                <div
-                  style={{ textShadow }}
-                  className={`flex items-baseline justify-between font-mono text-[10px] sm:text-[11px] ${cfg.primaryText}`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        backgroundColor: cfg.cellFrontierHex,
-                        boxShadow: `0 0 6px ${cfg.cellGlowRgba}`,
-                      }}
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                    />
-                    <span className="tabular-nums font-bold">
-                      {snapshot.totalXp.toLocaleString("tr-TR")} XP
-                    </span>
-                  </span>
-                  <span className={`tabular-nums font-semibold ${cfg.accentText}`}>
-                    %{clampedPct}
-                  </span>
-                </div>
-
-                {/* Recessed 20-Cell Hardware Die-Bus Channel */}
-                <div
-                  role="progressbar"
-                  aria-valuenow={clampedPct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Seviye ilerleme yüzdesi"
-                  className={`relative grid grid-cols-[repeat(20,minmax(0,1fr))] gap-[2px] rounded-[4px] border p-[3px] shadow-[inset_0_1px_4px_rgba(0,0,0,0.9)] sm:gap-[2.5px] ${cfg.busFrame}`}
-                >
-                  {Array.from({ length: XP_BUS_CELLS }, (_, idx) => {
-                    const isLit = idx < litCellCount;
-                    const isFrontier = isLit && idx === litCellCount - 1 && clampedPct < 100;
-                    const cellRatio = idx / (XP_BUS_CELLS - 1);
-                    const cellBg = isFrontier
-                      ? cfg.cellFrontierHex
-                      : isLit
-                        ? lerpCellColor(cfg.cellStartRgb, cfg.cellEndRgb, cellRatio)
-                        : undefined;
-
-                    return (
-                      <span
-                        key={idx}
-                        aria-hidden="true"
-                        style={
-                          isLit
-                            ? {
-                                backgroundColor: cellBg,
-                                boxShadow: isFrontier
-                                  ? `0 0 7px ${cfg.cellGlowRgba}, inset 0 1px 0 rgba(255,255,255,0.65)`
-                                  : "inset 0 1px 0 rgba(255,255,255,0.35)",
-                              }
-                            : undefined
-                        }
-                        className={`block h-[7px] rounded-[1.5px] transition-opacity duration-200 sm:h-[9px] ${
-                          isLit
-                            ? isFrontier
-                              ? "xp-frontier-pulse"
-                              : ""
-                            : "bg-white/[0.07] ring-1 ring-inset ring-white/[0.04]"
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-
-                <p
-                  style={{ textShadow }}
-                  className={`tabular-nums font-mono text-[9.5px] font-medium tracking-wide sm:text-[10.5px] ${cfg.mutedText}`}
-                >
-                  {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount} Yetkinlik ·{" "}
-                  {snapshot.scannedRepositories.length} Depo
-                </p>
-              </div>
-
-              {/* Dedicated Personal Developer-Syntax Title Nameplate (<Title />) */}
-              <div className="min-h-[26px] flex items-center">
+              {/* Prominent Enlarged Developer-Syntax Title Nameplate (<Title />) */}
+              <div className="min-h-[34px] flex items-center py-1">
                 {selectedTitle ? (
                   <div
-                    className={`inline-flex max-w-full items-center rounded-md border px-2.5 py-1 backdrop-blur-[2px] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] ${cfg.levelChip}`}
+                    className={`inline-flex max-w-full items-center rounded-lg border px-3 py-1.5 backdrop-blur-[3px] shadow-[0_2px_10px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)] sm:px-3.5 sm:py-2 ${cfg.levelChip}`}
                   >
                     <span
                       style={{ textShadow }}
-                      className="truncate font-mono text-[10px] font-semibold tracking-[0.02em] sm:text-[11.5px]"
+                      className="truncate font-mono text-xs font-bold tracking-[0.02em] sm:text-[14.5px]"
                     >
                       <span
                         style={{ color: cfg.cellFrontierHex }}
-                        className="opacity-80"
+                        className="opacity-85"
                       >
                         &lt;
                       </span>
                       {selectedTitle.label}
                       <span
                         style={{ color: cfg.cellFrontierHex }}
-                        className="opacity-80"
+                        className="opacity-85"
                       >
                         {" "}/&gt;
                       </span>
                     </span>
                   </div>
                 ) : null}
+              </div>
+
+              {/* Compact Single-Line Summary Stats */}
+              <div
+                style={{ textShadow }}
+                className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[9.5px] font-medium tracking-wide sm:text-[11px] ${cfg.mutedText}`}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    backgroundColor: cfg.cellFrontierHex,
+                    boxShadow: `0 0 6px ${cfg.cellGlowRgba}`,
+                  }}
+                  className="mr-0.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                />
+                <span className="tabular-nums">
+                  {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount} Yetkinlik
+                </span>
+                <span aria-hidden="true" className="opacity-55">·</span>
+                <span className="tabular-nums">
+                  {snapshot.scannedRepositories.length} Depo
+                </span>
+                <span aria-hidden="true" className="opacity-55">·</span>
+                <span className={`tabular-nums font-bold ${cfg.primaryText}`}>
+                  {snapshot.totalXp.toLocaleString("tr-TR")} XP
+                </span>
               </div>
             </div>
 
