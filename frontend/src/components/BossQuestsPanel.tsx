@@ -30,6 +30,69 @@ const DIFFICULTY_STYLES: Record<
   LEGENDARY: { label: "Legendary", badgeClass: "bg-amber-50 text-amber-800" },
 };
 
+function QuestCardSkeleton({
+  visible,
+  colIndex,
+}: {
+  visible: boolean;
+  colIndex: number;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      style={
+        visible
+          ? ({ animationDelay: `${colIndex * 180}ms` } as CSSProperties)
+          : undefined
+      }
+      className={`quest-skeleton-card pointer-events-none absolute inset-0 flex flex-col justify-between rounded-2xl border border-dashed border-[#D8D5CC] bg-card/60 p-5 transition-all duration-300 ease-out ${
+        visible ? "opacity-100 scale-100" : "opacity-0 scale-[0.98]"
+      }`}
+    >
+      <div className="space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="h-5 w-16 rounded-full bg-[#E8E6DE]/85" />
+          <div className="h-4 w-14 rounded-md bg-[#E8E6DE]/75" />
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="h-4 w-3/4 rounded-md bg-[#E4E2D9]/90" />
+          <div className="h-3 w-1/3 rounded-md bg-[#EAE8E1]/80" />
+        </div>
+
+        <div className="space-y-1.5 pt-0.5">
+          <div className="h-3 w-full rounded bg-[#EAE8E1]/75" />
+          <div className="h-3 w-5/6 rounded bg-[#EAE8E1]/65" />
+        </div>
+
+        <div className="rounded-xl border border-border/60 bg-[#F4F3EE]/80 px-3 py-2.5">
+          <div className="h-3 w-2/3 rounded bg-[#E4E2D9]/80" />
+        </div>
+
+        <div className="space-y-2 pt-0.5">
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D8D5CC]" />
+            <div className="h-2.5 w-4/5 rounded bg-[#EAE8E1]/70" />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D8D5CC]" />
+            <div className="h-2.5 w-3/4 rounded bg-[#EAE8E1]/65" />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D8D5CC]" />
+            <div className="h-2.5 w-2/3 rounded bg-[#EAE8E1]/60" />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+        <div className="h-3.5 w-24 rounded bg-[#E8E6DE]/75" />
+        <div className="h-8 w-24 rounded-lg bg-[#EAE8E1]/80" />
+      </div>
+    </div>
+  );
+}
+
 function QuestCard({
   quest,
   onInspectNode,
@@ -56,7 +119,7 @@ function QuestCard({
     <article
       style={animStyle}
       aria-hidden={isHidden}
-      className={`surface-paper flex flex-col justify-between rounded-2xl bg-card p-5 ${
+      className={`surface-paper flex flex-1 flex-col justify-between rounded-2xl bg-card p-5 ${
         isHidden
           ? "quest-card-hidden"
           : isRevealed
@@ -334,13 +397,20 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
             className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
           >
             {rowQuests.map((quest, colIdx) => (
-              <QuestCard
-                key={quest.questId}
-                quest={quest}
-                onInspectNode={onInspectNode}
-                state={cardState}
-                delayMs={colIdx * 110}
-              />
+              <div key={quest.questId} className="relative flex flex-col">
+                <QuestCard
+                  quest={quest}
+                  onInspectNode={onInspectNode}
+                  state={cardState}
+                  delayMs={colIdx * 110}
+                />
+                {!isInitialRow && (
+                  <QuestCardSkeleton
+                    visible={cardState === "hidden"}
+                    colIndex={colIdx}
+                  />
+                )}
+              </div>
             ))}
           </div>
         );

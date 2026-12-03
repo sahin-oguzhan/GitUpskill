@@ -186,6 +186,27 @@
     animation: quest-scroll-float 1.8s ease-in-out infinite;
   }
 
+  /* Subtle warm-ivory shimmer for unrevealed Boss Quest skeleton placeholders */
+  .quest-skeleton-card {
+    overflow: hidden;
+  }
+
+  .quest-skeleton-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      110deg,
+      transparent 22%,
+      rgba(252, 251, 248, 0.72) 48%,
+      rgba(255, 255, 255, 0.85) 52%,
+      transparent 78%
+    );
+    transform: translateX(-120%);
+    animation: quest-skeleton-glide 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
   @keyframes rank-orbit-spin {
     from {
       transform: translate(-50%, -50%) rotate(0deg);
@@ -343,6 +364,15 @@
     }
   }
 
+  @keyframes quest-skeleton-glide {
+    0% {
+      transform: translateX(-120%);
+    }
+    100% {
+      transform: translateX(120%);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tactile-press:not(:disabled):active {
       transform: none;
@@ -360,6 +390,10 @@
       pointer-events: auto;
     }
 
+    .quest-skeleton-card {
+      display: none;
+    }
+
     .cpu-metal-sweep,
     .micro-pcb-flow-slow,
     .micro-pcb-flow-med,
@@ -368,11 +402,13 @@
     .xp-frontier-pulse,
     .quest-card-unfurl,
     .quest-card-sheen::after,
-    .quest-scroll-cue {
+    .quest-scroll-cue,
+    .quest-skeleton-card::after {
       animation: none;
     }
 
-    .quest-card-sheen::after {
+    .quest-card-sheen::after,
+    .quest-skeleton-card::after {
       display: none;
     }
   }
