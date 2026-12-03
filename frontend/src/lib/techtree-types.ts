@@ -129,3 +129,25 @@ export interface PresignedUrlResponse {
   requiredHeaders: Record<string, string>;
 }
 
+export interface LeaderboardEntry {
+  rankPosition: number;
+  githubUsername: string;
+  canonicalUsername: string;
+  totalXp: number;
+  level: number;
+  characterRank: CharacterRankView;
+  unlockedNodesCount: number;
+  totalNodesCount: number;
+  scannedReposCount: number;
+  lastScannedAt: string;
+}
+
+export interface LeaderboardResponse {
+  entries: LeaderboardEntry[];
+  totalCount: number;
+  page: number;
+  size: number;
+  hasNext: boolean;
+  myEntry: LeaderboardEntry | null;
+}
+

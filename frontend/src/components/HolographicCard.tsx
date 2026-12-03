@@ -13,6 +13,7 @@ interface HolographicCardProps {
   demoKey?: string | null;
   selectedTitle?: DeveloperTitleOption | null;
   selectedTitleId?: string | null;
+  readOnly?: boolean;
 }
 
 const RANK_CARD_CONFIG: Record<
@@ -187,6 +188,7 @@ export function HolographicCard({
   demoKey,
   selectedTitle,
   selectedTitleId,
+  readOnly = false,
 }: HolographicCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
@@ -282,26 +284,28 @@ export function HolographicCard({
       className="surface-paper rounded-2xl bg-card p-5 space-y-4"
     >
       <h2 id="holo-card-heading" className="sr-only">
-        Geliştirici İşlemci Kartı
+        Geliştirici Kartı
       </h2>
-      <div className="flex items-center justify-end gap-2">
-        <a
-          href={pngDownloadHref}
-          className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#16181D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2E37]"
-        >
-          <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>PNG İndir</span>
-        </a>
-        <a
-          href={svgPreviewHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
-        >
-          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-          <span>SVG</span>
-        </a>
-      </div>
+      {!readOnly && (
+        <div className="flex items-center justify-end gap-2">
+          <a
+            href={pngDownloadHref}
+            className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#16181D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2E37]"
+          >
+            <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>PNG İndir</span>
+          </a>
+          <a
+            href={svgPreviewHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+            <span>SVG</span>
+          </a>
+        </div>
+      )}
 
       {/* Hardware Micro-PCB Socket Bay */}
       <div className="relative rounded-xl border border-[#E7E5DE] bg-[#FAF9F5] p-4 sm:p-6">

@@ -1,5 +1,7 @@
 import type {
   ActivityFeedResponse,
+  CharacterRankCode,
+  LeaderboardResponse,
   TechTreeSnapshotResponse,
 } from "./techtree-types";
 
@@ -112,4 +114,82 @@ export async function fetchUserActivity(
   } catch {
     return null;
   }
+}
+
+export async function fetchPublicTechTree(
+  githubUsername: string
+): Promise<TechTreeSnapshotResponse> {
+  let res: Response;
+  try {
+    res = await fetch(
+      `${getApiBaseUrl()}/api/v1/public/github/${encodeURIComponent(githubUsername)}/tree`,
+      { credentials: "include", cache: "no-store" }
+    );
+  } catch {
+    throw new ApiClientError(
+      0,
+      "Backend Erişilemiyor",
+      "Sunucuya ulaşılamadığı için kayıtlı profil yüklenemedi."
+    );
+  }
+  if (!res.ok) {
+    throw await parseError(res);
+  }
+  return (await res.json()) as TechTreeSnapshotResponse;
+}
+
+export interface FetchLeaderboardParams {
+  rank?: CharacterRankCode | "ALL";
+  q?: string;
+  page?: number;
+  size?: number;
+  me?: string;
+  signal?: AbortSignal;
+}
+
+export async function fetchPublicLeaderboard(
+  params: FetchLeaderboardParams = {}
+): Promise<LeaderboardResponse> {
+  const searchParams = new URLSearchParams();
+  if (params.rank && params.rank !== "ALL") {
+    searchParams.set("rank", params.rank);
+  }
+  if (params.q && params.q.trim().length > 0) {
+    searchParams.set("q", params.q.trim());
+  }
+  if (typeof params.page === "number" && params.page >= 0) {
+    searchParams.set("page", String(params.page));
+  }
+  if (typeof params.size === "number" && params.size > 0) {
+    searchParams.set("size", String(params.size));
+  }
+  if (params.me && params.me.trim().length > 0) {
+    searchParams.set("me", params.me.trim());
+  }
+
+  const query = searchParams.toString();
+  const url = `${getApiBaseUrl()}/api/v1/public/leaderboard${query ? `?${query}` : ""}`;
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      credentials: "include",
+      cache: "no-store",
+      signal: params.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new ApiClientError(
+      0,
+      "Backend Erişilemiyor",
+      "Liderlik tablosu alınamadı. Yerel sunucu kapalı olabilir."
+    );
+  }
+
+  if (!res.ok) {
+    throw await parseError(res);
+  }
+  return (await res.json()) as LeaderboardResponse;
 }

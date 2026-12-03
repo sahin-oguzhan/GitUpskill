@@ -207,6 +207,26 @@
     animation: quest-skeleton-glide 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
+  /* Subtle satin shimmer along each podium card's own characterRank bar */
+  .podium-rank-bar {
+    background-size: 220% 100%;
+    animation: podium-bar-flow 6.5s ease-in-out infinite;
+  }
+
+  /* Soft ambient rank aura breath near top edge of podium cards */
+  .podium-rank-aura {
+    animation: podium-aura-breathe 5.8s ease-in-out infinite;
+  }
+
+  /* Slide-over Profile Inspector Drawer (Option A preview) */
+  .drawer-backdrop-enter {
+    animation: drawer-fade-in 200ms var(--ease-out) both;
+  }
+
+  .drawer-panel-enter {
+    animation: drawer-slide-in 280ms var(--ease-drawer) both;
+  }
+
   @keyframes rank-orbit-spin {
     from {
       transform: translate(-50%, -50%) rotate(0deg);
@@ -373,6 +393,46 @@
     }
   }
 
+  @keyframes podium-bar-flow {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  @keyframes podium-aura-breathe {
+    0%,
+    100% {
+      opacity: 0.08;
+    }
+    50% {
+      opacity: 0.17;
+    }
+  }
+
+  @keyframes drawer-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes drawer-slide-in {
+    from {
+      opacity: 0.4;
+      transform: translateX(28px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tactile-press:not(:disabled):active {
       transform: none;
@@ -403,7 +463,11 @@
     .quest-card-unfurl,
     .quest-card-sheen::after,
     .quest-scroll-cue,
-    .quest-skeleton-card::after {
+    .quest-skeleton-card::after,
+    .podium-rank-bar,
+    .podium-rank-aura,
+    .drawer-backdrop-enter,
+    .drawer-panel-enter {
       animation: none;
     }
 
