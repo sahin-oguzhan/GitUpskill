@@ -18,7 +18,7 @@ interface BossQuestsPanelProps {
   onInspectNode: (skillId: string) => void;
 }
 
-const INITIAL_VISIBLE_ROWS = 2; // First 6 quests visible immediately
+const INITIAL_VISIBLE_COUNT = 6;
 const ROW_SIZE = 3;
 
 const DIFFICULTY_STYLES: Record<
@@ -206,12 +206,12 @@ function QuestCard({
 }
 
 export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps) {
-  const [revealedRows, setRevealedRows] = useState<Set<number>>(() => new Set());
+  const [revealedCards, setRevealedCards] = useState<Set<number>>(() => new Set());
   const [forceAllRevealed, setForceAllRevealed] = useState(false);
   const [resetEpoch, setResetEpoch] = useState(0);
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const rowRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const cardRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const collapseGuardUntilRef = useRef(0);
   const lastScrollYRef = useRef(0);
 
@@ -226,23 +226,24 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
   }, [quests]);
 
   useEffect(() => {
-    setRevealedRows(new Set());
+    setRevealedCards(new Set());
     setForceAllRevealed(false);
     setResetEpoch((e) => e + 1);
   }, [listSignature]);
 
-  // Observe every scroll-reveal row individually; trigger ONLY when the user scrolls deep enough
-  // that ~45% of the row rises past the lower 32% of the viewport (right into the user's focal zone).
+  // Observe each individual quest card slot beyond the first 6.
+  // Observing individual cards (instead of a 3-card row) ensures desktop reveals 3 cards in sync
+  // while mobile/tablet 1-2 column layouts unfold smoothly card-by-card as you scroll down.
   useEffect(() => {
-    if (rows.length <= INITIAL_VISIBLE_ROWS || forceAllRevealed) return;
+    if (quests.length <= INITIAL_VISIBLE_COUNT || forceAllRevealed) return;
 
     lastScrollYRef.current = window.scrollY;
 
-    const revealRow = (rowIdx: number) => {
-      setRevealedRows((prev) => {
-        if (prev.has(rowIdx)) return prev;
+    const revealCard = (cardIdx: number) => {
+      setRevealedCards((prev) => {
+        if (prev.has(cardIdx)) return prev;
         const next = new Set(prev);
-        next.add(rowIdx);
+        next.add(cardIdx);
         return next;
       });
     };
@@ -253,31 +254,28 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
 
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          const idxAttr = entry.target.getAttribute("data-row-index");
+          const idxAttr = entry.target.getAttribute("data-card-index");
           if (!idxAttr) continue;
-          const rowIdx = Number(idxAttr);
-          if (!Number.isNaN(rowIdx)) {
-            revealRow(rowIdx);
+          const cardIdx = Number(idxAttr);
+          if (!Number.isNaN(cardIdx)) {
+            revealCard(cardIdx);
             observer.unobserve(entry.target);
           }
         }
       },
       {
-        // Deep trigger: row must travel ~32% up from the bottom edge AND be >=45% visible
-        // before unfolding — prevents early off-screen triggers and rewards slow scrolling.
-        rootMargin: "0px 0px -32% 0px",
-        threshold: 0.45,
+        rootMargin: "0px 0px -22% 0px",
+        threshold: 0.25,
       }
     );
 
-    rowRefs.current.forEach((el, idx) => {
-      if (idx >= INITIAL_VISIBLE_ROWS) {
+    cardRefs.current.forEach((el, idx) => {
+      if (idx >= INITIAL_VISIBLE_COUNT) {
         observer.observe(el);
       }
     });
 
-    // Only when actively scrolling down to the very bottom of the page, reveal the final row(s)
-    // that cannot physically scroll up to the middle of the viewport.
+    // Guarantee the final card(s) at the bottom of the page also reveal cleanly
     const handleScroll = () => {
       const currentY = window.scrollY;
       const scrollingDown = currentY > lastScrollYRef.current;
@@ -290,11 +288,11 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
         document.documentElement.scrollHeight - 40;
       if (!nearBottom) return;
 
-      rowRefs.current.forEach((el, idx) => {
-        if (idx < INITIAL_VISIBLE_ROWS) return;
+      cardRefs.current.forEach((el, idx) => {
+        if (idx < INITIAL_VISIBLE_COUNT) return;
         const rect = el.getBoundingClientRect();
         if (rect.top < window.innerHeight - 24) {
-          revealRow(idx);
+          revealCard(idx);
         }
       });
     };
@@ -304,7 +302,7 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
       observer.disconnect();
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [rows.length, forceAllRevealed, listSignature, resetEpoch]);
+  }, [quests.length, forceAllRevealed, listSignature, resetEpoch]);
 
   if (quests.length === 0) {
     return (
@@ -321,30 +319,31 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
 
   const revealedQuestCount = forceAllRevealed
     ? quests.length
-    : rows.reduce((sum, row, idx) => {
-        if (idx < INITIAL_VISIBLE_ROWS || revealedRows.has(idx)) {
-          return sum + row.length;
-        }
-        return sum;
-      }, 0);
+    : Math.min(INITIAL_VISIBLE_COUNT, quests.length) + revealedCards.size;
 
-  const hasExpandedRows = forceAllRevealed || revealedRows.size > 0;
+  const hasExpandedCards = forceAllRevealed || revealedCards.size > 0;
   const remaining = Math.max(0, quests.length - revealedQuestCount);
   const progressPct = Math.round((revealedQuestCount / quests.length) * 100);
 
   const handleRevealAll = () => {
     setForceAllRevealed(true);
-    setRevealedRows(
-      new Set(rows.map((_, idx) => idx).filter((idx) => idx >= INITIAL_VISIBLE_ROWS))
-    );
+    const allExtra = new Set<number>();
+    for (let i = INITIAL_VISIBLE_COUNT; i < quests.length; i++) {
+      allExtra.add(i);
+    }
+    setRevealedCards(allExtra);
   };
 
-  const handleScrollToNextRow = () => {
-    const nextRowIdx = rows.findIndex(
-      (_, idx) => idx >= INITIAL_VISIBLE_ROWS && !revealedRows.has(idx)
-    );
-    if (nextRowIdx === -1) return;
-    const nextEl = rowRefs.current.get(nextRowIdx);
+  const handleScrollToNextCard = () => {
+    let nextIdx = -1;
+    for (let i = INITIAL_VISIBLE_COUNT; i < quests.length; i++) {
+      if (!revealedCards.has(i)) {
+        nextIdx = i;
+        break;
+      }
+    }
+    if (nextIdx === -1) return;
+    const nextEl = cardRefs.current.get(nextIdx);
     if (!nextEl) return;
 
     const prefersReduced =
@@ -357,10 +356,9 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
   };
 
   const handleCollapseToTop = () => {
-    // Pause scroll-reveal triggers while smoothly scrolling back to top so row 3 never peeks/re-opens
     collapseGuardUntilRef.current = Date.now() + 800;
     setForceAllRevealed(false);
-    setRevealedRows(new Set());
+    setRevealedCards(new Set());
     setResetEpoch((e) => e + 1);
 
     const prefersReduced =
@@ -374,57 +372,62 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
 
   return (
     <section ref={sectionRef} aria-label="Boss Quest Görevleri" className="space-y-4">
-      {rows.map((rowQuests, rowIdx) => {
-        const isInitialRow = rowIdx < INITIAL_VISIBLE_ROWS;
-        const isRevealed = !isInitialRow && (forceAllRevealed || revealedRows.has(rowIdx));
-        const cardState = isInitialRow
-          ? "static"
-          : isRevealed
-            ? "revealed"
-            : "hidden";
+      {rows.map((rowQuests, rowIdx) => (
+        <div
+          key={`quest-row-${rowIdx}-${resetEpoch}`}
+          className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+        >
+          {rowQuests.map((quest, colIdx) => {
+            const globalIdx = rowIdx * ROW_SIZE + colIdx;
+            const isInitial = globalIdx < INITIAL_VISIBLE_COUNT;
+            const isRevealed =
+              !isInitial && (forceAllRevealed || revealedCards.has(globalIdx));
+            const cardState = isInitial
+              ? "static"
+              : isRevealed
+                ? "revealed"
+                : "hidden";
 
-        return (
-          <div
-            key={`quest-row-${rowIdx}-${resetEpoch}`}
-            data-row-index={rowIdx}
-            ref={(el) => {
-              if (el) {
-                rowRefs.current.set(rowIdx, el);
-              } else {
-                rowRefs.current.delete(rowIdx);
-              }
-            }}
-            className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
-          >
-            {rowQuests.map((quest, colIdx) => (
-              <div key={quest.questId} className="relative flex flex-col">
+            return (
+              <div
+                key={quest.questId}
+                data-card-index={globalIdx}
+                ref={(el) => {
+                  if (el) {
+                    cardRefs.current.set(globalIdx, el);
+                  } else {
+                    cardRefs.current.delete(globalIdx);
+                  }
+                }}
+                className="relative flex flex-col"
+              >
                 <QuestCard
                   quest={quest}
                   onInspectNode={onInspectNode}
                   state={cardState}
-                  delayMs={colIdx * 110}
+                  delayMs={colIdx * 100}
                 />
-                {!isInitialRow && (
+                {!isInitial && (
                   <QuestCardSkeleton
                     visible={cardState === "hidden"}
                     colIndex={colIdx}
                   />
                 )}
               </div>
-            ))}
-          </div>
-        );
-      })}
+            );
+          })}
+        </div>
+      ))}
 
       {/* Sticky Scroll-to-Reveal Action Pill — floats at viewport bottom while more quests await */}
-      {rows.length > INITIAL_VISIBLE_ROWS && (
+      {quests.length > INITIAL_VISIBLE_COUNT && (
         <div className="pointer-events-none sticky bottom-4 z-20 flex justify-center pt-2 sm:bottom-5">
           <div className="pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-card/92 px-3 py-2 shadow-[0_10px_30px_-10px_rgba(20,18,14,0.16)] backdrop-blur-md sm:px-3.5">
             {remaining > 0 ? (
               <>
                 <button
                   type="button"
-                  onClick={handleScrollToNextRow}
+                  onClick={handleScrollToNextCard}
                   className="group tactile-press focus-ring inline-flex min-h-[34px] items-center gap-2 rounded-xl bg-emerald-50/90 px-3 py-1.5 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/90"
                 >
                   <ChevronsDown
@@ -464,7 +467,7 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
               </span>
             )}
 
-            {hasExpandedRows && (
+            {hasExpandedCards && (
               <button
                 type="button"
                 onClick={handleCollapseToTop}

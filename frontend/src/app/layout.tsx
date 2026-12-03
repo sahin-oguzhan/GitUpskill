@@ -21,6 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://techtree.dev"
+  ),
   title: "TechTree — GitHub Yetenek Ağacı ve Geliştirici Kartı",
   description:
     "GitHub repolarından otomatik bağlı Skill Tree haritası, Boss Quest görevleri ve 6 aşamalı çerçeve evrimi geliştirici kartı üretin.",
