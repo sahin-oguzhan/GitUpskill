@@ -6,9 +6,8 @@ import {
   ChevronDown,
   Code2,
   Copy,
-  ExternalLink,
+  Info,
   Link2,
-  MessageCircle,
   Share2,
 } from "lucide-react";
 
@@ -16,6 +15,48 @@ interface ReadmeEmbedCardProps {
   githubUsername: string;
   demoKey?: string | null;
   selectedTitleId?: string | null;
+}
+
+function WhatsAppBrandIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M16.03 3C8.85 3 3.02 8.83 3.02 16.01c0 2.55.74 4.94 2.01 6.95L3.35 29l6.24-1.64a12.95 12.95 0 0 0 6.44 1.66c7.18 0 13.01-5.83 13.01-13.01C29.04 8.83 23.21 3 16.03 3Z"
+        fill="#25D366"
+      />
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M16.03 5.4c-5.85 0-10.61 4.76-10.61 10.61 0 2.15.65 4.16 1.76 5.83l.28.43-.96 3.51 3.6-.94.41.24a10.56 10.56 0 0 0 5.52 1.54c5.85 0 10.61-4.76 10.61-10.61 0-5.85-4.76-10.61-10.61-10.61Zm6.18 15.05c-.26.73-1.52 1.4-2.1 1.48-.54.08-1.23.11-1.99-.13-.46-.15-1.05-.34-1.8-.67-3.17-1.37-5.24-4.56-5.4-4.77-.16-.21-1.29-1.72-1.29-3.28 0-1.56.82-2.33 1.11-2.65.29-.32.63-.4.84-.4h.61c.19 0 .46-.07.72.55.26.64.91 2.22.99 2.38.08.16.13.35.02.56-.1.21-.16.34-.32.53-.16.19-.34.42-.48.56-.16.16-.33.34-.14.66.19.32.84 1.39 1.81 2.25 1.25 1.11 2.3 1.46 2.62 1.62.32.16.5.13.69-.08.19-.21.81-.94 1.03-1.26.22-.32.43-.27.72-.16.29.11 1.87.88 2.19 1.04.32.16.53.24.61.37.08.13.08.77-.18 1.5Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
+function LinkedInBrandIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M20.45 2H3.55A1.55 1.55 0 0 0 2 3.55v16.9A1.55 1.55 0 0 0 3.55 22h16.9A1.55 1.55 0 0 0 22 20.45V3.55A1.55 1.55 0 0 0 20.45 2Z"
+        fill="#0A66C2"
+      />
+      <path
+        d="M7.94 19H5.06V9.75h2.88V19ZM6.5 8.49a1.67 1.67 0 1 1 0-3.34 1.67 1.67 0 0 1 0 3.34ZM19 19h-2.88v-4.5c0-1.07-.02-2.45-1.49-2.45-1.5 0-1.73 1.17-1.73 2.38V19h-2.88V9.75h2.76v1.26h.04c.38-.73 1.32-1.5 2.72-1.5 2.91 0 3.45 1.92 3.45 4.41V19Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
 }
 
 export function ReadmeEmbedCard({
@@ -37,13 +78,22 @@ export function ReadmeEmbedCard({
   }, []);
 
   const demoParam = demoKey ? `&demo=${encodeURIComponent(demoKey)}` : "";
-  const titleParam = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
-  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${demoParam}${titleParam}`;
-  const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}`;
+  const titleParam = selectedTitleId
+    ? `&title=${encodeURIComponent(selectedTitleId)}`
+    : "";
+  const cardTitleParam = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
 
-  const shareMessage = `@${githubUsername} TechTree geliştirici yetenek ağacı ve kartıma göz at: ${profileUrl}`;
+  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${demoParam}${cardTitleParam}`;
+  const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}${demoParam}${titleParam}`;
+
+  const shareMessage = `@${githubUsername} TechTree geliştirici kartıma ve yetenek ağacıma göz at!\n${profileUrl}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
-  const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(profileUrl)}`;
+  const linkedinUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(shareMessage)}`;
+
+  const isLocalOrigin =
+    origin.includes("localhost") ||
+    origin.includes("127.0.0.1") ||
+    origin.startsWith("http://192.168.");
 
   const embedSnippet =
     embedFormat === "markdown"
@@ -91,9 +141,6 @@ export function ReadmeEmbedCard({
             >
               Paylaş
             </h2>
-            <p className="truncate text-[11px] text-muted-foreground">
-              Profil linki, WhatsApp, LinkedIn &amp; GitHub README
-            </p>
           </div>
         </div>
 
@@ -142,25 +189,25 @@ export function ReadmeEmbedCard({
               )}
             </button>
 
-            {/* 2. WhatsApp Share */}
+            {/* 2. WhatsApp Share with Brand Logo */}
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="tactile-press focus-ring flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-emerald-300/70 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-900 transition-colors hover:bg-emerald-100/80"
+              className="tactile-press focus-ring flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-emerald-300/70 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-100/80"
             >
-              <MessageCircle className="h-3.5 w-3.5 text-emerald-700" strokeWidth={1.9} aria-hidden="true" />
+              <WhatsAppBrandIcon className="h-5 w-5 shrink-0" />
               <span>WhatsApp</span>
             </a>
 
-            {/* 3. LinkedIn Share */}
+            {/* 3. LinkedIn Share with Brand Logo + Pre-filled Post Text & Link */}
             <a
               href={linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="tactile-press focus-ring flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-blue-300/70 bg-blue-50/75 px-3 py-2 text-xs font-semibold text-blue-900 transition-colors hover:bg-blue-100/80"
+              className="tactile-press focus-ring flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-blue-300/70 bg-blue-50/75 px-3 py-2 text-xs font-semibold text-blue-950 transition-colors hover:bg-blue-100/80"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-blue-700" strokeWidth={1.9} aria-hidden="true" />
+              <LinkedInBrandIcon className="h-5 w-5 shrink-0" />
               <span>LinkedIn</span>
             </a>
 
@@ -206,6 +253,16 @@ export function ReadmeEmbedCard({
               {copiedKey === "link" ? "Kopyalandı" : "Kopyala"}
             </button>
           </div>
+
+          {/* Honest Localhost OG Crawler Note */}
+          {isLocalOrigin && (
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
+              <span>
+                Kart önizleme görseli (<code className="font-mono text-[10px]">og:image</code>) eklendi; WhatsApp ve LinkedIn önizleme kartları site canlı bir HTTPS alan adına yayınlandığında otomatik görünür (dış sunucular localhost&apos;a erişemez).
+              </span>
+            </p>
+          )}
 
           {/* Expandable GitHub README Markdown / HTML Snippet */}
           {readmeOpen && (
