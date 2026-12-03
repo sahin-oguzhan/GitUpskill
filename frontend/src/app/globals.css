@@ -227,6 +227,33 @@
     animation: drawer-slide-in 280ms var(--ease-drawer) both;
   }
 
+  /* Two-developer Compare analysis intro & smooth result reveal */
+  .compare-vs-pulse {
+    animation: compare-vs-breathe 900ms ease-in-out infinite;
+  }
+
+  .compare-progress-fill {
+    animation: compare-progress-sweep 1550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .compare-step-enter {
+    animation: compare-step-fade 240ms var(--ease-out) both;
+  }
+
+  .compare-result-enter {
+    animation: compare-result-reveal 360ms var(--ease-out) both;
+  }
+
+  .compare-bar-fill {
+    transform-origin: left center;
+    animation: compare-bar-grow 1650ms cubic-bezier(0.08, 0.92, 0.18, 1) both;
+    will-change: transform;
+  }
+
+  .compare-winner-pop {
+    animation: compare-winner-badge 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
   @keyframes rank-orbit-spin {
     from {
       transform: translate(-50%, -50%) rotate(0deg);
@@ -433,6 +460,69 @@
     }
   }
 
+  @keyframes compare-vs-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.2);
+    }
+    50% {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+    }
+  }
+
+  @keyframes compare-progress-sweep {
+    from {
+      width: 8%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+
+  @keyframes compare-result-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes compare-step-fade {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes compare-bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes compare-winner-badge {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.86);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tactile-press:not(:disabled):active {
       transform: none;
@@ -467,7 +557,13 @@
     .podium-rank-bar,
     .podium-rank-aura,
     .drawer-backdrop-enter,
-    .drawer-panel-enter {
+    .drawer-panel-enter,
+    .compare-vs-pulse,
+    .compare-progress-fill,
+    .compare-step-enter,
+    .compare-result-enter,
+    .compare-bar-fill,
+    .compare-winner-pop {
       animation: none;
     }
 

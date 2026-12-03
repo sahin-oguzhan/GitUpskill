@@ -5,6 +5,7 @@ import {
   AlertCircle,
   ArrowLeftRight,
   CheckCircle2,
+  Crown,
   GitCompareArrows,
   Loader2,
   Search,
@@ -75,6 +76,12 @@ const QUICK_DEMO_HANDLES: { handle: string; label: string }[] = [
   { handle: "tj", label: "Bronze" },
 ];
 
+const ANALYSIS_STEPS = [
+  "Yetenek ağaçları & dallar taranıyor...",
+  "Kategori derinliği & XP ağırlıkları hesaplanıyor...",
+  "Kazanan profil belirleniyor...",
+] as const;
+
 function formatXp(xp: number): string {
   return new Intl.NumberFormat("tr-TR").format(xp);
 }
@@ -119,8 +126,18 @@ export function ComparePanel({
   const [inputError, setInputError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoadingRight, setIsLoadingRight] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisStep, setAnalysisStep] = useState(0);
+  const [winnerRevealed, setWinnerRevealed] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const resultsTopRef = useRef<HTMLDivElement>(null);
+  const lastAnalyzedPairRef = useRef<string | null>(null);
+
+  const pairSignature = rightSnapshot
+    ? `${leftSnapshot.canonicalUsername}:${rightSnapshot.canonicalUsername}:${rightSnapshot.snapshotId}`
+    : null;
 
   useEffect(() => {
     if (rightSnapshot) {
@@ -129,6 +146,89 @@ export function ComparePanel({
       setInputError(null);
     }
   }, [rightSnapshot]);
+
+  useEffect(() => {
+    if (!pairSignature) {
+      lastAnalyzedPairRef.current = null;
+      setIsAnalyzing(false);
+      setAnalysisStep(0);
+      setWinnerRevealed(false);
+      return;
+    }
+
+    if (lastAnalyzedPairRef.current === pairSignature) {
+      return;
+    }
+    lastAnalyzedPairRef.current = pairSignature;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      setIsAnalyzing(false);
+      setWinnerRevealed(true);
+      window.requestAnimationFrame(() => {
+        stageRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+      });
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setAnalysisStep(0);
+    setWinnerRevealed(false);
+
+    // Scroll cleanly to the analysis card when duel begins
+    const scrollIntroTimer = window.setTimeout(() => {
+      stageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+
+    const step1Timer = window.setTimeout(() => setAnalysisStep(1), 520);
+    const step2Timer = window.setTimeout(() => setAnalysisStep(2), 1040);
+    const doneTimer = window.setTimeout(() => {
+      setIsAnalyzing(false);
+    }, 1580);
+
+    return () => {
+      window.clearTimeout(scrollIntroTimer);
+      window.clearTimeout(step1Timer);
+      window.clearTimeout(step2Timer);
+      window.clearTimeout(doneTimer);
+    };
+  }, [pairSignature]);
+
+  // Once results appear, scroll to align summary cards + category bars and wait for bar fill before crowning the winner
+  useEffect(() => {
+    if (isAnalyzing || !rightSnapshot) {
+      return;
+    }
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      setWinnerRevealed(true);
+      return;
+    }
+
+    const scrollResultsTimer = window.setTimeout(() => {
+      resultsTopRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 80);
+
+    // Last category bar finishes at ~200ms + (5 * 60ms) + 1650ms ≈ 2150ms
+    const winnerTimer = window.setTimeout(() => {
+      setWinnerRevealed(true);
+    }, 2050);
+
+    return () => {
+      window.clearTimeout(scrollResultsTimer);
+      window.clearTimeout(winnerTimer);
+    };
+  }, [isAnalyzing, rightSnapshot, pairSignature]);
 
   const loadTargetUser = async (rawHandle: string) => {
     setLoadError(null);
@@ -232,7 +332,7 @@ export function ComparePanel({
             <div className="flex items-center gap-2 rounded-xl border border-input bg-[#F6F5F0] p-1.5 focus-within:border-emerald-600 focus-within:bg-card focus-within:ring-2 focus-within:ring-emerald-600/15">
               <span
                 aria-hidden="true"
-                className="pl-2 font-mono text-xs text-muted-foreground"
+                className="shrink-0 whitespace-nowrap pl-2 font-mono text-xs text-muted-foreground"
               >
                 vs @
               </span>
@@ -350,8 +450,76 @@ export function ComparePanel({
         </div>
       )}
 
-      {/* Loading State */}
-      {isLoadingRight && <CompareSkeleton />}
+      {/* Scroll anchor for centering analysis & results */}
+      <div ref={stageRef} className="scroll-mt-6 space-y-5">
+        {/* Loading State */}
+        {isLoadingRight && <CompareSkeleton />}
+
+        {/* 1580ms Compare Analysis Intro Screen */}
+        {!isLoadingRight && rightSnapshot && isAnalyzing && (
+          <div
+            key={pairSignature}
+            role="status"
+            aria-live="polite"
+            className="surface-paper rounded-2xl bg-card px-6 py-10 text-center space-y-5"
+          >
+          <div className="flex items-center justify-center gap-4 sm:gap-7">
+            <div className="flex flex-col items-center gap-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
+              <img
+                src={getGitHubAvatarUrl(leftSnapshot.githubUsername, 96)}
+                alt=""
+                width={52}
+                height={52}
+                referrerPolicy="no-referrer"
+                className="h-12 w-12 rounded-full object-cover ring-2 ring-emerald-600/45 sm:h-14 sm:w-14"
+              />
+              <span className="font-mono text-xs font-semibold text-foreground">
+                @{leftSnapshot.githubUsername}
+              </span>
+            </div>
+
+            <span className="compare-vs-pulse inline-flex h-10 w-10 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-50 font-display text-xs font-bold text-emerald-900">
+              VS
+            </span>
+
+            <div className="flex flex-col items-center gap-1.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
+              <img
+                src={getGitHubAvatarUrl(rightSnapshot.githubUsername, 96)}
+                alt=""
+                width={52}
+                height={52}
+                referrerPolicy="no-referrer"
+                className="h-12 w-12 rounded-full object-cover ring-2 ring-blue-600/45 sm:h-14 sm:w-14"
+              />
+              <span className="font-mono text-xs font-semibold text-foreground">
+                @{rightSnapshot.githubUsername}
+              </span>
+            </div>
+          </div>
+
+          <div className="mx-auto max-w-sm space-y-2.5">
+            <div
+              aria-hidden="true"
+              className="h-1.5 w-full overflow-hidden rounded-full bg-secondary"
+            >
+              <div className="compare-progress-fill h-full rounded-full bg-gradient-to-r from-emerald-600 via-teal-500 to-blue-600" />
+            </div>
+            <div className="flex items-center justify-center gap-2 min-h-[20px]">
+              <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+                {analysisStep + 1}/{ANALYSIS_STEPS.length}
+              </span>
+              <p
+                key={analysisStep}
+                className="compare-step-enter text-xs font-medium text-muted-foreground"
+              >
+                {ANALYSIS_STEPS[analysisStep]}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Empty State when @userB not chosen yet */}
       {!isLoadingRight && !rightSnapshot && (
@@ -373,145 +541,233 @@ export function ComparePanel({
       )}
 
       {/* Full Side-by-Side Comparison */}
-      {!isLoadingRight && rightSnapshot && comparison && rightBadge && (
-        <div className="space-y-5">
+      {!isLoadingRight && !isAnalyzing && rightSnapshot && comparison && rightBadge && (() => {
+        const leftWins = winnerRevealed && comparison.xpDiff > 0;
+        const rightWins = winnerRevealed && comparison.xpDiff < 0;
+        const isTie = winnerRevealed && comparison.xpDiff === 0;
+
+        return (
+        <div ref={resultsTopRef} className="compare-result-enter scroll-mt-5 space-y-5">
           {sameUserWarning && (
             <div className="rounded-xl border border-amber-300/70 bg-amber-50/80 px-4 py-2 text-xs text-amber-900">
               Aynı kullanıcı adını karşılaştırıyorsunuz; farklı bir geliştirici seçerek yetenek farklarını görebilirsiniz.
             </div>
           )}
 
-          {/* Top Summary Cards + Center Diff Strip */}
+          {/* Top Summary Cards + Center Diff Strip (consistent Golden-Amber Winner styling) */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
             {/* Left Developer Card (@userA) */}
-            <div className="surface-paper flex flex-col justify-between rounded-2xl bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
-                  <img
-                    src={getGitHubAvatarUrl(leftSnapshot.githubUsername, 88)}
-                    alt=""
-                    width={46}
-                    height={46}
-                    referrerPolicy="no-referrer"
-                    className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-emerald-600/35"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                      Aktif Profil
+            <div
+              className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-card transition-all ${
+                leftWins
+                  ? "border-amber-400/85 shadow-[0_12px_30px_-12px_rgba(217,119,6,0.3)]"
+                  : rightWins
+                    ? "border-border opacity-90 shadow-[0_1px_2px_rgba(20,18,14,0.04)]"
+                    : "border-border shadow-[0_1px_2px_rgba(20,18,14,0.04)]"
+              }`}
+            >
+              {leftWins && (
+                <div
+                  aria-hidden="true"
+                  className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500"
+                />
+              )}
+              <div className="flex flex-1 flex-col justify-between p-5 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
+                    <img
+                      src={getGitHubAvatarUrl(leftSnapshot.githubUsername, 88)}
+                      alt=""
+                      width={46}
+                      height={46}
+                      referrerPolicy="no-referrer"
+                      className={`h-11 w-11 shrink-0 rounded-full object-cover ring-2 ${
+                        leftWins ? "ring-amber-400" : "ring-border"
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                        <span>Aktif Profil</span>
+                      </span>
+                      <p className="truncate font-mono text-sm font-bold text-foreground">
+                        @{leftSnapshot.githubUsername}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {leftWins && (
+                      <span className="compare-winner-pop inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-xs">
+                        <Crown className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
+                        <span>Galip</span>
+                      </span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${leftBadge.badge}`}
+                    >
+                      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${leftBadge.dot}`} />
+                      <span>{leftSnapshot.characterRank.titleTr}</span>
                     </span>
-                    <p className="truncate font-mono text-sm font-bold text-foreground">
-                      @{leftSnapshot.githubUsername}
+                  </div>
+                </div>
+
+                <div
+                  className={`grid grid-cols-3 gap-2 rounded-xl border p-3 text-center ${
+                    leftWins
+                      ? "border-amber-200/85 bg-amber-50/45"
+                      : "border-border bg-[#F6F5F0]"
+                  }`}
+                >
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Toplam XP</p>
+                    <p
+                      className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${
+                        leftWins ? "text-amber-700" : "text-foreground"
+                      }`}
+                    >
+                      {formatXp(leftSnapshot.totalXp)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seviye</p>
+                    <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                      {leftSnapshot.level}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Yetkinlik</p>
+                    <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                      {leftSnapshot.unlockedNodesCount}/{leftSnapshot.totalNodesCount}
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${leftBadge.badge}`}
-                >
-                  <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${leftBadge.dot}`} />
-                  <span>{leftSnapshot.characterRank.titleTr}</span>
-                </span>
+                <p className="text-[11px] text-muted-foreground tabular-nums">
+                  Taranan depo: <strong className="font-semibold text-foreground">{leftSnapshot.scannedRepositories.length}</strong>
+                </p>
               </div>
-
-              <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-[#F6F5F0] p-3 text-center">
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Toplam XP</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                    {formatXp(leftSnapshot.totalXp)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seviye</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                    Lv. {leftSnapshot.level}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Yetkinlik</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                    {leftSnapshot.unlockedNodesCount}/{leftSnapshot.totalNodesCount}
-                  </p>
-                </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground tabular-nums">
-                Taranan depo: <strong className="font-semibold text-foreground">{leftSnapshot.scannedRepositories.length}</strong>
-              </p>
             </div>
 
-            {/* Center VS + XP Diff Pill */}
+            {/* Center VS + Duel Result Pill */}
             <div className="flex flex-row items-center justify-center gap-3 lg:flex-col lg:px-2">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card font-display text-xs font-bold text-foreground shadow-xs">
                 VS
               </span>
-              <div className="surface-paper rounded-xl bg-card px-3 py-2 text-center">
+              <div className="surface-paper rounded-xl bg-card px-3.5 py-2 text-center min-w-[140px]">
                 <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  XP Farkı
+                  Düello Sonucu
                 </p>
-                {comparison.xpDiff === 0 ? (
-                  <p className="mt-0.5 font-mono text-xs font-bold text-foreground">Eşit</p>
+                {!winnerRevealed ? (
+                  <p className="mt-0.5 font-mono text-xs font-medium text-muted-foreground">
+                    Hesaplanıyor...
+                  </p>
+                ) : isTie ? (
+                  <p className="compare-winner-pop mt-0.5 font-mono text-xs font-bold text-foreground">
+                    Berabere
+                  </p>
                 ) : (
-                  <p className="mt-0.5 font-mono text-xs font-bold tabular-nums text-emerald-700">
-                    {comparison.xpDiff > 0
-                      ? `@${leftSnapshot.githubUsername} +${formatXp(comparison.xpDiff)}`
-                      : `@${rightSnapshot.githubUsername} +${formatXp(Math.abs(comparison.xpDiff))}`}
+                  <p className="compare-winner-pop mt-0.5 inline-flex items-center justify-center gap-1 font-mono text-xs font-bold tabular-nums text-amber-700">
+                    <Trophy className="h-3 w-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                    <span>
+                      {leftWins
+                        ? `@${leftSnapshot.githubUsername} +${formatXp(comparison.xpDiff)} XP`
+                        : `@${rightSnapshot.githubUsername} +${formatXp(Math.abs(comparison.xpDiff))} XP`}
+                    </span>
                   </p>
                 )}
               </div>
             </div>
 
             {/* Right Developer Card (@userB) */}
-            <div className="surface-paper flex flex-col justify-between rounded-2xl bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
-                  <img
-                    src={getGitHubAvatarUrl(rightSnapshot.githubUsername, 88)}
-                    alt=""
-                    width={46}
-                    height={46}
-                    referrerPolicy="no-referrer"
-                    className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-blue-500/35"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-700">
-                      Karşılaştırılan
+            <div
+              className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-card transition-all ${
+                rightWins
+                  ? "border-amber-400/85 shadow-[0_12px_30px_-12px_rgba(217,119,6,0.3)]"
+                  : leftWins
+                    ? "border-border opacity-90 shadow-[0_1px_2px_rgba(20,18,14,0.04)]"
+                    : "border-border shadow-[0_1px_2px_rgba(20,18,14,0.04)]"
+              }`}
+            >
+              {rightWins && (
+                <div
+                  aria-hidden="true"
+                  className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500"
+                />
+              )}
+              <div className="flex flex-1 flex-col justify-between p-5 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
+                    <img
+                      src={getGitHubAvatarUrl(rightSnapshot.githubUsername, 88)}
+                      alt=""
+                      width={46}
+                      height={46}
+                      referrerPolicy="no-referrer"
+                      className={`h-11 w-11 shrink-0 rounded-full object-cover ring-2 ${
+                        rightWins ? "ring-amber-400" : "ring-border"
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+                        <span>Karşılaştırılan</span>
+                      </span>
+                      <p className="truncate font-mono text-sm font-bold text-foreground">
+                        @{rightSnapshot.githubUsername}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {rightWins && (
+                      <span className="compare-winner-pop inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-xs">
+                        <Crown className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
+                        <span>Galip</span>
+                      </span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${rightBadge.badge}`}
+                    >
+                      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${rightBadge.dot}`} />
+                      <span>{rightSnapshot.characterRank.titleTr}</span>
                     </span>
-                    <p className="truncate font-mono text-sm font-bold text-foreground">
-                      @{rightSnapshot.githubUsername}
+                  </div>
+                </div>
+
+                <div
+                  className={`grid grid-cols-3 gap-2 rounded-xl border p-3 text-center ${
+                    rightWins
+                      ? "border-amber-200/85 bg-amber-50/45"
+                      : "border-border bg-[#F6F5F0]"
+                  }`}
+                >
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Toplam XP</p>
+                    <p
+                      className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${
+                        rightWins ? "text-amber-700" : "text-foreground"
+                      }`}
+                    >
+                      {formatXp(rightSnapshot.totalXp)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seviye</p>
+                    <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                      {rightSnapshot.level}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Yetkinlik</p>
+                    <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                      {rightSnapshot.unlockedNodesCount}/{rightSnapshot.totalNodesCount}
                     </p>
                   </div>
                 </div>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${rightBadge.badge}`}
-                >
-                  <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${rightBadge.dot}`} />
-                  <span>{rightSnapshot.characterRank.titleTr}</span>
-                </span>
+                <p className="text-[11px] text-muted-foreground tabular-nums">
+                  Taranan depo: <strong className="font-semibold text-foreground">{rightSnapshot.scannedRepositories.length}</strong>
+                </p>
               </div>
-
-              <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-[#F6F5F0] p-3 text-center">
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Toplam XP</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                    {formatXp(rightSnapshot.totalXp)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seviye</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                    Lv. {rightSnapshot.level}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Yetkinlik</p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
-                    {rightSnapshot.unlockedNodesCount}/{rightSnapshot.totalNodesCount}
-                  </p>
-                </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground tabular-nums">
-                Taranan depo: <strong className="font-semibold text-foreground">{rightSnapshot.scannedRepositories.length}</strong>
-              </p>
             </div>
           </div>
 
@@ -537,10 +793,11 @@ export function ComparePanel({
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {comparison.categories.map((cat) => {
+              {comparison.categories.map((cat, catIdx) => {
                 const maxCatXp = Math.max(1, cat.leftXp, cat.rightXp);
                 const leftPct = Math.round((cat.leftXp / maxCatXp) * 100);
                 const rightPct = Math.round((cat.rightXp / maxCatXp) * 100);
+                const barDelayMs = catIdx * 60;
 
                 return (
                   <div
@@ -552,12 +809,14 @@ export function ComparePanel({
                         {cat.labelTr}
                       </span>
                       <span className="text-[11px] font-medium text-muted-foreground">
-                        {cat.leader === "left" ? (
-                          <span className="text-emerald-700 font-semibold">
+                        {!winnerRevealed ? (
+                          <span>Ölçülüyor...</span>
+                        ) : cat.leader === "left" ? (
+                          <span className="compare-winner-pop inline-block text-emerald-700 font-semibold">
                             @{leftSnapshot.githubUsername} önde
                           </span>
                         ) : cat.leader === "right" ? (
-                          <span className="text-blue-700 font-semibold">
+                          <span className="compare-winner-pop inline-block text-blue-700 font-semibold">
                             @{rightSnapshot.githubUsername} önde
                           </span>
                         ) : (
@@ -573,8 +832,11 @@ export function ComparePanel({
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
                           <div
-                            className="h-full rounded-full bg-emerald-600 transition-[width] duration-400 ease-out"
-                            style={{ width: `${leftPct}%` }}
+                            className="compare-bar-fill h-full rounded-full bg-emerald-600"
+                            style={{
+                              width: `${leftPct}%`,
+                              animationDelay: `${160 + barDelayMs}ms`,
+                            }}
                           />
                         </div>
                         <span className="w-16 text-right font-semibold text-foreground">
@@ -588,8 +850,11 @@ export function ComparePanel({
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
                           <div
-                            className="h-full rounded-full bg-blue-600 transition-[width] duration-400 ease-out"
-                            style={{ width: `${rightPct}%` }}
+                            className="compare-bar-fill h-full rounded-full bg-blue-600"
+                            style={{
+                              width: `${rightPct}%`,
+                              animationDelay: `${230 + barDelayMs}ms`,
+                            }}
                           />
                         </div>
                         <span className="w-16 text-right font-semibold text-foreground">
@@ -603,41 +868,9 @@ export function ComparePanel({
             </div>
           </div>
 
-          {/* 3 Skill Intersection Groups */}
+          {/* 3 Skill Intersection Groups — aligned with Left (@userA) | Center (Shared) | Right (@userB) */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {/* Shared Skills */}
-            <div className="surface-paper rounded-2xl bg-card p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" strokeWidth={2} aria-hidden="true" />
-                  <h3 className="font-display text-sm font-bold text-foreground">
-                    Ortak Yetkinlikler
-                  </h3>
-                </div>
-                <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-foreground">
-                  {comparison.sharedSkills.length}
-                </span>
-              </div>
-
-              {comparison.sharedSkills.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Ortak açık yetkinlik yok.</p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {comparison.sharedSkills.map((skill) => (
-                    <span
-                      key={skill.id}
-                      title={`${skill.name}: @${leftSnapshot.githubUsername} ${skill.leftXp} XP vs @${rightSnapshot.githubUsername} ${skill.rightXp} XP`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 text-xs text-foreground"
-                    >
-                      <SkillLogo skillId={skill.id} size={15} />
-                      <span className="font-medium">{skill.name}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Only Left User */}
+            {/* Left Column: Only Left User (@userA) */}
             <div className="surface-paper rounded-2xl bg-card p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -671,7 +904,39 @@ export function ComparePanel({
               )}
             </div>
 
-            {/* Only Right User */}
+            {/* Center Column: Shared Skills */}
+            <div className="surface-paper rounded-2xl bg-card p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+                  <h3 className="font-display text-sm font-bold text-foreground">
+                    Ortak Yetkinlikler
+                  </h3>
+                </div>
+                <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-foreground">
+                  {comparison.sharedSkills.length}
+                </span>
+              </div>
+
+              {comparison.sharedSkills.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Ortak açık yetkinlik yok.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {comparison.sharedSkills.map((skill) => (
+                    <span
+                      key={skill.id}
+                      title={`${skill.name}: @${leftSnapshot.githubUsername} ${skill.leftXp} XP vs @${rightSnapshot.githubUsername} ${skill.rightXp} XP`}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 text-xs text-foreground"
+                    >
+                      <SkillLogo skillId={skill.id} size={15} />
+                      <span className="font-medium">{skill.name}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right Column: Only Right User (@userB) */}
             <div className="surface-paper rounded-2xl bg-card p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -706,7 +971,9 @@ export function ComparePanel({
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
+      </div>
     </section>
   );
 }
