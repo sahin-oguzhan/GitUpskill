@@ -6,13 +6,23 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "scan_profiles")
+@Table(
+        name = "scan_profiles",
+        indexes = {
+                @Index(
+                        name = "idx_scan_profiles_leaderboard",
+                        columnList = "total_xp DESC, level DESC, unlocked_nodes_count DESC, last_scanned_at ASC"),
+                @Index(
+                        name = "idx_scan_profiles_rank_xp",
+                        columnList = "character_rank, total_xp DESC")
+        })
 public class ScanProfileEntity {
 
     @Id

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Activity,
@@ -11,11 +11,14 @@ import {
   Network,
   Play,
   Swords,
+  Trophy,
   UserCheck,
 } from "lucide-react";
 import {
   ApiClientError,
   fetchAuthStatus,
+  fetchPublicLeaderboard,
+  fetchPublicTechTree,
   fetchUserActivity,
   getApiBaseUrl,
   runPublicScan,
@@ -25,6 +28,7 @@ import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
 import {
   DEMO_PRESETS,
   findDemoPreset,
+  findDemoPresetByLeaderboardHandle,
   type DemoPresetKey,
 } from "@/lib/demo-presets";
 import {
@@ -40,10 +44,17 @@ import type {
 import { BossQuestsPanel } from "./BossQuestsPanel";
 import { CardTitlePicker } from "./CardTitlePicker";
 import { HolographicCard } from "./HolographicCard";
+import { LeaderboardPanel } from "./LeaderboardPanel";
+import { ProfileInspectorDrawer } from "./ProfileInspectorDrawer";
 import { ReadmeEmbedCard } from "./ReadmeEmbedCard";
 import { SkillTreeMap } from "./SkillTreeMap";
 
-type WorkspaceTab = "tree" | "quests" | "card";
+type WorkspaceTab = "tree" | "quests" | "card" | "leaderboard";
+
+interface InspectedProfileState {
+  snapshot: TechTreeSnapshotResponse;
+  demoKey: DemoPresetKey | null;
+}
 
 const RANK_CTA_STYLE: Record<
   CharacterRankCode,
@@ -69,9 +80,9 @@ const RANK_CTA_STYLE: Record<
     headerTierText: "text-amber-700",
   },
   PLATINUM: {
-    iconColor: "text-teal-600",
-    headerPillBorder: "border-teal-400/70 hover:border-teal-600",
-    headerTierText: "text-teal-700",
+    iconColor: "text-[#0891B2]",
+    headerPillBorder: "border-[#67E8F9]/80 hover:border-[#06B6D4]",
+    headerTierText: "text-[#0E7490]",
   },
   DIAMOND: {
     iconColor: "text-blue-600",
@@ -99,23 +110,25 @@ export function TechTreeWorkspace() {
       ? {
           ...defaultPreset.snapshot,
           githubUsername: validQueryUser.value,
-          canonicalUsername: validQueryUser.canonical ?? validQueryUser.value.toLowerCase(),
+          canonicalUsername:
+            validQueryUser.canonical ?? validQueryUser.value.toLowerCase(),
         }
       : defaultPreset.snapshot;
 
+  // User's own protected home profile state (never overwritten when inspecting Leaderboard profiles)
   const [usernameInput, setUsernameInput] = useState(initialQueryUser);
   const [inputError, setInputError] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("tree");
-  const [activeDemoKey, setActiveDemoKey] = useState<DemoPresetKey | null>(
+  const [homeDemoKey, setHomeDemoKey] = useState<DemoPresetKey | null>(
     defaultPreset.key
   );
-  const [snapshot, setSnapshot] = useState<TechTreeSnapshotResponse>(
+  const [homeSnapshot, setHomeSnapshot] = useState<TechTreeSnapshotResponse>(
     initialSnapshot
   );
-  const [activities, setActivities] = useState<ActivityEntry[]>(
+  const [homeActivities, setHomeActivities] = useState<ActivityEntry[]>(
     defaultPreset.activities
   );
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
@@ -125,8 +138,20 @@ export function TechTreeWorkspace() {
     getDefaultDeveloperTitleId(initialSnapshot)
   );
   const [titleManuallyCleared, setTitleManuallyCleared] = useState(false);
+
+  // Slide-over Profile Inspector Drawer state (Option A)
+  const [inspectedProfile, setInspectedProfile] =
+    useState<InspectedProfileState | null>(null);
+  const [drawerInitialView, setDrawerInitialView] = useState<"card" | "skills">(
+    "card"
+  );
+
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [liveStatusMessage, setLiveStatusMessage] = useState("");
+  const [leaderboardTotalCount, setLeaderboardTotalCount] = useState<
+    number | null
+  >(null);
+  const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -138,10 +163,34 @@ export function TechTreeWorkspace() {
         setAuthStatus(status);
       }
     });
+    fetchPublicLeaderboard({ page: 0, size: 1 })
+      .then((lb) => {
+        if (active) {
+          setLeaderboardTotalCount(lb.totalCount);
+        }
+      })
+      .catch(() => {
+        // Silent background badge prefetch — Leaderboard handles full error/demo states.
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  const handleReturnToHomeProfile = useCallback(
+    (targetTab?: "tree" | "quests" | "card") => {
+      setInspectedProfile(null);
+      if (targetTab) {
+        setActiveTab(targetTab);
+      } else if (activeTab === "leaderboard") {
+        setActiveTab("tree");
+      }
+      setLiveStatusMessage(
+        `Kendi profilinize dönüldü: @${homeSnapshot.githubUsername}.`
+      );
+    },
+    [activeTab, homeSnapshot.githubUsername]
+  );
 
   const handleSelectDemoPreset = (key: DemoPresetKey) => {
     const preset = DEMO_PRESETS.find((p) => p.key === key);
@@ -152,20 +201,26 @@ export function TechTreeWorkspace() {
         ? typedCheck.value
         : preset.snapshot.githubUsername;
 
-    setActiveDemoKey(preset.key);
+    setInspectedProfile(null);
+    setHomeDemoKey(preset.key);
     const nextSnapshot: TechTreeSnapshotResponse = {
       ...preset.snapshot,
       githubUsername: previewUsername,
       canonicalUsername: previewUsername.toLowerCase(),
     };
-    setSnapshot(nextSnapshot);
-    setActivities(preset.activities);
+    setHomeSnapshot(nextSnapshot);
+    setHomeActivities(preset.activities);
     setScanError(null);
     setInputError(null);
-    const firstUnlocked = preset.snapshot.nodes.find((n) => n.status === "UNLOCKED");
+    const firstUnlocked = preset.snapshot.nodes.find(
+      (n) => n.status === "UNLOCKED"
+    );
     setSelectedNodeId(firstUnlocked?.id ?? preset.snapshot.nodes[0]?.id ?? null);
     if (!titleManuallyCleared) {
       setSelectedTitleId(getDefaultDeveloperTitleId(nextSnapshot));
+    }
+    if (activeTab === "leaderboard") {
+      setActiveTab("tree");
     }
     setLiveStatusMessage(
       `Önizleme güncellendi: ${preset.labelTr} (@${previewUsername}, ${preset.snapshot.unlockedNodesCount}/${preset.snapshot.totalNodesCount} yetkinlik).`
@@ -196,8 +251,9 @@ export function TechTreeWorkspace() {
 
     try {
       const result = await runPublicScan(validation.value);
-      setActiveDemoKey(null);
-      setSnapshot(result);
+      setInspectedProfile(null);
+      setHomeDemoKey(null);
+      setHomeSnapshot(result);
       const firstUnlocked = result.nodes.find((n) => n.status === "UNLOCKED");
       setSelectedNodeId(firstUnlocked?.id ?? result.nodes[0]?.id ?? null);
       if (!titleManuallyCleared) {
@@ -205,7 +261,11 @@ export function TechTreeWorkspace() {
       }
 
       const feed = await fetchUserActivity(result.githubUsername);
-      setActivities(feed?.entries ?? []);
+      setHomeActivities(feed?.entries ?? []);
+      setLeaderboardRefreshKey((k) => k + 1);
+      if (activeTab === "leaderboard") {
+        setActiveTab("tree");
+      }
       setLiveStatusMessage(
         `${result.githubUsername} tarandı: ${result.unlockedNodesCount} düğüm açık, Seviye ${result.level} ${result.characterRank.titleTr}.`
       );
@@ -229,11 +289,65 @@ export function TechTreeWorkspace() {
     stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const rankCta = RANK_CTA_STYLE[snapshot.characterRank.code];
-  const miniAvatarUrl = getGitHubAvatarUrl(snapshot.githubUsername, 64);
-  const availableTitles = evaluateDeveloperTitles(snapshot);
+  const handleInspectLeaderboardProfile = useCallback(
+    async (
+      username: string,
+      targetTab: "tree" | "card" = "tree",
+      isDemoFallback = false
+    ) => {
+      // Clicking own already-loaded real profile jumps cleanly to own workspace tab
+      if (
+        !isDemoFallback &&
+        homeDemoKey === null &&
+        username.trim().toLowerCase() === homeSnapshot.canonicalUsername
+      ) {
+        setInspectedProfile(null);
+        setActiveTab(targetTab);
+        stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+
+      let nextInspected: InspectedProfileState;
+      if (isDemoFallback) {
+        const preset = findDemoPresetByLeaderboardHandle(username);
+        if (!preset) return;
+        nextInspected = {
+          snapshot: {
+            ...preset.snapshot,
+            githubUsername: username,
+            canonicalUsername: username.toLowerCase(),
+          },
+          demoKey: preset.key,
+        };
+      } else {
+        const loaded = await fetchPublicTechTree(username);
+        nextInspected = {
+          snapshot: loaded,
+          demoKey: null,
+        };
+      }
+
+      setDrawerInitialView(targetTab === "card" ? "card" : "skills");
+      setInspectedProfile(nextInspected);
+      setLiveStatusMessage(
+        `@${nextInspected.snapshot.githubUsername} profili inceleme panelinde açıldı.`
+      );
+    },
+    [homeDemoKey, homeSnapshot.canonicalUsername]
+  );
+
+  const handleFocusScanInput = useCallback(() => {
+    inputRef.current?.focus();
+    inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, []);
+
+  const homeRankCta = RANK_CTA_STYLE[homeSnapshot.characterRank.code];
+  const homeMiniAvatarUrl = getGitHubAvatarUrl(homeSnapshot.githubUsername, 64);
+
+  const availableTitles = evaluateDeveloperTitles(homeSnapshot);
   const activeTitle = selectedTitleId
-    ? (availableTitles.find((t) => t.id === selectedTitleId && t.unlocked) ?? null)
+    ? (availableTitles.find((t) => t.id === selectedTitleId && t.unlocked) ??
+      null)
     : null;
   const effectiveTitleId = activeTitle?.id ?? null;
 
@@ -252,44 +366,95 @@ export function TechTreeWorkspace() {
         İçeriğe atla
       </a>
 
-      {/* Clean Light Architectural Header */}
+      {/* Clean Light Architectural Header with Global Leaderboard Navigation */}
       <header className="border-b border-border bg-card/85 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
-              <GitBranch className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </span>
-            <span className="font-display text-base font-bold tracking-tight text-foreground">
-              TechTree
-            </span>
+          <div className="flex items-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              onClick={() => handleReturnToHomeProfile("tree")}
+              className="focus-ring inline-flex items-center gap-2.5 rounded-lg py-0.5 text-left"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <GitBranch className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span className="font-display text-base font-bold tracking-tight text-foreground">
+                TechTree
+              </span>
+            </button>
+
+            <span aria-hidden="true" className="h-4 w-px bg-border" />
+
+            {/* Global Leaderboard Nav Button */}
+            <nav aria-label="Ana navigasyon">
+              <button
+                type="button"
+                aria-current={activeTab === "leaderboard" ? "page" : undefined}
+                onClick={() => setActiveTab("leaderboard")}
+                className={`tactile-press focus-ring inline-flex min-h-[34px] items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  activeTab === "leaderboard"
+                    ? "bg-[#16181D] text-white shadow-xs"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                <Trophy className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                <span>Leaderboard</span>
+                {leaderboardTotalCount !== null && leaderboardTotalCount > 0 && (
+                  <span
+                    className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                      activeTab === "leaderboard"
+                        ? "bg-white/15 text-white"
+                        : "bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    {leaderboardTotalCount}
+                  </span>
+                )}
+              </button>
+            </nav>
           </div>
 
-          {/* Rank-Colored Mini Card Shortcut Pill + Optional OAuth */}
+          {/* User's OWN Rank-Colored Mini Profile Shortcut Pill + Optional OAuth */}
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setActiveTab("card")}
-              className={`tactile-press focus-ring hidden items-center gap-2 rounded-full border bg-card py-1 pl-1.5 pr-3 text-xs text-foreground shadow-sm transition-colors sm:inline-flex ${rankCta.headerPillBorder}`}
+              onClick={() =>
+                handleReturnToHomeProfile(
+                  activeTab === "leaderboard" ? "tree" : "card"
+                )
+              }
+              title={
+                activeTab === "leaderboard"
+                  ? `Kendi profiline dön (@${homeSnapshot.githubUsername})`
+                  : "İşlemci kartını aç"
+              }
+              className={`tactile-press focus-ring hidden items-center gap-2 rounded-full border bg-card py-1 pl-1.5 pr-3 text-xs text-foreground shadow-sm transition-colors sm:inline-flex ${homeRankCta.headerPillBorder}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar preview */}
               <img
-                src={miniAvatarUrl}
+                src={homeMiniAvatarUrl}
                 alt=""
                 width={20}
                 height={20}
                 referrerPolicy="no-referrer"
                 className="h-5 w-5 rounded-full object-cover ring-1 ring-black/10"
               />
-              <span className="font-mono font-medium">@{snapshot.githubUsername}</span>
+              <span className="font-mono font-medium">
+                @{homeSnapshot.githubUsername}
+              </span>
               <span className="text-muted-foreground">·</span>
-              <span className={`font-semibold ${rankCta.headerTierText}`}>
-                Lvl {snapshot.level} {snapshot.characterRank.titleTr}
+              <span className={`font-semibold ${homeRankCta.headerTierText}`}>
+                Lvl {homeSnapshot.level} {homeSnapshot.characterRank.titleTr}
               </span>
             </button>
 
             {authStatus?.authenticated && authStatus.user ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 font-mono text-xs text-foreground">
-                <UserCheck className="h-3.5 w-3.5 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
+                <UserCheck
+                  className="h-3.5 w-3.5 text-emerald-600"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>@{authStatus.user.githubUsername}</span>
               </span>
             ) : authStatus?.oauthEnabled ? (
@@ -316,11 +481,13 @@ export function TechTreeWorkspace() {
                 GitHub repolarından canlı yetenek ağacı.
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Kullanıcı adını yaz; <code className="font-mono text-xs text-foreground">pom.xml</code>,{" "}
+                Kullanıcı adını yaz;{" "}
+                <code className="font-mono text-xs text-foreground">pom.xml</code>,{" "}
                 <code className="font-mono text-xs text-foreground">Dockerfile</code>,{" "}
                 <code className="font-mono text-xs text-foreground">k8s</code> ve{" "}
-                <code className="font-mono text-xs text-foreground">*.tf</code> dosyalarından{" "}
-                Skill Tree haritan ve eksik dallar için Boss Quest görevlerin çıksın.
+                <code className="font-mono text-xs text-foreground">*.tf</code>{" "}
+                dosyalarından Skill Tree haritan ve eksik dallar için Boss Quest
+                görevlerin çıksın.
               </p>
             </div>
 
@@ -373,7 +540,11 @@ export function TechTreeWorkspace() {
                 </button>
               </div>
               {inputError && (
-                <p id="username-error" role="alert" className="text-xs font-medium text-red-600">
+                <p
+                  id="username-error"
+                  role="alert"
+                  className="text-xs font-medium text-red-600"
+                >
                   {inputError}
                 </p>
               )}
@@ -387,7 +558,11 @@ export function TechTreeWorkspace() {
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-800"
             >
               <span className="inline-flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-600" strokeWidth={1.75} aria-hidden="true" />
+                <AlertCircle
+                  className="h-4 w-4 shrink-0 text-red-600"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <span>{scanError}</span>
               </span>
               <button
@@ -401,13 +576,17 @@ export function TechTreeWorkspace() {
             </div>
           )}
 
-          {/* Clean Tab Bar + Quiet 6-Tier Demo Evolution Switcher on One Line */}
+          {/* Spacious 3-Tab Bar + Quiet 6-Tier Demo Evolution Switcher on One Line */}
           <div
             ref={stageRef}
             className="scroll-mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
           >
-            {/* Primary 3 View Tabs — Skill Tree is #1! */}
-            <div role="tablist" aria-label="TechTree görünümleri" className="flex flex-wrap items-center gap-1">
+            {/* Primary 3 View Tabs — Skill Tree, Boss Quests, Kartını Göster */}
+            <div
+              role="tablist"
+              aria-label="TechTree görünümleri"
+              className="flex flex-wrap items-center gap-1"
+            >
               <button
                 type="button"
                 role="tab"
@@ -428,7 +607,7 @@ export function TechTreeWorkspace() {
                       : "bg-secondary text-muted-foreground"
                   }`}
                 >
-                  {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount}
+                  {homeSnapshot.unlockedNodesCount}/{homeSnapshot.totalNodesCount}
                 </span>
               </button>
 
@@ -452,7 +631,7 @@ export function TechTreeWorkspace() {
                       : "bg-secondary text-muted-foreground"
                   }`}
                 >
-                  {snapshot.bossQuests.length}
+                  {homeSnapshot.bossQuests.length}
                 </span>
               </button>
 
@@ -477,7 +656,9 @@ export function TechTreeWorkspace() {
                   }`}
                 >
                   <Cpu
-                    className={`h-4 w-4 ${activeTab === "card" ? "text-white" : rankCta.iconColor}`}
+                    className={`h-4 w-4 ${
+                      activeTab === "card" ? "text-white" : homeRankCta.iconColor
+                    }`}
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
@@ -496,7 +677,8 @@ export function TechTreeWorkspace() {
                 Demo:
               </span>
               {DEMO_PRESETS.map((preset) => {
-                const isActive = activeDemoKey === preset.key;
+                const isActive =
+                  activeTab !== "leaderboard" && homeDemoKey === preset.key;
                 return (
                   <button
                     key={preset.key}
@@ -513,7 +695,11 @@ export function TechTreeWorkspace() {
                       aria-hidden="true"
                       className={`h-1.5 w-1.5 rounded-full ${preset.accentDot}`}
                     />
-                    <span>{preset.key === "grand-architect" ? "Grand Arch." : preset.labelTr}</span>
+                    <span>
+                      {preset.key === "grand-architect"
+                        ? "Grand Arch."
+                        : preset.labelTr}
+                    </span>
                   </button>
                 );
               })}
@@ -525,9 +711,9 @@ export function TechTreeWorkspace() {
         <div className="pt-6">
           {activeTab === "tree" && (
             <SkillTreeMap
-              nodes={snapshot.nodes}
-              edges={snapshot.edges}
-              bossQuests={snapshot.bossQuests}
+              nodes={homeSnapshot.nodes}
+              edges={homeSnapshot.edges}
+              bossQuests={homeSnapshot.bossQuests}
               selectedNodeId={selectedNodeId}
               onSelectNode={setSelectedNodeId}
             />
@@ -535,8 +721,21 @@ export function TechTreeWorkspace() {
 
           {activeTab === "quests" && (
             <BossQuestsPanel
-              quests={snapshot.bossQuests}
+              quests={homeSnapshot.bossQuests}
               onInspectNode={handleJumpToNode}
+            />
+          )}
+
+          {activeTab === "leaderboard" && (
+            <LeaderboardPanel
+              activeProfileUsername={
+                homeDemoKey === null ? homeSnapshot.githubUsername : null
+              }
+              isDemoMode={homeDemoKey !== null}
+              refreshTrigger={leaderboardRefreshKey}
+              onInspectProfile={handleInspectLeaderboardProfile}
+              onTotalCountChange={setLeaderboardTotalCount}
+              onFocusScanInput={handleFocusScanInput}
             />
           )}
 
@@ -544,8 +743,8 @@ export function TechTreeWorkspace() {
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
               <div className="min-w-0">
                 <HolographicCard
-                  snapshot={snapshot}
-                  demoKey={activeDemoKey}
+                  snapshot={homeSnapshot}
+                  demoKey={homeDemoKey}
                   selectedTitle={activeTitle}
                   selectedTitleId={effectiveTitleId}
                 />
@@ -559,8 +758,8 @@ export function TechTreeWorkspace() {
                 />
 
                 <ReadmeEmbedCard
-                  githubUsername={snapshot.githubUsername}
-                  demoKey={activeDemoKey}
+                  githubUsername={homeSnapshot.githubUsername}
+                  demoKey={homeDemoKey}
                   selectedTitleId={effectiveTitleId}
                 />
 
@@ -570,7 +769,11 @@ export function TechTreeWorkspace() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-emerald-600" strokeWidth={1.75} aria-hidden="true" />
+                      <Activity
+                        className="h-4 w-4 text-emerald-600"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                       <h2
                         id="activity-feed-heading"
                         className="font-display text-sm font-semibold tracking-tight text-foreground"
@@ -579,23 +782,34 @@ export function TechTreeWorkspace() {
                       </h2>
                     </div>
                     <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
-                      {activities.length} kayıt
+                      {homeActivities.length} kayıt
                     </span>
                   </div>
 
-                  {activities.length === 0 ? (
+                  {homeActivities.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
                       Bu profil için henüz kaydedilmiş olay yok.
                     </p>
                   ) : (
                     <ul className="divide-y divide-border">
-                      {activities.slice(0, 5).map((entry) => (
-                        <li key={entry.eventId} className="py-2.5 first:pt-0 last:pb-0 text-xs">
+                      {homeActivities.slice(0, 5).map((entry) => (
+                        <li
+                          key={entry.eventId}
+                          className="py-2.5 first:pt-0 last:pb-0 text-xs"
+                        >
                           <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground">
-                            <span className="font-semibold text-foreground">{entry.eventType}</span>
-                            <span>{new Date(entry.occurredAt).toLocaleDateString("tr-TR")}</span>
+                            <span className="font-semibold text-foreground">
+                              {entry.eventType}
+                            </span>
+                            <span>
+                              {new Date(entry.occurredAt).toLocaleDateString(
+                                "tr-TR"
+                              )}
+                            </span>
                           </div>
-                          <p className="mt-1 text-muted-foreground">{entry.summary}</p>
+                          <p className="mt-1 text-muted-foreground">
+                            {entry.summary}
+                          </p>
                         </li>
                       ))}
                     </ul>
@@ -606,6 +820,14 @@ export function TechTreeWorkspace() {
           )}
         </div>
       </main>
+
+      {/* Slide-Over Profile Inspector Drawer (Option A) */}
+      <ProfileInspectorDrawer
+        snapshot={inspectedProfile?.snapshot ?? null}
+        demoKey={inspectedProfile?.demoKey ?? null}
+        initialView={drawerInitialView}
+        onClose={() => setInspectedProfile(null)}
+      />
 
       <div role="status" aria-live="polite" className="sr-only">
         {liveStatusMessage}

@@ -3,6 +3,8 @@ import type {
   BossQuest,
   CharacterRankCode,
   EvaluatedSkillNode,
+  LeaderboardEntry,
+  LeaderboardResponse,
   NodeStatus,
   SkillCategory,
   SkillEdge,
@@ -736,7 +738,7 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
     key: "platinum",
     labelTr: "Platinum",
     levelRangeTr: "Lvl 7–8",
-    accentDot: "bg-teal-300",
+    accentDot: "bg-[#22D3EE]",
     snapshot: buildDemoSnapshot(
       "platinum",
       "octocat",
@@ -781,20 +783,20 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
       "octocat",
       ["TechTree", "event-mesh", "k8s-platform"],
       {
-        "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 370, "Maven project targeting Java 21"),
-        "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 430, "Spring Boot 3 with Actuator & Validation"),
-        "api-security": ev("TechTree", "backend/pom.xml", "POM_XML", 420, "Spring Security + Rate Limiting + OAuth"),
-        typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 330, "Strict TypeScript contracts"),
-        react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "React 19 interactive DAG UI"),
-        nextjs: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 420, "Next.js 15 App Router + @resvg/resvg-js"),
-        "tailwind-css": ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 320, "Tailwind CSS + Lucide token craft"),
-        postgresql: ev("TechTree", "backend/pom.xml", "POM_XML", 360, "PostgreSQL + Spring Data JPA"),
-        mongodb: ev("TechTree", "backend/pom.xml", "POM_XML", 340, "MongoDB DAG snapshot store"),
-        "apache-kafka": ev("event-mesh", "pom.xml", "POM_XML", 440, "Apache Kafka KRaft streaming"),
-        docker: ev("TechTree", "backend/Dockerfile", "DOCKERFILE", 400, "Multi-stage non-root Dockerfile"),
-        kubernetes: ev("k8s-platform", "infra/k8s/hpa.yaml", "KUBERNETES_MANIFEST", 460, "Kubernetes Deployment + HPA + Probes"),
-        "github-actions": ev("TechTree", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 350, "CI/CD pipeline with matrix builds"),
-        "automated-testing": ev("TechTree", "backend/pom.xml", "POM_XML", 360, "JUnit 5 + EmbeddedKafka + Testcontainers"),
+        "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 330, "Maven project targeting Java 21"),
+        "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 380, "Spring Boot 3 with Actuator & Validation"),
+        "api-security": ev("TechTree", "backend/pom.xml", "POM_XML", 370, "Spring Security + Rate Limiting + OAuth"),
+        typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 300, "Strict TypeScript contracts"),
+        react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 330, "React 19 interactive DAG UI"),
+        nextjs: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "Next.js 15 App Router + @resvg/resvg-js"),
+        "tailwind-css": ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 290, "Tailwind CSS + Lucide token craft"),
+        postgresql: ev("TechTree", "backend/pom.xml", "POM_XML", 320, "PostgreSQL + Spring Data JPA"),
+        mongodb: ev("TechTree", "backend/pom.xml", "POM_XML", 310, "MongoDB DAG snapshot store"),
+        "apache-kafka": ev("event-mesh", "pom.xml", "POM_XML", 390, "Apache Kafka KRaft streaming"),
+        docker: ev("TechTree", "backend/Dockerfile", "DOCKERFILE", 350, "Multi-stage non-root Dockerfile"),
+        kubernetes: ev("k8s-platform", "infra/k8s/hpa.yaml", "KUBERNETES_MANIFEST", 410, "Kubernetes Deployment + HPA + Probes"),
+        "github-actions": ev("TechTree", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 310, "CI/CD pipeline with matrix builds"),
+        "automated-testing": ev("TechTree", "backend/pom.xml", "POM_XML", 320, "JUnit 5 + EmbeddedKafka + Testcontainers"),
       }
     ),
     activities: [
@@ -802,14 +804,14 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
         eventId: "demo-evt-dia-2",
         eventType: "USER_LEVELED_UP",
         canonicalUsername: "octocat",
-        summary: "Evolved from Platinum to Diamond (Level 8 -> 10, 5370 XP)",
+        summary: "Evolved from Platinum to Diamond (Level 8 -> 10, 4780 XP)",
         occurredAt: "2026-11-29T20:00:02Z",
       },
       {
         eventId: "demo-evt-dia-1",
         eventType: "SCAN_COMPLETED",
         canonicalUsername: "octocat",
-        summary: "Scanned 3 repositories: 5370 XP (Level 10 — Diamond, 14 skills unlocked)",
+        summary: "Scanned 3 repositories: 4780 XP (Level 10 — Diamond, 14 skills unlocked)",
         occurredAt: "2026-11-29T20:00:00Z",
       },
     ],
@@ -869,8 +871,93 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
   },
 ];
 
-export function findDemoPreset(keyOrUsername?: string | null): DemoPresetOption | undefined {
-  if (!keyOrUsername) return undefined;
-  const normalized = keyOrUsername.trim().toLowerCase();
+const DEMO_LEADERBOARD_HANDLES: Record<DemoPresetKey, string> = {
+  "grand-architect": "octocat",
+  diamond: "torvalds",
+  platinum: "gaearon",
+  gold: "sindresorhus",
+  silver: "addyosmani",
+  bronze: "tj",
+};
+
+export function findDemoPreset(key?: string | null): DemoPresetOption | undefined {
+  if (!key) return undefined;
+  const normalized = key.trim().toLowerCase();
   return DEMO_PRESETS.find((p) => p.key === normalized);
+}
+
+export function findDemoPresetByLeaderboardHandle(
+  handle?: string | null
+): DemoPresetOption | undefined {
+  if (!handle) return undefined;
+  const normalized = handle.trim().toLowerCase();
+  return DEMO_PRESETS.find(
+    (p) =>
+      p.key === normalized ||
+      DEMO_LEADERBOARD_HANDLES[p.key].toLowerCase() === normalized
+  );
+}
+
+export function buildDemoLeaderboard(params: {
+  rank?: CharacterRankCode | "ALL";
+  q?: string;
+  page?: number;
+  size?: number;
+} = {}): LeaderboardResponse {
+  const safePage = Math.max(0, params.page ?? 0);
+  const safeSize = Math.max(1, Math.min(50, params.size ?? 20));
+  const normalizedSearch = params.q?.trim().replace(/^@/, "").toLowerCase() || "";
+
+  const allEntries = DEMO_PRESETS.map((preset) => {
+    const handle = DEMO_LEADERBOARD_HANDLES[preset.key];
+    const snap = preset.snapshot;
+    return {
+      githubUsername: handle,
+      canonicalUsername: handle.toLowerCase(),
+      totalXp: snap.totalXp,
+      level: snap.level,
+      characterRank: snap.characterRank,
+      unlockedNodesCount: snap.unlockedNodesCount,
+      totalNodesCount: snap.totalNodesCount,
+      scannedReposCount: snap.scannedRepositories.length,
+      lastScannedAt: snap.scannedAt,
+    };
+  })
+    .filter((item) => item.totalXp > 0)
+    .filter(
+      (item) => !params.rank || params.rank === "ALL" || item.characterRank.code === params.rank
+    )
+    .filter(
+      (item) =>
+        !normalizedSearch || item.canonicalUsername.includes(normalizedSearch)
+    )
+    .sort((a, b) => {
+      if (b.totalXp !== a.totalXp) return b.totalXp - a.totalXp;
+      if (b.level !== a.level) return b.level - a.level;
+      if (b.unlockedNodesCount !== a.unlockedNodesCount) {
+        return b.unlockedNodesCount - a.unlockedNodesCount;
+      }
+      const timeDiff =
+        new Date(a.lastScannedAt).getTime() - new Date(b.lastScannedAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      return a.canonicalUsername.localeCompare(b.canonicalUsername);
+    });
+
+  const totalCount = allEntries.length;
+  const start = safePage * safeSize;
+  const slice = allEntries.slice(start, start + safeSize);
+
+  const entries: LeaderboardEntry[] = slice.map((item, idx) => ({
+    rankPosition: start + idx + 1,
+    ...item,
+  }));
+
+  return {
+    entries,
+    totalCount,
+    page: safePage,
+    size: safeSize,
+    hasNext: start + slice.length < totalCount,
+    myEntry: null,
+  };
 }
