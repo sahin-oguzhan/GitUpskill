@@ -418,8 +418,8 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
 
       {/* Sticky Scroll-to-Reveal Action Pill — floats at viewport bottom while more quests await */}
       {rows.length > INITIAL_VISIBLE_ROWS && (
-        <div className="pointer-events-none sticky bottom-5 z-20 flex justify-center pt-2">
-          <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-card/92 px-3.5 py-2 shadow-[0_10px_30px_-10px_rgba(20,18,14,0.16)] backdrop-blur-md">
+        <div className="pointer-events-none sticky bottom-4 z-20 flex justify-center pt-2 sm:bottom-5">
+          <div className="pointer-events-auto inline-flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-card/92 px-3 py-2 shadow-[0_10px_30px_-10px_rgba(20,18,14,0.16)] backdrop-blur-md sm:px-3.5">
             {remaining > 0 ? (
               <>
                 <button

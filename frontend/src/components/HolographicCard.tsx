@@ -46,7 +46,7 @@ const RANK_CARD_CONFIG: Record<
     accentText: "text-[#F2CBA8]",
     primaryText: "text-white",
     mutedText: "text-[#E6D3C5]/85",
-    levelChip: "border-[#C8885B]/50 bg-[#C8885B]/18 text-[#F2CBA8]",
+    levelChip: "border-[#C8885B]/80 bg-[#332014]/90 text-[#F2CBA8]",
     busFrame: "border-[#C8885B]/35 bg-black/55",
     cellStartRgb: [148, 86, 46],
     cellEndRgb: [242, 203, 168],
@@ -67,7 +67,7 @@ const RANK_CARD_CONFIG: Record<
     accentText: "text-slate-200",
     primaryText: "text-white",
     mutedText: "text-slate-200/85",
-    levelChip: "border-slate-300/50 bg-slate-200/15 text-white",
+    levelChip: "border-[#CBD5E1]/80 bg-[#1E293B]/90 text-white",
     busFrame: "border-slate-300/35 bg-black/58",
     cellStartRgb: [148, 163, 184],
     cellEndRgb: [248, 250, 252],
@@ -88,7 +88,7 @@ const RANK_CARD_CONFIG: Record<
     accentText: "text-amber-300",
     primaryText: "text-white",
     mutedText: "text-amber-100/85",
-    levelChip: "border-amber-300/50 bg-amber-400/18 text-amber-200",
+    levelChip: "border-[#F59E0B]/80 bg-[#2D2109]/90 text-[#FEF08A]",
     busFrame: "border-amber-300/35 bg-black/60",
     cellStartRgb: [217, 119, 6],
     cellEndRgb: [254, 240, 138],
@@ -109,7 +109,7 @@ const RANK_CARD_CONFIG: Record<
     accentText: "text-teal-200",
     primaryText: "text-white",
     mutedText: "text-teal-50/85",
-    levelChip: "border-teal-300/50 bg-teal-400/18 text-teal-100",
+    levelChip: "border-[#2DD4BF]/80 bg-[#0C2B31]/90 text-[#CCFBF1]",
     busFrame: "border-teal-300/35 bg-black/60",
     cellStartRgb: [8, 145, 178],
     cellEndRgb: [153, 246, 228],
@@ -130,7 +130,7 @@ const RANK_CARD_CONFIG: Record<
     accentText: "text-sky-200",
     primaryText: "text-white",
     mutedText: "text-sky-100/85",
-    levelChip: "border-sky-300/50 bg-sky-400/18 text-sky-100",
+    levelChip: "border-[#60A5FA]/80 bg-[#0F234D]/90 text-[#E0F2FE]",
     busFrame: "border-sky-300/38 bg-black/60",
     cellStartRgb: [37, 99, 235],
     cellEndRgb: [186, 230, 253],
@@ -152,7 +152,7 @@ const RANK_CARD_CONFIG: Record<
     accentText: "text-purple-200",
     primaryText: "text-white",
     mutedText: "text-purple-100/85",
-    levelChip: "border-purple-400/55 bg-purple-500/20 text-purple-100",
+    levelChip: "border-[#A855F7]/80 bg-[#271242]/90 text-[#E9D5FF]",
     busFrame: "border-purple-400/40 bg-black/62",
     cellStartRgb: [147, 51, 234],
     cellEndRgb: [253, 230, 138],
@@ -264,7 +264,7 @@ export function HolographicCard({
   return (
     <section
       aria-labelledby="holo-card-heading"
-      className="surface-paper rounded-2xl bg-card p-5 space-y-4"
+      className="surface-paper rounded-2xl bg-card p-3.5 sm:p-5 space-y-3.5 sm:space-y-4"
     >
       <h2 id="holo-card-heading" className="sr-only">
         Geliştirici Kartı
@@ -291,7 +291,7 @@ export function HolographicCard({
       )}
 
       {/* Hardware Micro-PCB Socket Bay */}
-      <div className="relative rounded-xl border border-[#E7E5DE] bg-[#FAF9F5] p-4 sm:p-6">
+      <div className="relative rounded-xl border border-[#E7E5DE] bg-[#FAF9F5] p-2.5 sm:p-6">
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
           <MotherboardBackdrop rank={rankCode} />
         </div>
@@ -304,6 +304,7 @@ export function HolographicCard({
             onPointerLeave={handlePointerLeave}
             style={{
               aspectRatio: "960 / 595",
+              containerType: "inline-size",
               boxShadow: cfg.outerAura,
               transitionProperty: "transform, box-shadow",
               transitionDuration: "220ms",
@@ -420,63 +421,94 @@ export function HolographicCard({
               aria-hidden="true"
               style={{
                 left: "74.06%",
-                top: "24.6%",
+                top: "24.8%",
                 transform: "translate(-50%, -50%)",
                 textShadow: "0 1px 1px rgba(0, 0, 0, 0.88)",
+                gap: "clamp(3px, 0.75cqi, 7px)",
               }}
-              className="pointer-events-none absolute inline-flex select-none items-center gap-1.5 text-white/65"
+              className="pointer-events-none absolute inline-flex select-none items-center text-white/70"
             >
               <GitBranch
-                className="h-2.5 w-2.5 sm:h-3 sm:w-3 opacity-85"
+                style={{
+                  width: "clamp(8px, 1.46cqi, 14px)",
+                  height: "clamp(8px, 1.46cqi, 14px)",
+                }}
+                className="shrink-0 opacity-90"
                 strokeWidth={2.2}
               />
-              <span className="font-mono text-[8.5px] font-bold uppercase tracking-[0.26em] sm:text-[10.5px]">
+              <span
+                style={{
+                  fontSize: "clamp(6.5px, 1.30cqi, 12.5px)",
+                  letterSpacing: "0.24em",
+                }}
+                className="font-mono font-bold uppercase leading-none"
+              >
                 TECHTREE
               </span>
             </div>
 
-            {/* 6. LEFT BRUSHED-METAL IHS CONTENT ZONE (Identity + Enlarged Personal Title + Summary Stats) */}
+            {/* 6. LEFT BRUSHED-METAL IHS CONTENT ZONE — 1:1 cqi proportions matching 960x595 SVG */}
             <div
               style={{
-                left: "14.5%",
-                top: "20%",
-                width: "44.5%",
-                height: "47.5%",
+                left: "14.58%",
+                top: "23.2%",
+                width: "45.5%",
+                height: "41.8%",
               }}
-              className="absolute flex flex-col justify-between"
+              className="absolute flex min-w-0 flex-col justify-between"
             >
               {/* Identity + Naturally Integrated Level Indicator */}
-              <div className="space-y-1.5">
+              <div style={{ gap: "clamp(3px, 0.85cqi, 8px)" }} className="flex min-w-0 flex-col">
                 <p
-                  style={{ textShadow }}
-                  className={`truncate font-display text-lg font-bold leading-tight tracking-tight sm:text-[27px] ${cfg.primaryText}`}
+                  style={{
+                    textShadow,
+                    fontSize: "clamp(13px, 4.48cqi, 43px)",
+                  }}
+                  className={`truncate font-display font-extrabold leading-[1.08] tracking-tight ${cfg.primaryText}`}
                 >
                   @{snapshot.githubUsername}
                 </p>
-                <div className="flex flex-wrap items-center gap-2">
+                <div
+                  style={{ gap: "clamp(5px, 1.25cqi, 12px)" }}
+                  className="flex flex-wrap items-center"
+                >
                   <span
-                    style={{ textShadow }}
-                    className={`font-mono text-[11px] font-bold uppercase tracking-[0.1em] sm:text-xs ${cfg.accentText}`}
+                    style={{
+                      textShadow,
+                      fontSize: "clamp(8px, 1.88cqi, 18px)",
+                    }}
+                    className={`font-mono font-bold tracking-[0.09em] leading-none ${cfg.accentText}`}
                   >
-                    {snapshot.characterRank.titleTr}
+                    {snapshot.characterRank.titleTr.toUpperCase()}
                   </span>
                   <span
-                    className={`tabular-nums inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none ${cfg.levelChip}`}
+                    style={{
+                      fontSize: "clamp(7px, 1.32cqi, 13px)",
+                      padding: "clamp(2px, 0.45cqi, 4.5px) clamp(5px, 1.0cqi, 10px)",
+                    }}
+                    className={`tabular-nums inline-flex items-center rounded-[5px] border font-mono font-bold leading-none ${cfg.levelChip}`}
                   >
                     Lv. {snapshot.level}
                   </span>
                 </div>
               </div>
 
-              {/* Prominent Enlarged Developer-Syntax Title Nameplate (<Title />) */}
-              <div className="min-h-[34px] flex items-center py-1">
+              {/* Prominent Container-Fluid Developer-Syntax Title Nameplate (<Title />) */}
+              <div className="flex min-w-0 items-center">
                 {selectedTitle ? (
                   <div
-                    className={`inline-flex max-w-full items-center rounded-lg border px-3 py-1.5 backdrop-blur-[3px] shadow-[0_2px_10px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)] sm:px-3.5 sm:py-2 ${cfg.levelChip}`}
+                    style={{
+                      padding: "clamp(4px, 0.95cqi, 9px) clamp(8px, 1.9cqi, 18px)",
+                      borderRadius: "clamp(5px, 0.85cqi, 8px)",
+                    }}
+                    className={`inline-flex max-w-full min-w-0 items-center overflow-hidden border backdrop-blur-[3px] shadow-[0_2px_10px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.16)] ${cfg.levelChip}`}
                   >
                     <span
-                      style={{ textShadow }}
-                      className="truncate font-mono text-xs font-bold tracking-[0.02em] sm:text-[14.5px]"
+                      style={{
+                        textShadow,
+                        fontSize: "clamp(8.5px, 1.80cqi, 17.5px)",
+                      }}
+                      className="truncate font-mono font-bold leading-tight tracking-[0.015em]"
                     >
                       <span
                         style={{ color: cfg.cellFrontierHex }}
@@ -498,16 +530,22 @@ export function HolographicCard({
 
               {/* Compact Single-Line Summary Stats */}
               <div
-                style={{ textShadow }}
-                className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[9.5px] font-medium tracking-wide sm:text-[11px] ${cfg.mutedText}`}
+                style={{
+                  textShadow,
+                  fontSize: "clamp(7px, 1.52cqi, 15px)",
+                  gap: "clamp(3px, 0.75cqi, 7px)",
+                }}
+                className={`flex flex-wrap items-center font-mono font-semibold leading-tight tracking-wide ${cfg.mutedText}`}
               >
                 <span
                   aria-hidden="true"
                   style={{
+                    width: "clamp(4px, 0.7cqi, 6.5px)",
+                    height: "clamp(4px, 0.7cqi, 6.5px)",
                     backgroundColor: cfg.cellFrontierHex,
                     boxShadow: `0 0 6px ${cfg.cellGlowRgba}`,
                   }}
-                  className="mr-0.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                  className="shrink-0 rounded-full"
                 />
                 <span className="tabular-nums">
                   {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount} Yetkinlik

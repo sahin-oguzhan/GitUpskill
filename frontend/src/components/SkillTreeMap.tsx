@@ -346,6 +346,9 @@ export function SkillTreeMap({
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_320px]">
         {/* Interactive Connected Tree Canvas */}
         <div className="surface-paper skill-canvas-grid overflow-x-auto rounded-2xl p-3 sm:p-4">
+          <p className="mb-2 text-center text-[11px] font-medium text-muted-foreground md:hidden">
+            Haritayı görmek için yatay kaydırabilirsin ↔
+          </p>
           <div
             className="relative mx-auto min-w-[660px]"
             style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}
