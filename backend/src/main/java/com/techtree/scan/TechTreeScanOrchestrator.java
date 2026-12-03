@@ -82,8 +82,7 @@ public class TechTreeScanOrchestrator {
                 targetUsername, optionalGitHubToken);
 
         XpCalculationEngine.XpEvaluationResult evaluation = xpCalculationEngine.evaluate(scanOutput.signals());
-        List<BossQuest> bossQuests = bossQuestGenerator.generateQuests(
-                evaluation.nodes(), scannerProperties.getMaxBossQuests());
+        List<BossQuest> bossQuests = bossQuestGenerator.generateAllQuests(evaluation.nodes());
 
         Instant scannedAt = clock.instant();
         TechTreeSnapshot snapshot = new TechTreeSnapshot(

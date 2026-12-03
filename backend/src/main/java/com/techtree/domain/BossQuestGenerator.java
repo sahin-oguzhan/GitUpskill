@@ -4,15 +4,27 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Generates actionable technical Boss Quests for locked and frontier (AVAILABLE) Skill Tree nodes
- * across all 31 multi-domain core engineering nodes.
+ * across all 31 multi-domain core engineering nodes with active-stack smart prioritization.
  */
 @Service
 public class BossQuestGenerator {
+
+    private static final Set<SkillCategory> COMPLEMENTARY_CATEGORIES = EnumSet.of(
+            SkillCategory.CONTAINERS_ORCHESTRATION,
+            SkillCategory.CICD_QUALITY,
+            SkillCategory.DATA_MESSAGING,
+            SkillCategory.CLOUD_IAC);
+
+    private static final Set<String> ALTERNATIVE_LANGUAGE_ROOTS = Set.of(
+            "java-core", "nodejs-backend", "python-core", "go-backend",
+            "dotnet-backend", "rust-systems", "typescript", "mobile-cross");
 
     private static final Map<String, QuestBlueprint> BLUEPRINTS = Map.ofEntries(
             // Backend & API
@@ -179,15 +191,26 @@ public class BossQuestGenerator {
                     List.of("Add JUnit/Testcontainers, Vitest/Playwright, pytest, or go test suite", "Execute tests automatically in CI workflow", "Cover both happy paths and failure boundaries")))
     );
 
+    public List<BossQuest> generateAllQuests(List<EvaluatedSkillNode> evaluatedNodes) {
+        return generateQuests(evaluatedNodes, Integer.MAX_VALUE);
+    }
+
     public List<BossQuest> generateQuests(List<EvaluatedSkillNode> evaluatedNodes, int maxQuests) {
         if (evaluatedNodes == null || evaluatedNodes.isEmpty() || maxQuests <= 0) {
             return List.of();
         }
 
+        EnumSet<SkillCategory> activeCategories = EnumSet.noneOf(SkillCategory.class);
+        for (EvaluatedSkillNode node : evaluatedNodes) {
+            if (node.status() == NodeStatus.UNLOCKED && node.category() != null) {
+                activeCategories.add(node.category());
+            }
+        }
+
         List<EvaluatedSkillNode> lockedCandidates = evaluatedNodes.stream()
                 .filter(node -> node.status() != NodeStatus.UNLOCKED)
                 .sorted(Comparator
-                        .comparing((EvaluatedSkillNode n) -> n.status() == NodeStatus.AVAILABLE ? 0 : 1)
+                        .comparingInt((EvaluatedSkillNode n) -> priorityBucket(n, activeCategories))
                         .thenComparingInt(EvaluatedSkillNode::tier)
                         .thenComparing(Comparator.comparingInt(EvaluatedSkillNode::maxXp).reversed())
                         .thenComparing(EvaluatedSkillNode::id))
@@ -211,6 +234,28 @@ public class BossQuestGenerator {
                     prerequisitesMet));
         }
         return List.copyOf(quests);
+    }
+
+    /**
+     * Smart prioritization buckets:
+     * 0 - AVAILABLE continuation/cross-cutting quest inside an active category (e.g. api-security for Java/Spring, nextjs for React)
+     * 1 - AVAILABLE complementary engineering layer (Docker, CI/CD, SQL/Data, Cloud IaC)
+     * 2 - AVAILABLE alternative language/framework root (Go, Rust, Python, .NET, etc.)
+     * 3 - LOCKED quest inside an active category
+     * 4 - LOCKED quest in other categories
+     */
+    private int priorityBucket(EvaluatedSkillNode node, Set<SkillCategory> activeCategories) {
+        boolean inActiveCategory = activeCategories.contains(node.category());
+        if (node.status() == NodeStatus.AVAILABLE) {
+            if (inActiveCategory && !ALTERNATIVE_LANGUAGE_ROOTS.contains(node.id())) {
+                return 0;
+            }
+            if (COMPLEMENTARY_CATEGORIES.contains(node.category())) {
+                return 1;
+            }
+            return 2;
+        }
+        return inActiveCategory ? 3 : 4;
     }
 
     private QuestBlueprint defaultBlueprint(EvaluatedSkillNode node) {
