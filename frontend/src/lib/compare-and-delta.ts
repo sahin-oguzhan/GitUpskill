@@ -8,18 +8,20 @@ import type {
 export const CATEGORY_COMPARE_META: {
   category: SkillCategory;
   labelTr: string;
+  labelEn: string;
 }[] = [
-  { category: "BACKEND", labelTr: "Backend & API" },
-  { category: "FRONTEND", labelTr: "Frontend & Mobile" },
-  { category: "DATA_MESSAGING", labelTr: "Data & Streaming" },
-  { category: "CONTAINERS_ORCHESTRATION", labelTr: "Containers & K8s" },
-  { category: "CLOUD_IAC", labelTr: "Cloud & IaC" },
-  { category: "CICD_QUALITY", labelTr: "CI/CD & Quality" },
+  { category: "BACKEND", labelTr: "Backend & API", labelEn: "Backend & API" },
+  { category: "FRONTEND", labelTr: "Frontend & Mobile", labelEn: "Frontend & Mobile" },
+  { category: "DATA_MESSAGING", labelTr: "Veri & Mesajlaşma", labelEn: "Data & Streaming" },
+  { category: "CONTAINERS_ORCHESTRATION", labelTr: "Konteyner & Orkestrasyon", labelEn: "Containers & K8s" },
+  { category: "CLOUD_IAC", labelTr: "Bulut & IaC", labelEn: "Cloud & IaC" },
+  { category: "CICD_QUALITY", labelTr: "CI/CD & Test", labelEn: "CI/CD & Quality" },
 ];
 
 export interface CategoryComparison {
   category: SkillCategory;
   labelTr: string;
+  labelEn: string;
   leftXp: number;
   rightXp: number;
   leftUnlocked: number;
@@ -108,7 +110,7 @@ export function computeDeveloperComparison(
   onlyRightSkills.sort((a, b) => b.xp - a.xp);
 
   const categories: CategoryComparison[] = CATEGORY_COMPARE_META.map(
-    ({ category, labelTr }) => {
+    ({ category, labelTr, labelEn }) => {
       const leftNodes = left.nodes.filter((n) => n.category === category);
       const rightNodes = right.nodes.filter((n) => n.category === category);
 
@@ -137,6 +139,7 @@ export function computeDeveloperComparison(
       return {
         category,
         labelTr,
+        labelEn,
         leftXp,
         rightXp,
         leftUnlocked,

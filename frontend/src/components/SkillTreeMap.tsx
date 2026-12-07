@@ -18,6 +18,11 @@ import type {
   NodeStatus,
   SkillEdge,
 } from "@/lib/gitupskill-types";
+import {
+  getLocalizedQuestBrief,
+  getLocalizedSkillSummary,
+  useI18n,
+} from "@/lib/i18n";
 
 export interface SkillTreeLevelSummary {
   level: number;
@@ -134,18 +139,12 @@ const NODE_POSITIONS: Record<string, { x: number; y: number }> = {
 };
 
 const LANE_BANDS = [
-  { label: "Backend & API", y: 14 },
-  { label: "Frontend & Mobile", y: 304 },
-  { label: "Veri & Mesajlaşma", y: 594 },
-  { label: "Konteyner & Bulut", y: 752 },
-  { label: "CI/CD & Test", y: 910 },
+  { key: "BACKEND", labelTr: "Backend & API", labelEn: "Backend & API", y: 14 },
+  { key: "FRONTEND", labelTr: "Frontend & Mobile", labelEn: "Frontend & Mobile", y: 304 },
+  { key: "DATA_MESSAGING", labelTr: "Veri & Mesajlaşma", labelEn: "Data & Messaging", y: 594 },
+  { key: "CONTAINERS_CLOUD", labelTr: "Konteyner & Bulut", labelEn: "Containers & Cloud", y: 752 },
+  { key: "CICD_QUALITY", labelTr: "CI/CD & Test", labelEn: "CI/CD & Quality", y: 910 },
 ] as const;
-
-const STATUS_LABEL: Record<NodeStatus, string> = {
-  UNLOCKED: "Açık",
-  AVAILABLE: "Hazır",
-  LOCKED: "Kilitli",
-};
 
 export function SkillTreeMap({
   nodes,
@@ -155,6 +154,7 @@ export function SkillTreeMap({
   onSelectNode,
   levelSummary,
 }: SkillTreeMapProps) {
+  const { locale, t, formatNumber } = useI18n();
   const [statusFilter, setStatusFilter] = useState<NodeStatus | "ALL">("ALL");
 
   const nodeById = useMemo(
@@ -231,7 +231,7 @@ export function SkillTreeMap({
     : null;
 
   return (
-    <section aria-label="Bağlantılı Yetenek Ağacı Haritası" className="space-y-4">
+    <section aria-label={t.skillTree.mapAria} className="space-y-4">
       {/* Level & XP Progress Strip */}
       {levelSummary && xpSummary && (
         <div className="surface-paper rounded-2xl bg-card px-4 py-3.5 space-y-2.5">
@@ -244,30 +244,36 @@ export function SkillTreeMap({
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 rounded-full ${xpSummary.style.dot}`}
                 />
-                <span>{levelSummary.characterRank.titleTr}</span>
+                <span>
+                  {locale === "en"
+                    ? levelSummary.characterRank.titleEn
+                    : levelSummary.characterRank.titleTr}
+                </span>
               </span>
               <span className="font-display text-sm font-bold text-foreground tabular-nums">
-                Seviye {levelSummary.level}
+                {t.skillTree.levelLabel(levelSummary.level)}
               </span>
               <span className="text-muted-foreground" aria-hidden="true">
                 ·
               </span>
               <span className="font-mono text-xs tabular-nums text-muted-foreground">
                 <strong className="font-semibold text-foreground">
-                  {levelSummary.totalXp.toLocaleString("tr-TR")}
+                  {formatNumber(levelSummary.totalXp)}
                 </strong>{" "}
-                / {levelSummary.nextLevelXp.toLocaleString("tr-TR")} XP
+                / {formatNumber(levelSummary.nextLevelXp)} XP
               </span>
             </div>
 
             <div className="flex items-center gap-2.5 text-xs tabular-nums">
               <span className="text-muted-foreground">
                 {xpSummary.remainingXp > 0
-                  ? `Sonraki seviyeye ${xpSummary.remainingXp.toLocaleString("tr-TR")} XP`
-                  : "Seviye tamamlandı"}
+                  ? t.skillTree.nextLevelXp(formatNumber(xpSummary.remainingXp))
+                  : t.skillTree.maxRankReached}
               </span>
               <span className={`font-mono font-bold ${xpSummary.style.pctText}`}>
-                %{xpSummary.clampedPct}
+                {locale === "en"
+                  ? `${xpSummary.clampedPct}%`
+                  : `%${xpSummary.clampedPct}`}
               </span>
             </div>
           </div>
@@ -277,7 +283,7 @@ export function SkillTreeMap({
             aria-valuenow={xpSummary.clampedPct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`Seviye ${levelSummary.level} XP ilerlemesi`}
+            aria-label={t.skillTree.levelProgressAria}
             className="h-2 w-full overflow-hidden rounded-full bg-secondary"
           >
             <div
@@ -292,15 +298,15 @@ export function SkillTreeMap({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="group"
-          aria-label="Durum filtresi"
+          aria-label={t.skillTree.legendAria}
           className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card p-1"
         >
           {(
             [
-              { key: "ALL", label: "Tümü" },
-              { key: "UNLOCKED", label: "Açık" },
-              { key: "AVAILABLE", label: "Hazır" },
-              { key: "LOCKED", label: "Kilitli" },
+              { key: "ALL", label: t.leaderboard.allRanks },
+              { key: "UNLOCKED", label: t.statuses.UNLOCKED },
+              { key: "AVAILABLE", label: t.statuses.AVAILABLE },
+              { key: "LOCKED", label: t.statuses.LOCKED },
             ] as const
           ).map((item) => {
             const active = statusFilter === item.key;
@@ -329,15 +335,15 @@ export function SkillTreeMap({
         <div className="flex flex-wrap items-center gap-4 text-xs leading-none text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-600" />
-            <span>Açık</span>
+            <span>{t.statuses.UNLOCKED}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] border-dashed border-blue-600 bg-blue-50" />
-            <span>Sıradaki (Hazır)</span>
+            <span>{t.statuses.AVAILABLE}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-[#C9C7BE]" />
-            <span>Kilitli</span>
+            <span>{t.statuses.LOCKED}</span>
           </span>
         </div>
       </div>
@@ -347,7 +353,9 @@ export function SkillTreeMap({
         {/* Interactive Connected Tree Canvas */}
         <div className="surface-paper skill-canvas-grid overflow-x-auto rounded-2xl p-3 sm:p-4">
           <p className="mb-2 text-center text-[11px] font-medium text-muted-foreground md:hidden">
-            Haritayı görmek için yatay kaydırabilirsin ↔
+            {locale === "en"
+              ? "Swipe horizontally to explore the map ↔"
+              : "Haritayı görmek için yatay kaydırabilirsin ↔"}
           </p>
           <div
             className="relative mx-auto min-w-[660px]"
@@ -361,7 +369,7 @@ export function SkillTreeMap({
             >
               {/* Track labels & quiet separator lines */}
               {LANE_BANDS.map((lane, idx) => (
-                <g key={lane.label}>
+                <g key={lane.key}>
                   {idx > 0 && (
                     <line
                       x1="14"
@@ -381,7 +389,7 @@ export function SkillTreeMap({
                     fontWeight="600"
                     letterSpacing="0.06em"
                   >
-                    {lane.label.toUpperCase()}
+                    {(locale === "en" ? lane.labelEn : lane.labelTr).toUpperCase()}
                   </text>
                 </g>
               ))}
@@ -494,7 +502,7 @@ export function SkillTreeMap({
                   <div className="flex w-full items-center justify-between gap-2">
                     <div
                       className="flex items-center gap-0.5"
-                      aria-label={`Ustalık seviyesi ${node.masteryLevel} / 5`}
+                      aria-label={`${t.skillTree.masteryLabel} ${node.masteryLevel} / 5`}
                     >
                       {[1, 2, 3, 4, 5].map((pip) => (
                         <span
@@ -509,7 +517,7 @@ export function SkillTreeMap({
                       ))}
                     </div>
                     <span className="tabular-nums font-mono text-[10px] text-muted-foreground">
-                      {node.xp > 0 ? `${node.xp} XP` : STATUS_LABEL[node.status]}
+                      {node.xp > 0 ? `${node.xp} XP` : t.statuses[node.status]}
                     </span>
                   </div>
                 </button>
@@ -520,7 +528,7 @@ export function SkillTreeMap({
 
         {/* Sticky Node Inspector Card */}
         <aside
-          aria-label="Seçili düğüm detayları"
+          aria-label={t.skillTree.inspectorTitle}
           className="surface-paper h-fit rounded-2xl bg-card p-5 xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto xl:overscroll-contain"
         >
           {!selectedNode ? (
@@ -530,9 +538,11 @@ export function SkillTreeMap({
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
-              <p className="text-sm font-semibold text-foreground">Düğüm İnceleyici</p>
+              <p className="text-sm font-semibold text-foreground">
+                {t.skillTree.emptyInspectorTitle}
+              </p>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Repo kanıtlarını veya kilidi açacak Boss Quest görevini görmek için haritadan bir düğüme tıkla.
+                {t.skillTree.emptyInspectorBody}
               </p>
             </div>
           ) : (
@@ -548,9 +558,9 @@ export function SkillTreeMap({
                           : "bg-secondary text-muted-foreground"
                     }`}
                   >
-                    <span>{STATUS_LABEL[selectedNode.status]}</span>
+                    <span>{t.statuses[selectedNode.status]}</span>
                     <span>·</span>
-                    <span>Tier {selectedNode.tier}</span>
+                    <span>{t.skillTree.tierLabel(selectedNode.tier)}</span>
                   </span>
                   <h3 className="mt-2 font-display text-lg font-bold tracking-tight text-foreground">
                     {selectedNode.name}
@@ -559,7 +569,7 @@ export function SkillTreeMap({
                 <button
                   type="button"
                   onClick={() => onSelectNode(null)}
-                  aria-label="Düğüm detayını kapat"
+                  aria-label={t.skillTree.closeInspectorAria}
                   className="tactile-press focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -567,13 +577,13 @@ export function SkillTreeMap({
               </div>
 
               <p className="text-xs leading-relaxed text-muted-foreground">
-                {selectedNode.summary}
+                {getLocalizedSkillSummary(selectedNode.id, selectedNode.summary, locale)}
               </p>
 
               {/* Node XP Progress */}
               <div className="rounded-xl border border-border bg-[#F6F5F0] p-3">
                 <div className="flex items-center justify-between font-mono text-xs">
-                  <span className="text-muted-foreground">Yetkinlik XP</span>
+                  <span className="text-muted-foreground">{t.skillTree.xpLabel}</span>
                   <span className="tabular-nums font-semibold text-foreground">
                     {selectedNode.xp} / {selectedNode.maxXp} XP
                   </span>
@@ -592,7 +602,7 @@ export function SkillTreeMap({
               {selectedNode.prerequisites.length > 0 && (
                 <div className="space-y-1.5">
                   <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Önkoşul Dalı
+                    {t.skillTree.prerequisitesLabel}
                   </h4>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedNode.prerequisites.map((prereqId) => {
@@ -617,7 +627,7 @@ export function SkillTreeMap({
               {selectedNode.evidences.length > 0 ? (
                 <div className="space-y-2">
                   <h4 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Tespit Edilen Kanıtlar
+                    {t.skillTree.evidencesTitle(selectedNode.evidences.length)}
                   </h4>
                   <ul className="space-y-2">
                     {selectedNode.evidences.map((ev, idx) => (
@@ -645,13 +655,17 @@ export function SkillTreeMap({
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
                     <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" strokeWidth={1.75} aria-hidden="true" />
                     <span>
-                      {matchingQuest ? matchingQuest.bossTitle : "Bu düğüm henüz kilitli"}
+                      {matchingQuest ? matchingQuest.bossTitle : t.statuses.LOCKED}
                     </span>
                   </div>
                   {matchingQuest ? (
                     <>
                       <p className="text-xs leading-relaxed text-amber-950/80">
-                        {matchingQuest.brief}
+                        {getLocalizedQuestBrief(
+                          matchingQuest.targetSkillId,
+                          matchingQuest.brief,
+                          locale
+                        )}
                       </p>
                       <p className="font-mono text-[11px] font-semibold text-amber-900">
                         {matchingQuest.deliverableArtifact} · +{matchingQuest.xpReward} XP
@@ -659,7 +673,7 @@ export function SkillTreeMap({
                     </>
                   ) : (
                     <p className="text-xs text-amber-950/80">
-                      İlgili teknoloji dosyasını içeren açık bir depo yayınladığında bu dal otomatik açılır.
+                      {t.skillTree.noEvidences}
                     </p>
                   )}
                 </div>

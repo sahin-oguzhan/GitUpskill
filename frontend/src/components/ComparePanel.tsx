@@ -25,6 +25,7 @@ import {
   findDemoPresetByLeaderboardHandle,
 } from "@/lib/demo-presets";
 import { validateGitHubUsername } from "@/lib/github-username";
+import { useI18n } from "@/lib/i18n";
 import { SkillLogo } from "@/lib/skill-icons";
 import type {
   CharacterRankCode,
@@ -76,19 +77,9 @@ const QUICK_DEMO_HANDLES: { handle: string; label: string }[] = [
   { handle: "tj", label: "Bronze" },
 ];
 
-const ANALYSIS_STEPS = [
-  "Yetenek ağaçları & dallar taranıyor...",
-  "Kategori derinliği & XP ağırlıkları hesaplanıyor...",
-  "Kazanan profil belirleniyor...",
-] as const;
-
-function formatXp(xp: number): string {
-  return new Intl.NumberFormat("tr-TR").format(xp);
-}
-
-function CompareSkeleton() {
+function CompareSkeleton({ label }: { label: string }) {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Karşılaştırma yükleniyor">
+    <div className="space-y-4" aria-busy="true" aria-label={label}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {[0, 1].map((idx) => (
           <div
@@ -120,6 +111,7 @@ export function ComparePanel({
   rightSnapshot,
   onSelectRightSnapshot,
 }: ComparePanelProps) {
+  const { locale, t, formatNumber } = useI18n();
   const [rightInput, setRightInput] = useState(
     rightSnapshot?.githubUsername ?? ""
   );
@@ -234,9 +226,9 @@ export function ComparePanel({
 
   const loadTargetUser = async (rawHandle: string) => {
     setLoadError(null);
-    const validation = validateGitHubUsername(rawHandle);
+    const validation = validateGitHubUsername(rawHandle, locale);
     if (!validation.valid || !validation.value) {
-      setInputError(validation.error ?? "Geçersiz GitHub kullanıcı adı.");
+      setInputError(validation.error ?? t.hero.invalidUsername);
       inputRef.current?.focus();
       return;
     }
@@ -271,11 +263,11 @@ export function ComparePanel({
     } catch (err) {
       if (err instanceof ApiClientError) {
         const retryHint = err.retryAfterSeconds
-          ? ` (${err.retryAfterSeconds} sn sonra tekrar deneyin)`
+          ? t.hero.retryAfter(err.retryAfterSeconds)
           : "";
         setLoadError(`${err.title}: ${err.message}${retryHint}`);
       } else {
-        setLoadError(`@${username} profili karşılaştırma için yüklenemedi.`);
+        setLoadError(t.compare.scanErrorFallback);
       }
     } finally {
       setIsLoadingRight(false);
@@ -302,7 +294,7 @@ export function ComparePanel({
     leftSnapshot.canonicalUsername === rightSnapshot.canonicalUsername;
 
   return (
-    <section aria-label="İki Geliştiriciyi Karşılaştır" className="space-y-5">
+    <section aria-label={t.compare.heading} className="space-y-5">
       {/* Top Selection Bar */}
       <div className="surface-paper rounded-2xl bg-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -314,11 +306,11 @@ export function ComparePanel({
                 aria-hidden="true"
               />
               <h2 className="font-display text-base font-bold text-foreground">
-                Geliştirici Karşılaştırma (@{leftSnapshot.githubUsername} vs @rakip)
+                {t.compare.heading} (@{leftSnapshot.githubUsername} vs @…)
               </h2>
             </div>
             <p className="text-xs text-muted-foreground">
-              Sağ tarafa herhangi bir GitHub kullanıcı adı yazarak yetenek ağacı, kategori derinliği ve XP farkını kıyaslayın.
+              {t.compare.subtitle}
             </p>
           </div>
 
@@ -329,7 +321,7 @@ export function ComparePanel({
             className="w-full max-w-md space-y-1.5 lg:shrink-0"
           >
             <label htmlFor="compare-target-input" className="sr-only">
-              Karşılaştırılacak GitHub kullanıcı adı
+              {t.compare.rightLabel}
             </label>
             <div className="flex items-center gap-2 rounded-xl border border-input bg-[#F6F5F0] p-1.5 focus-within:border-emerald-600 focus-within:bg-card focus-within:ring-2 focus-within:ring-emerald-600/15">
               <span
@@ -349,7 +341,7 @@ export function ComparePanel({
                 }}
                 spellCheck={false}
                 autoComplete="off"
-                placeholder="karşılaştırılacak kullanıcı..."
+                placeholder={t.compare.searchPlaceholder}
                 aria-invalid={Boolean(inputError)}
                 className="min-h-[34px] w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none sm:text-sm"
               />
@@ -361,7 +353,7 @@ export function ComparePanel({
                     setRightInput("");
                     setLoadError(null);
                   }}
-                  aria-label="Karşılaştırmayı temizle"
+                  aria-label={t.compare.clearOpponent}
                   className="focus-ring rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -375,12 +367,12 @@ export function ComparePanel({
                 {isLoadingRight ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    <span>Yükleniyor</span>
+                    <span>{t.hero.scanning}</span>
                   </>
                 ) : (
                   <>
                     <Search className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                    <span>Kıyasla</span>
+                    <span>{t.compare.scanAndCompare}</span>
                   </>
                 )}
               </button>
@@ -396,7 +388,7 @@ export function ComparePanel({
         {/* Quick Demo Handles */}
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-3">
           <span className="mr-1 text-[11px] font-medium text-muted-foreground">
-            Hızlı Demo Kıyas:
+            {t.compare.quickDemoLabel}
           </span>
           {QUICK_DEMO_HANDLES.map((item) => {
             const preset = DEMO_PRESETS.find(
@@ -455,7 +447,7 @@ export function ComparePanel({
       {/* Scroll anchor for centering analysis & results */}
       <div ref={stageRef} className="scroll-mt-6 space-y-5">
         {/* Loading State */}
-        {isLoadingRight && <CompareSkeleton />}
+        {isLoadingRight && <CompareSkeleton label={t.compare.loadingAria} />}
 
         {/* 1580ms Compare Analysis Intro Screen */}
         {!isLoadingRight && rightSnapshot && isAnalyzing && (
@@ -510,13 +502,13 @@ export function ComparePanel({
             </div>
             <div className="flex items-center justify-center gap-2 min-h-[20px]">
               <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
-                {analysisStep + 1}/{ANALYSIS_STEPS.length}
+                {analysisStep + 1}/{t.compare.analysisSteps.length}
               </span>
               <p
                 key={analysisStep}
                 className="compare-step-enter text-xs font-medium text-muted-foreground"
               >
-                {ANALYSIS_STEPS[analysisStep]}
+                {t.compare.analysisSteps[analysisStep]}
               </p>
             </div>
           </div>
@@ -531,12 +523,10 @@ export function ComparePanel({
           </span>
           <div className="max-w-md space-y-1">
             <p className="font-display text-base font-bold text-foreground">
-              Karşılaştırmak için ikinci geliştiriciyi seçin
+              {t.compare.emptyTitle}
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Yukarıdaki arama kutusuna bir GitHub kullanıcı adı yazın, hızlı demo profillerinden birini seçin ya da Leaderboard üzerinden birini inceleyip{" "}
-              <strong className="font-semibold text-foreground">Kendi Profilimle Karşılaştır</strong>{" "}
-              butonuna tıklayın.
+              {t.compare.emptyBody}
             </p>
           </div>
         </div>
@@ -552,7 +542,9 @@ export function ComparePanel({
         <div ref={resultsTopRef} className="compare-result-enter scroll-mt-5 space-y-5">
           {sameUserWarning && (
             <div className="rounded-xl border border-amber-300/70 bg-amber-50/80 px-4 py-2 text-xs text-amber-900">
-              Aynı kullanıcı adını karşılaştırıyorsunuz; farklı bir geliştirici seçerek yetenek farklarını görebilirsiniz.
+              {locale === "en"
+                ? "You are comparing the same username; pick a different developer to see skill differences."
+                : "Aynı kullanıcı adını karşılaştırıyorsunuz; farklı bir geliştirici seçerek yetenek farklarını görebilirsiniz."}
             </div>
           )}
 
@@ -591,7 +583,7 @@ export function ComparePanel({
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                        <span>Aktif Profil</span>
+                        <span>{t.compare.leftLabel}</span>
                       </span>
                       <p className="truncate font-mono text-sm font-bold text-foreground">
                         @{leftSnapshot.githubUsername}
@@ -602,14 +594,18 @@ export function ComparePanel({
                     {leftWins && (
                       <span className="compare-winner-pop inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-xs">
                         <Crown className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
-                        <span>Galip</span>
+                        <span>{t.compare.winnerBadge}</span>
                       </span>
                     )}
                     <span
                       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${leftBadge.badge}`}
                     >
                       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${leftBadge.dot}`} />
-                      <span>{leftSnapshot.characterRank.titleTr}</span>
+                      <span>
+                        {locale === "en"
+                          ? leftSnapshot.characterRank.titleEn
+                          : leftSnapshot.characterRank.titleTr}
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -622,30 +618,36 @@ export function ComparePanel({
                   }`}
                 >
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Toplam XP</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.leaderboard.tableHeaders.xp}
+                    </p>
                     <p
                       className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${
                         leftWins ? "text-amber-700" : "text-foreground"
                       }`}
                     >
-                      {formatXp(leftSnapshot.totalXp)}
+                      {formatNumber(leftSnapshot.totalXp)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seviye</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.leaderboard.tableHeaders.level}
+                    </p>
                     <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {leftSnapshot.level}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Yetkinlik</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.leaderboard.tableHeaders.skills}
+                    </p>
                     <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {leftSnapshot.unlockedNodesCount}/{leftSnapshot.totalNodesCount}
                     </p>
                   </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground tabular-nums">
-                  Taranan depo: <strong className="font-semibold text-foreground">{leftSnapshot.scannedRepositories.length}</strong>
+                  {t.drawer.reposScanned(leftSnapshot.scannedRepositories.length)}
                 </p>
               </div>
             </div>
@@ -657,23 +659,23 @@ export function ComparePanel({
               </span>
               <div className="surface-paper rounded-xl bg-card px-3.5 py-2 text-center min-w-[140px]">
                 <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Düello Sonucu
+                  {locale === "en" ? "Duel Result" : "Düello Sonucu"}
                 </p>
                 {!winnerRevealed ? (
                   <p className="mt-0.5 font-mono text-xs font-medium text-muted-foreground">
-                    Hesaplanıyor...
+                    {locale === "en" ? "Calculating..." : "Hesaplanıyor..."}
                   </p>
                 ) : isTie ? (
                   <p className="compare-winner-pop mt-0.5 font-mono text-xs font-bold text-foreground">
-                    Berabere
+                    {t.compare.tieBadge}
                   </p>
                 ) : (
                   <p className="compare-winner-pop mt-0.5 inline-flex items-center justify-center gap-1 font-mono text-xs font-bold tabular-nums text-amber-700">
                     <Trophy className="h-3 w-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
                     <span>
                       {leftWins
-                        ? `@${leftSnapshot.githubUsername} +${formatXp(comparison.xpDiff)} XP`
-                        : `@${rightSnapshot.githubUsername} +${formatXp(Math.abs(comparison.xpDiff))} XP`}
+                        ? `@${leftSnapshot.githubUsername} +${formatNumber(comparison.xpDiff)} XP`
+                        : `@${rightSnapshot.githubUsername} +${formatNumber(Math.abs(comparison.xpDiff))} XP`}
                     </span>
                   </p>
                 )}
@@ -713,7 +715,7 @@ export function ComparePanel({
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-                        <span>Karşılaştırılan</span>
+                        <span>{t.compare.rightLabel}</span>
                       </span>
                       <p className="truncate font-mono text-sm font-bold text-foreground">
                         @{rightSnapshot.githubUsername}
@@ -724,14 +726,18 @@ export function ComparePanel({
                     {rightWins && (
                       <span className="compare-winner-pop inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-xs">
                         <Crown className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
-                        <span>Galip</span>
+                        <span>{t.compare.winnerBadge}</span>
                       </span>
                     )}
                     <span
                       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${rightBadge.badge}`}
                     >
                       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${rightBadge.dot}`} />
-                      <span>{rightSnapshot.characterRank.titleTr}</span>
+                      <span>
+                        {locale === "en"
+                          ? rightSnapshot.characterRank.titleEn
+                          : rightSnapshot.characterRank.titleTr}
+                      </span>
                     </span>
                   </div>
                 </div>
@@ -744,30 +750,36 @@ export function ComparePanel({
                   }`}
                 >
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Toplam XP</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.leaderboard.tableHeaders.xp}
+                    </p>
                     <p
                       className={`mt-0.5 font-mono text-sm font-bold tabular-nums ${
                         rightWins ? "text-amber-700" : "text-foreground"
                       }`}
                     >
-                      {formatXp(rightSnapshot.totalXp)}
+                      {formatNumber(rightSnapshot.totalXp)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seviye</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.leaderboard.tableHeaders.level}
+                    </p>
                     <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {rightSnapshot.level}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Yetkinlik</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.leaderboard.tableHeaders.skills}
+                    </p>
                     <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {rightSnapshot.unlockedNodesCount}/{rightSnapshot.totalNodesCount}
                     </p>
                   </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground tabular-nums">
-                  Taranan depo: <strong className="font-semibold text-foreground">{rightSnapshot.scannedRepositories.length}</strong>
+                  {t.drawer.reposScanned(rightSnapshot.scannedRepositories.length)}
                 </p>
               </div>
             </div>
@@ -779,7 +791,7 @@ export function ComparePanel({
               <div className="flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-emerald-700" strokeWidth={1.85} aria-hidden="true" />
                 <h3 className="font-display text-sm font-bold text-foreground">
-                  Kategori Bazlı Güçlü Yönler
+                  {t.compare.categoryBreakdownTitle}
                 </h3>
               </div>
               <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
@@ -808,21 +820,21 @@ export function ComparePanel({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-foreground">
-                        {cat.labelTr}
+                        {locale === "en" ? cat.labelEn : cat.labelTr}
                       </span>
                       <span className="text-[11px] font-medium text-muted-foreground">
                         {!winnerRevealed ? (
-                          <span>Ölçülüyor...</span>
+                          <span>{locale === "en" ? "Measuring..." : "Ölçülüyor..."}</span>
                         ) : cat.leader === "left" ? (
                           <span className="compare-winner-pop inline-block text-emerald-700 font-semibold">
-                            @{leftSnapshot.githubUsername} önde
+                            @{leftSnapshot.githubUsername} {t.compare.winnerBadge.toLowerCase()}
                           </span>
                         ) : cat.leader === "right" ? (
                           <span className="compare-winner-pop inline-block text-blue-700 font-semibold">
-                            @{rightSnapshot.githubUsername} önde
+                            @{rightSnapshot.githubUsername} {t.compare.winnerBadge.toLowerCase()}
                           </span>
                         ) : (
-                          <span>Dengede</span>
+                          <span>{t.compare.tieBadge}</span>
                         )}
                       </span>
                     </div>
@@ -830,7 +842,7 @@ export function ComparePanel({
                     <div className="space-y-1.5 text-[11px] font-mono tabular-nums">
                       <div className="flex items-center gap-2">
                         <span className="w-16 shrink-0 truncate text-muted-foreground">
-                          {cat.leftUnlocked}/{cat.totalInCategory} dal
+                          {cat.leftUnlocked}/{cat.totalInCategory}
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
                           <div
@@ -842,13 +854,13 @@ export function ComparePanel({
                           />
                         </div>
                         <span className="w-16 text-right font-semibold text-foreground">
-                          {formatXp(cat.leftXp)} XP
+                          {formatNumber(cat.leftXp)} XP
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span className="w-16 shrink-0 truncate text-muted-foreground">
-                          {cat.rightUnlocked}/{cat.totalInCategory} dal
+                          {cat.rightUnlocked}/{cat.totalInCategory}
                         </span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
                           <div
@@ -860,7 +872,7 @@ export function ComparePanel({
                           />
                         </div>
                         <span className="w-16 text-right font-semibold text-foreground">
-                          {formatXp(cat.rightXp)} XP
+                          {formatNumber(cat.rightXp)} XP
                         </span>
                       </div>
                     </div>
@@ -878,7 +890,7 @@ export function ComparePanel({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Sparkles className="h-4 w-4 shrink-0 text-emerald-700" strokeWidth={1.9} aria-hidden="true" />
                   <h3 className="truncate font-display text-sm font-bold text-foreground">
-                    Yalnızca @{leftSnapshot.githubUsername}
+                    {t.compare.onlyLeftTitle(leftSnapshot.githubUsername, comparison.onlyLeftSkills.length)}
                   </h3>
                 </div>
                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-emerald-800">
@@ -887,7 +899,7 @@ export function ComparePanel({
               </div>
 
               {comparison.onlyLeftSkills.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Ekstra ayrışan yetkinlik yok.</p>
+                <p className="text-xs text-muted-foreground">{t.compare.noUniqueSkills}</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {comparison.onlyLeftSkills.map((skill) => (
@@ -912,7 +924,7 @@ export function ComparePanel({
                 <div className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" strokeWidth={2} aria-hidden="true" />
                   <h3 className="font-display text-sm font-bold text-foreground">
-                    Ortak Yetkinlikler
+                    {t.compare.sharedSkillsTitle(comparison.sharedSkills.length)}
                   </h3>
                 </div>
                 <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-foreground">
@@ -921,7 +933,7 @@ export function ComparePanel({
               </div>
 
               {comparison.sharedSkills.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Ortak açık yetkinlik yok.</p>
+                <p className="text-xs text-muted-foreground">{t.compare.noSharedSkills}</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {comparison.sharedSkills.map((skill) => (
@@ -944,7 +956,7 @@ export function ComparePanel({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <Sparkles className="h-4 w-4 shrink-0 text-blue-700" strokeWidth={1.9} aria-hidden="true" />
                   <h3 className="truncate font-display text-sm font-bold text-foreground">
-                    Yalnızca @{rightSnapshot.githubUsername}
+                    {t.compare.onlyRightTitle(rightSnapshot.githubUsername, comparison.onlyRightSkills.length)}
                   </h3>
                 </div>
                 <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-blue-800">
@@ -953,7 +965,7 @@ export function ComparePanel({
               </div>
 
               {comparison.onlyRightSkills.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Ekstra ayrışan yetkinlik yok.</p>
+                <p className="text-xs text-muted-foreground">{t.compare.noUniqueSkills}</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {comparison.onlyRightSkills.map((skill) => (

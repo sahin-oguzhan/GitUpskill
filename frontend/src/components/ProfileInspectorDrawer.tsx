@@ -16,6 +16,7 @@ import {
   evaluateDeveloperTitles,
   getDefaultDeveloperTitleId,
 } from "@/lib/developer-titles";
+import { useI18n } from "@/lib/i18n";
 import { SkillLogo } from "@/lib/skill-icons";
 import type {
   CharacterRankCode,
@@ -31,15 +32,6 @@ interface ProfileInspectorDrawerProps {
   onClose: () => void;
   onCompareWithSelf?: (snapshot: GitUpskillSnapshotResponse) => void;
 }
-
-const CATEGORY_LABELS: Record<SkillCategory, string> = {
-  BACKEND: "Backend & API",
-  FRONTEND: "Frontend & Mobile",
-  DATA_MESSAGING: "Veri & Mesajlaşma",
-  CONTAINERS_ORCHESTRATION: "Konteyner & Orkestrasyon",
-  CLOUD_IAC: "Bulut & IaC",
-  CICD_QUALITY: "CI/CD & Test",
-};
 
 const RANK_PILL_STYLE: Record<CharacterRankCode, string> = {
   GRAND_ARCHITECT: "border-purple-300/70 bg-purple-50/80 text-purple-800",
@@ -57,6 +49,7 @@ export function ProfileInspectorDrawer({
   onClose,
   onCompareWithSelf,
 }: ProfileInspectorDrawerProps) {
+  const { locale, t, formatNumber } = useI18n();
   const [drawerView, setDrawerView] = useState<"card" | "skills">(initialView);
 
   useEffect(() => {
@@ -154,13 +147,19 @@ export function ProfileInspectorDrawer({
                     RANK_PILL_STYLE[snapshot.characterRank.code]
                   }`}
                 >
-                  {snapshot.characterRank.titleTr}
+                  {locale === "en"
+                    ? snapshot.characterRank.titleEn
+                    : snapshot.characterRank.titleTr}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                Seviye {snapshot.level} ·{" "}
-                {new Intl.NumberFormat("tr-TR").format(snapshot.totalXp)} XP ·{" "}
-                {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount} yetkinlik ({skillPct}%)
+                {t.skillTree.levelLabel(snapshot.level)} ·{" "}
+                {formatNumber(snapshot.totalXp)} XP ·{" "}
+                {t.drawer.unlockedSummary(
+                  snapshot.unlockedNodesCount,
+                  snapshot.totalNodesCount,
+                  skillPct
+                )}
               </p>
             </div>
           </div>
@@ -170,8 +169,8 @@ export function ProfileInspectorDrawer({
               href={`https://github.com/${encodeURIComponent(snapshot.githubUsername)}`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`@${snapshot.githubUsername} GitHub profilini aç`}
-              title="GitHub'da Aç"
+              aria-label={`@${snapshot.githubUsername} GitHub`}
+              title={t.drawer.viewOnGithub}
               className="tactile-press focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -179,7 +178,7 @@ export function ProfileInspectorDrawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="İnceleme panelini kapat"
+              aria-label={t.drawer.closeAria}
               className="tactile-press focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -187,9 +186,9 @@ export function ProfileInspectorDrawer({
           </div>
         </div>
 
-        {/* Sub-navigation: Kart Önizleme vs Yetenek Özeti */}
+        {/* Sub-navigation: Card vs Skills */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/60 px-5 py-2.5">
-          <div role="tablist" aria-label="Profil inceleme sekmeleri" className="inline-flex gap-1">
+          <div role="tablist" aria-label={t.tabs.viewsAria} className="inline-flex gap-1">
             <button
               type="button"
               role="tab"
@@ -202,7 +201,7 @@ export function ProfileInspectorDrawer({
               }`}
             >
               <Cpu className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Kart</span>
+              <span>{t.drawer.cardView}</span>
             </button>
             <button
               type="button"
@@ -216,7 +215,7 @@ export function ProfileInspectorDrawer({
               }`}
             >
               <Network className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Yetkinlik Özeti ({unlockedNodes.length})</span>
+              <span>{t.drawer.skillsView} ({unlockedNodes.length})</span>
             </button>
           </div>
         </div>
@@ -238,14 +237,16 @@ export function ProfileInspectorDrawer({
                 <div className="surface-paper rounded-2xl bg-card p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-display font-semibold text-foreground">
-                      Öne Çıkan Yetkinlikler
+                      {t.card.verifiedSkillsLabel}
                     </span>
                     <button
                       type="button"
                       onClick={() => setDrawerView("skills")}
                       className="focus-ring text-[11px] font-medium text-emerald-700 hover:underline"
                     >
-                      Tümünü gör ({unlockedNodes.length})
+                      {locale === "en"
+                        ? `View all (${unlockedNodes.length})`
+                        : `Tümünü gör (${unlockedNodes.length})`}
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -271,7 +272,7 @@ export function ProfileInspectorDrawer({
             <div className="space-y-4">
               {unlockedNodes.length === 0 ? (
                 <div className="surface-paper rounded-2xl bg-card p-8 text-center text-xs text-muted-foreground">
-                  Bu profil için henüz açılmış yetkinlik düğümü bulunmuyor.
+                  {t.drawer.noUnlockedSkills}
                 </div>
               ) : (
                 categoryOrder.map((cat) => {
@@ -284,10 +285,10 @@ export function ProfileInspectorDrawer({
                     >
                       <div className="flex items-center justify-between">
                         <h3 className="font-display text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                          {CATEGORY_LABELS[cat]}
+                          {t.categories[cat]}
                         </h3>
                         <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                          {items.length} düğüm
+                          {items.length}
                         </span>
                       </div>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -318,7 +319,7 @@ export function ProfileInspectorDrawer({
                               </div>
                               <div className="space-y-1">
                                 <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-                                  <span>Ustalık {node.masteryLevel}/5</span>
+                                  <span>{t.skillTree.masteryLabel} {node.masteryLevel}/5</span>
                                   <span className="font-mono font-medium text-foreground">
                                     {node.xp}/{node.maxXp} XP
                                   </span>
@@ -344,7 +345,7 @@ export function ProfileInspectorDrawer({
                 <div className="surface-paper rounded-2xl bg-card p-4 space-y-2.5">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <FolderGit2 className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Taranan Depolar ({snapshot.scannedRepositories.length})</span>
+                    <span>{t.drawer.reposScanned(snapshot.scannedRepositories.length)}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {snapshot.scannedRepositories.map((repo) => (
@@ -364,7 +365,11 @@ export function ProfileInspectorDrawer({
 
         {/* Footer reminder + 1-click Compare with Self */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/90 px-5 py-3 text-xs text-muted-foreground">
-          <span>Kendi profiliniz arka planda korunur.</span>
+          <span>
+            {locale === "en"
+              ? "Your own profile stays safe in the background."
+              : "Kendi profiliniz arka planda korunur."}
+          </span>
           <div className="flex items-center gap-2">
             {onCompareWithSelf && (
               <button
@@ -373,7 +378,7 @@ export function ProfileInspectorDrawer({
                 className="tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-emerald-600/35 bg-emerald-50/80 px-3 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100/80"
               >
                 <GitCompareArrows className="h-3.5 w-3.5 text-emerald-700" strokeWidth={1.9} aria-hidden="true" />
-                <span>Kendi Profilimle Karşılaştır</span>
+                <span>{t.drawer.compareWithSelf}</span>
               </button>
             )}
             <button
@@ -381,7 +386,7 @@ export function ProfileInspectorDrawer({
               onClick={onClose}
               className="tactile-press focus-ring inline-flex min-h-[32px] items-center rounded-lg bg-[#16181D] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#2A2E37]"
             >
-              Kapat
+              {t.card.closeFullView}
             </button>
           </div>
         </div>

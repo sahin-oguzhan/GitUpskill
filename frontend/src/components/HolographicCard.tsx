@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, GitBranch, X } from "lucide-react";
 import { getGitHubAvatarUrl, getInitialsMonogram } from "@/lib/avatar-fetcher";
 import type { DeveloperTitleOption } from "@/lib/developer-titles";
+import { useI18n } from "@/lib/i18n";
 import { SkillLogo } from "@/lib/skill-icons";
 import type { CharacterRankCode, GitUpskillSnapshotResponse } from "@/lib/gitupskill-types";
 
@@ -177,6 +178,7 @@ export function HolographicCard({
   selectedTitleId,
   readOnly = false,
 }: HolographicCardProps) {
+  const { locale, t, formatNumber } = useI18n();
   const cardRef = useRef<HTMLDivElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
   const reactiveRimRef = useRef<HTMLDivElement>(null);
@@ -266,7 +268,7 @@ export function HolographicCard({
       className="surface-paper rounded-2xl bg-card p-3.5 sm:p-5 space-y-3.5 sm:space-y-4"
     >
       <h2 id="holo-card-heading" className="sr-only">
-        Geliştirici Kartı
+        {t.card.title}
       </h2>
       {!readOnly && (
         <div className="flex items-center justify-end gap-2">
@@ -275,7 +277,7 @@ export function HolographicCard({
             className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#16181D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2E37]"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>PNG İndir</span>
+            <span>{t.card.downloadPng}</span>
           </a>
           <a
             href={svgPreviewHref}
@@ -310,7 +312,7 @@ export function HolographicCard({
             {/* eslint-disable-next-line @next/next/no-img-element -- local cropped CPU chassis PNG */}
             <img
               src={cfg.imageSrc}
-              alt={`${snapshot.characterRank.titleTr} CPU işlemci şasisi`}
+              alt={`${locale === "en" ? snapshot.characterRank.titleEn : snapshot.characterRank.titleTr} CPU chassis`}
               className="pointer-events-none absolute inset-0 h-full w-full object-fill"
             />
 
@@ -472,7 +474,10 @@ export function HolographicCard({
                     }}
                     className={`font-mono font-bold tracking-[0.09em] leading-none ${cfg.accentText}`}
                   >
-                    {snapshot.characterRank.titleTr.toUpperCase()}
+                    {(locale === "en"
+                      ? snapshot.characterRank.titleEn
+                      : snapshot.characterRank.titleTr
+                    ).toUpperCase()}
                   </span>
                   <span
                     style={{
@@ -541,15 +546,17 @@ export function HolographicCard({
                   className="shrink-0 rounded-full"
                 />
                 <span className="tabular-nums">
-                  {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount} Yetkinlik
+                  {snapshot.unlockedNodesCount}/{snapshot.totalNodesCount}{" "}
+                  {locale === "en" ? "Skills" : "Yetkinlik"}
                 </span>
                 <span aria-hidden="true" className="opacity-55">·</span>
                 <span className="tabular-nums">
-                  {snapshot.scannedRepositories.length} Depo
+                  {snapshot.scannedRepositories.length}{" "}
+                  {locale === "en" ? "Repos" : "Depo"}
                 </span>
                 <span aria-hidden="true" className="opacity-55">·</span>
                 <span className={`tabular-nums font-bold ${cfg.primaryText}`}>
-                  {snapshot.totalXp.toLocaleString("tr-TR")} XP
+                  {formatNumber(snapshot.totalXp)} XP
                 </span>
               </div>
             </div>
@@ -565,11 +572,11 @@ export function HolographicCard({
             >
               {visibleLogos.length === 0 ? (
                 <p style={{ textShadow }} className={`font-mono text-[10px] ${cfg.mutedText}`}>
-                  Henüz açılmış teknoloji rozeti yok.
+                  {t.card.noSkillsYet}
                 </p>
               ) : (
                 <ul
-                  aria-label="Açılan teknoloji rozetleri"
+                  aria-label={t.card.verifiedSkillsLabel}
                   className="flex w-full flex-nowrap items-center gap-[1.35%]"
                 >
                   {visibleLogos.map((skill) => (
@@ -592,7 +599,7 @@ export function HolographicCard({
                       <button
                         type="button"
                         aria-expanded={overflowOpen}
-                        aria-label={`Diğer ${overflowSkills.length} teknolojiyi göster`}
+                        aria-label={t.card.moreSkillsCount(overflowSkills.length)}
                         onClick={() => setOverflowOpen((prev) => !prev)}
                         className={`tactile-press focus-ring flex aspect-square w-full items-center justify-center rounded-full bg-black/55 font-mono text-[9px] font-bold shadow-[0_2px_6px_rgba(0,0,0,0.7)] ring-1 ring-inset ring-white/25 transition-colors hover:bg-black/80 hover:ring-white/60 sm:text-[10px] ${cfg.accentText}`}
                       >
@@ -609,17 +616,17 @@ export function HolographicCard({
           {overflowOpen && overflowSkills.length > 0 && (
             <div
               role="dialog"
-              aria-label="Diğer açılan teknolojiler"
+              aria-label={t.card.verifiedSkillsLabel}
               className="surface-paper mt-3 rounded-xl bg-card p-3.5 shadow-lg"
             >
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-foreground">
-                  Diğer Açılan Teknolojiler ({overflowSkills.length})
+                  {t.card.verifiedSkillsLabel} (+{overflowSkills.length})
                 </p>
                 <button
                   type="button"
                   onClick={() => setOverflowOpen(false)}
-                  aria-label="Listeyi kapat"
+                  aria-label={t.card.closeFullView}
                   className="tactile-press focus-ring inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
