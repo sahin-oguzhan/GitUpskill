@@ -939,7 +939,7 @@ export function GitUpskillWorkspace() {
                         id="activity-feed-heading"
                         className="font-display text-sm font-semibold tracking-tight text-foreground"
                       >
-                        Son Olaylar (Kafka)
+                        Son Aktiviteler
                       </h2>
                     </div>
                     <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
