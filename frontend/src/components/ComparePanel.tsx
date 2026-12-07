@@ -159,13 +159,13 @@ export function ComparePanel({
     if (lastAnalyzedPairRef.current === pairSignature) {
       return;
     }
-    lastAnalyzedPairRef.current = pairSignature;
 
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReduced) {
+      lastAnalyzedPairRef.current = pairSignature;
       setIsAnalyzing(false);
       setWinnerRevealed(true);
       window.requestAnimationFrame(() => {
@@ -186,6 +186,8 @@ export function ComparePanel({
     const step1Timer = window.setTimeout(() => setAnalysisStep(1), 520);
     const step2Timer = window.setTimeout(() => setAnalysisStep(2), 1040);
     const doneTimer = window.setTimeout(() => {
+      // Mark pair analyzed only when timers complete so React StrictMode remounts do not get stuck at 1/3
+      lastAnalyzedPairRef.current = pairSignature;
       setIsAnalyzing(false);
     }, 1580);
 
