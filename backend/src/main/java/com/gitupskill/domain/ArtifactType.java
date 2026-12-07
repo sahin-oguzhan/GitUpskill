@@ -1,0 +1,18 @@
+package com.gitupskill.domain;
+
+public enum ArtifactType {
+    POM_XML,
+    GRADLE_BUILD,
+    PACKAGE_JSON,
+    PYTHON_MANIFEST,
+    GO_MOD,
+    DOTNET_CSPROJ,
+    RUST_CARGO,
+    FLUTTER_PUBSPEC,
+    DOCKERFILE,
+    KUBERNETES_MANIFEST,
+    GITHUB_WORKFLOW,
+    GITLAB_CI,
+    TERRAFORM,
+    REPO_METADATA
+}

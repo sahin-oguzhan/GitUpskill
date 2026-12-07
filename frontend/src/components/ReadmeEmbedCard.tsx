@@ -67,7 +67,7 @@ export function ReadmeEmbedCard({
   const [expanded, setExpanded] = useState(false);
   const [readmeOpen, setReadmeOpen] = useState(false);
   const [embedFormat, setEmbedFormat] = useState<"markdown" | "html">("markdown");
-  const [origin, setOrigin] = useState("https://techtree.dev");
+  const [origin, setOrigin] = useState("https://gitupskill.dev");
   const [copiedKey, setCopiedKey] = useState<"link" | "embed" | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
@@ -86,7 +86,7 @@ export function ReadmeEmbedCard({
   const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${demoParam}${cardTitleParam}`;
   const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}${demoParam}${titleParam}`;
 
-  const shareMessage = `@${githubUsername} TechTree geliştirici kartıma ve yetenek ağacıma göz at!\n${profileUrl}`;
+  const shareMessage = `@${githubUsername} GitUpskill geliştirici kartıma ve yetenek ağacıma göz at!\n${profileUrl}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
   const linkedinUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(shareMessage)}`;
 
@@ -97,8 +97,8 @@ export function ReadmeEmbedCard({
 
   const embedSnippet =
     embedFormat === "markdown"
-      ? `[![${githubUsername} TechTree Card](${imageUrl})](${profileUrl})`
-      : `<a href="${profileUrl}">\n  <img src="${imageUrl}" alt="${githubUsername} TechTree Skill Card" width="600" />\n</a>`;
+      ? `[![${githubUsername} GitUpskill Card](${imageUrl})](${profileUrl})`
+      : `<a href="${profileUrl}">\n  <img src="${imageUrl}" alt="${githubUsername} GitUpskill Skill Card" width="600" />\n</a>`;
 
   const copyText = async (
     text: string,

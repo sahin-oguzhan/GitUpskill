@@ -1,10 +1,10 @@
 output "s3_bucket_name" {
-  description = "Provisioned S3 bucket name for TechTree assets."
+  description = "Provisioned S3 bucket name for GitUpskill assets."
   value       = aws_s3_bucket.assets.bucket
 }
 
 output "s3_bucket_arn" {
-  description = "ARN of the TechTree S3 assets bucket."
+  description = "ARN of the GitUpskill S3 assets bucket."
   value       = aws_s3_bucket.assets.arn
 }
 

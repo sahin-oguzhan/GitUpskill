@@ -8,7 +8,7 @@
 
 ## Güvenlik Mimarisi Özeti
 
-TechTree, varsayılan olarak oturumsuz (`PUBLIC_ONLY`) çalışır ve aşağıdaki koruma katmanlarını uygular:
+GitUpskill, varsayılan olarak oturumsuz (`PUBLIC_ONLY`) çalışır ve aşağıdaki koruma katmanlarını uygular:
 - **Girdi Doğrulama:** Resmi GitHub kullanıcı adı kuralları (`parse once`), bilinmeyen JSON alanlarının reddi (`fail-on-unknown-properties`), istek gövde boyutu sınırı (`413`) ve XXE korumalı XML ayrıştırma (`PomXmlParser`).
 - **Rate Limiting:** Güvenilen proxy allowlist destekli IPv4/IPv6 (`/64` alt ağ normalizasyonlu), doğrulanmış kullanıcı ve hedef kullanıcı adı bazlı atomik token-bucket kota kontrolü.
 - **Opsiyonel GitHub OAuth:** Sabit `HS256` JWT doğrulaması, CSRF `state` çerezi, `HttpOnly; SameSite=Lax` oturum çerezi, sunucu taraflı `jti` iptali ve istemciye hiç sızdırılmayan GitHub API token depolaması.

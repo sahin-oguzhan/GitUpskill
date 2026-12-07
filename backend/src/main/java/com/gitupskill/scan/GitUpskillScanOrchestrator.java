@@ -1,0 +1,153 @@
+package com.gitupskill.scan;
+
+import com.gitupskill.common.validation.GitHubUsername;
+import com.gitupskill.domain.BossQuest;
+import com.gitupskill.domain.BossQuestGenerator;
+import com.gitupskill.domain.CharacterRank;
+import com.gitupskill.domain.SkillTreeCatalog;
+import com.gitupskill.domain.GitUpskillSnapshot;
+import com.gitupskill.domain.XpCalculationEngine;
+import com.gitupskill.events.DomainEventPublisher;
+import com.gitupskill.events.ScanCompletedEvent;
+import com.gitupskill.events.UserLeveledUpEvent;
+import com.gitupskill.observability.GitUpskillMetricsService;
+import com.gitupskill.persistence.GitUpskillPersistencePort;
+import com.gitupskill.scanner.RepoScannerEngine;
+import com.gitupskill.scanner.ScannerProperties;
+import com.gitupskill.security.AuthenticatedUser;
+import com.gitupskill.security.oauth.GitHubOAuthSessionStore;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * End-to-end scan orchestrator:
+ * 1. Scans public GitHub repositories via 6 artifact parsers.
+ * 2. Evaluates XP, level, node mastery, and 6-tier rank frame (Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect).
+ * 3. Generates Boss Quests for locked and available frontier nodes.
+ * 4. Persists summary to PostgreSQL and full DAG snapshot to MongoDB.
+ * 5. Publishes ScanCompletedEvent and (on level/rank progression) UserLeveledUpEvent to Kafka.
+ */
+@Service
+public class GitUpskillScanOrchestrator {
+
+    private final RepoScannerEngine scannerEngine;
+    private final XpCalculationEngine xpCalculationEngine;
+    private final BossQuestGenerator bossQuestGenerator;
+    private final SkillTreeCatalog catalog;
+    private final GitUpskillPersistencePort persistencePort;
+    private final GitHubOAuthSessionStore oauthSessionStore;
+    private final DomainEventPublisher eventPublisher;
+    private final GitUpskillMetricsService metricsService;
+    private final ScannerProperties scannerProperties;
+    private final Clock clock;
+
+    public GitUpskillScanOrchestrator(
+            RepoScannerEngine scannerEngine,
+            XpCalculationEngine xpCalculationEngine,
+            BossQuestGenerator bossQuestGenerator,
+            SkillTreeCatalog catalog,
+            GitUpskillPersistencePort persistencePort,
+            GitHubOAuthSessionStore oauthSessionStore,
+            DomainEventPublisher eventPublisher,
+            GitUpskillMetricsService metricsService,
+            ScannerProperties scannerProperties,
+            Clock clock) {
+        this.scannerEngine = scannerEngine;
+        this.xpCalculationEngine = xpCalculationEngine;
+        this.bossQuestGenerator = bossQuestGenerator;
+        this.catalog = catalog;
+        this.persistencePort = persistencePort;
+        this.oauthSessionStore = oauthSessionStore;
+        this.eventPublisher = eventPublisher;
+        this.metricsService = metricsService;
+        this.scannerProperties = scannerProperties;
+        this.clock = clock;
+    }
+
+    public GitUpskillSnapshot scanAndPersist(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
+        long startNanos = System.nanoTime();
+        Optional<GitUpskillSnapshot> previous = persistencePort.findLatestByCanonicalUsername(targetUsername.canonical());
+
+        String optionalGitHubToken = optionalCaller != null
+                ? oauthSessionStore.find(optionalCaller.tokenId()).orElse(null)
+                : null;
+
+        RepoScannerEngine.RepoScanOutput scanOutput = scannerEngine.scanUserRepositories(
+                targetUsername, optionalGitHubToken);
+
+        XpCalculationEngine.XpEvaluationResult evaluation = xpCalculationEngine.evaluate(scanOutput.signals());
+        List<BossQuest> bossQuests = bossQuestGenerator.generateAllQuests(evaluation.nodes());
+
+        Instant scannedAt = clock.instant();
+        GitUpskillSnapshot snapshot = new GitUpskillSnapshot(
+                UUID.randomUUID().toString(),
+                targetUsername.value(),
+                targetUsername.canonical(),
+                scannedAt,
+                evaluation.totalXp(),
+                evaluation.level(),
+                evaluation.currentLevelFloorXp(),
+                evaluation.nextLevelXp(),
+                evaluation.progressPercent(),
+                evaluation.characterRank(),
+                evaluation.unlockedNodesCount(),
+                evaluation.totalNodesCount(),
+                scanOutput.scannedRepositories(),
+                evaluation.nodes(),
+                catalog.allEdges(),
+                bossQuests);
+
+        GitUpskillSnapshot saved = persistencePort.save(snapshot);
+
+        Integer previousLevel = previous.map(GitUpskillSnapshot::level).orElse(null);
+        CharacterRank previousRank = previous.map(GitUpskillSnapshot::characterRank).orElse(null);
+
+        eventPublisher.publishScanCompleted(new ScanCompletedEvent(
+                UUID.randomUUID().toString(),
+                "1.0",
+                saved.snapshotId(),
+                saved.canonicalUsername(),
+                saved.githubUsername(),
+                saved.totalXp(),
+                saved.level(),
+                previousLevel,
+                saved.characterRank(),
+                previousRank,
+                saved.unlockedNodesCount(),
+                saved.scannedRepositories().size(),
+                scannedAt));
+
+        if (previous.isPresent()
+                && (saved.level() > previous.get().level()
+                        || saved.characterRank() != previous.get().characterRank())) {
+            eventPublisher.publishUserLeveledUp(new UserLeveledUpEvent(
+                    UUID.randomUUID().toString(),
+                    "1.0",
+                    saved.canonicalUsername(),
+                    saved.githubUsername(),
+                    previous.get().level(),
+                    saved.level(),
+                    previous.get().characterRank(),
+                    saved.characterRank(),
+                    saved.totalXp(),
+                    scannedAt));
+            metricsService.recordLevelUp(saved.characterRank());
+        }
+
+        metricsService.recordScanCompleted(
+                saved.characterRank(),
+                Duration.ofNanos(Math.max(0L, System.nanoTime() - startNanos)));
+
+        return saved;
+    }
+
+    public Optional<GitUpskillSnapshot> findLatestSnapshot(GitHubUsername targetUsername) {
+        return persistencePort.findLatestByCanonicalUsername(targetUsername.canonical());
+    }
+}

@@ -1,4 +1,4 @@
-# TechTree — Git Branching, Quality Gate & Architecture Rules
+# GitUpskill — Git Branching, Quality Gate & Architecture Rules
 
 ## 1. Branch-Per-Feature & Quality Gate Discipline
 1. **Isolated Feature Branches:** Starting from Phase 2 onwards, every feature, bug fix, or infrastructure task MUST be developed on its own dedicated Git branch created from `main` (e.g., `feat/<feature-name>`, `fix/<issue-name>`, `chore/<task-name>`). Never commit feature work directly to `main`.
@@ -12,7 +12,7 @@
    - Confirm completion to the user and explicitly wait for user approval before advancing to the next phase.
 
 ## 2. Reference Skill Standards (`.agent/rules/`)
-All code authored in TechTree MUST adhere to the reference engineering rules stored in `.agent/rules/`:
+All code authored in GitUpskill MUST adhere to the reference engineering rules stored in `.agent/rules/`:
 - **Frontend Craft & Motion:** `.agent/rules/emil-design-eng.md`, `.agent/rules/anti-ui-slop.md`, `.agent/rules/better-ui.md`
 - **Accessibility (WCAG 2.2):** `.agent/rules/better-accessibility.md`
 - **Backend & API Security:** `.agent/rules/api-security-best-practices.md`

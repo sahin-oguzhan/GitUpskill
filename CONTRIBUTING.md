@@ -1,6 +1,6 @@
-# TechTree'ye Katkı Rehberi (Contributing Guide)
+# GitUpskill'ye Katkı Rehberi (Contributing Guide)
 
-**TechTree** açık kaynak projesine katkıda bulunmak istediğiniz için teşekkürler!
+**GitUpskill** açık kaynak projesine katkıda bulunmak istediğiniz için teşekkürler!
 
 ## Geliştirme Akışı
 

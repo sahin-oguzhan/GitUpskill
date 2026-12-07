@@ -1,7 +1,7 @@
 import { getInitialsMonogram } from "./avatar-fetcher";
 import type { DeveloperTitleOption } from "./developer-titles";
 import { getSkillLogoSvgNested } from "./skill-icons";
-import type { CharacterRankCode, TechTreeSnapshotResponse } from "./techtree-types";
+import type { CharacterRankCode, GitUpskillSnapshotResponse } from "./gitupskill-types";
 
 interface CardSvgStyle {
   fallbackBg: string;
@@ -111,11 +111,11 @@ function escapeXml(value: string): string {
  * Generates a refined 960x595 SVG matching the 3D sculpted square-socket CPU chassis PNGs:
  * - Embeds the local pixel-aligned CPU chassis PNG
  * - Seats the GitHub avatar millimeter-flush inside the 3D socket die cavity at (711, 298.5), 156x156
- * - Laser-etched TECHTREE brand mark centered above the 3D socket at (711, 149)
+ * - Laser-etched GITUPSKILL brand mark centered above the 3D socket at (711, 149)
  * - Clean identity, enlarged <Title /> nameplate, compact summary stats, and bottom framework logos
  */
 export function generateDeveloperCardSvg(
-  snapshot: TechTreeSnapshotResponse,
+  snapshot: GitUpskillSnapshotResponse,
   avatarDataUri?: string | null,
   chassisDataUri?: string | null,
   selectedTitle?: DeveloperTitleOption | null
@@ -204,7 +204,7 @@ export function generateDeveloperCardSvg(
   }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="595" viewBox="0 0 960 595" role="img" aria-label="TechTree ${rankTitle} Card for ${username}">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="595" viewBox="0 0 960 595" role="img" aria-label="GitUpskill ${rankTitle} Card for ${username}">
   <defs>
     <clipPath id="cpuDieCavityClip">
       <rect x="633" y="220" width="156" height="156" rx="10"/>
@@ -219,7 +219,7 @@ export function generateDeveloperCardSvg(
   ${avatarGraphic}
   <rect x="633" y="220" width="156" height="156" rx="10" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="2"/>
 
-  <!-- 3. Laser-Etched TECHTREE Brand Mark Centered Above 3D Square Socket (x=711, y=148) -->
+  <!-- 3. Laser-Etched GITUPSKILL Brand Mark Centered Above 3D Square Socket (x=711, y=148) -->
   <g transform="translate(656, 138)" opacity="0.68">
     <svg x="0" y="2" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
       <line x1="6" x2="6" y1="3" y2="15"/>
@@ -227,7 +227,7 @@ export function generateDeveloperCardSvg(
       <circle cx="6" cy="18" r="3"/>
       <path d="M18 9a9 9 0 0 1-9 9"/>
     </svg>
-    <text x="21" y="13.5" fill="#FFFFFF" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="3.2">TECHTREE</text>
+    <text x="21" y="13.5" fill="#FFFFFF" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="3.2">GITUPSKILL</text>
   </g>
 
   <!-- 4. Left Identity & Integrated Level -->

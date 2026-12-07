@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { TechTreeWorkspace } from "@/components/TechTreeWorkspace";
+import { GitUpskillWorkspace } from "@/components/GitUpskillWorkspace";
 import { validateGitHubUsername } from "@/lib/github-username";
 
 interface HomePageProps {
@@ -23,7 +23,7 @@ async function resolvePublicOrigin(): Promise<string> {
   if (host) {
     return `${proto}://${host}`;
   }
-  return "https://techtree.dev";
+  return "https://gitupskill.dev";
 }
 
 export async function generateMetadata({
@@ -52,8 +52,8 @@ export async function generateMetadata({
   if (titleId) pageParams.set("title", titleId);
   const canonicalUrl = `${origin}/?${pageParams.toString()}`;
 
-  const pageTitle = `@${username} — TechTree Geliştirici Kartı & Yetenek Ağacı`;
-  const pageDesc = `TechTree üzerinde @${username} geliştiricisinin GitHub yetenek ağacını ve geliştirici kartını incele.`;
+  const pageTitle = `@${username} — GitUpskill Geliştirici Kartı & Yetenek Ağacı`;
+  const pageDesc = `GitUpskill üzerinde @${username} geliştiricisinin GitHub yetenek ağacını ve geliştirici kartını incele.`;
 
   return {
     title: pageTitle,
@@ -62,14 +62,14 @@ export async function generateMetadata({
       title: pageTitle,
       description: pageDesc,
       url: canonicalUrl,
-      siteName: "TechTree",
+      siteName: "GitUpskill",
       type: "website",
       images: [
         {
           url: ogImageUrl,
           width: 1200,
           height: 744,
-          alt: `@${username} TechTree Geliştirici Kartı`,
+          alt: `@${username} GitUpskill Geliştirici Kartı`,
         },
       ],
     },
@@ -97,7 +97,7 @@ function WorkspaceSkeleton() {
 export default function HomePage() {
   return (
     <Suspense fallback={<WorkspaceSkeleton />}>
-      <TechTreeWorkspace />
+      <GitUpskillWorkspace />
     </Suspense>
   );
 }

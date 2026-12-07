@@ -1,6 +1,6 @@
 "use client";
 
-import type { CharacterRankCode } from "@/lib/techtree-types";
+import type { CharacterRankCode } from "@/lib/gitupskill-types";
 
 interface FrameProps {
   rank: CharacterRankCode;

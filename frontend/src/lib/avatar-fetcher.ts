@@ -45,7 +45,7 @@ export async function fetchGitHubAvatarDataUri(
       cache: "force-cache",
       headers: {
         Accept: "image/png, image/jpeg, image/webp",
-        "User-Agent": "TechTree-CardRenderer/1.0",
+        "User-Agent": "GitUpskill-CardRenderer/1.0",
       },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });

@@ -20,16 +20,16 @@ import { SkillLogo } from "@/lib/skill-icons";
 import type {
   CharacterRankCode,
   SkillCategory,
-  TechTreeSnapshotResponse,
-} from "@/lib/techtree-types";
+  GitUpskillSnapshotResponse,
+} from "@/lib/gitupskill-types";
 import { HolographicCard } from "./HolographicCard";
 
 interface ProfileInspectorDrawerProps {
-  snapshot: TechTreeSnapshotResponse | null;
+  snapshot: GitUpskillSnapshotResponse | null;
   demoKey: DemoPresetKey | null;
   initialView?: "card" | "skills";
   onClose: () => void;
-  onCompareWithSelf?: (snapshot: TechTreeSnapshotResponse) => void;
+  onCompareWithSelf?: (snapshot: GitUpskillSnapshotResponse) => void;
 }
 
 const CATEGORY_LABELS: Record<SkillCategory, string> = {

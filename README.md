@@ -1,4 +1,4 @@
-# TechTree
+# GitUpskill
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-zinc.svg)](./LICENSE)
 [![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](./backend/pom.xml)
@@ -6,13 +6,13 @@
 [![Next.js 15](https://img.shields.io/badge/Next.js-15-black.svg)](./frontend/package.json)
 [![Kafka KRaft](https://img.shields.io/badge/Apache%20Kafka-KRaft-231F20.svg)](./infra/docker-compose.yml)
 
-**TechTree**, yetkinlik haritalarını, teknoloji yollarını ve öğrenme düğümlerini (nodes) etkileşimli graf yapıları üzerinde modelleyen, olay güdümlü (event-driven) ve bulut-yerel (cloud-native) açık kaynaklı bir platformdur.
+**GitUpskill**, yetkinlik haritalarını, teknoloji yollarını ve öğrenme düğümlerini (nodes) etkileşimli graf yapıları üzerinde modelleyen, olay güdümlü (event-driven) ve bulut-yerel (cloud-native) açık kaynaklı bir platformdur.
 
 ---
 
 ## Sistem Mimarisi
 
-TechTree; ilişkisel tutarlılık için **PostgreSQL**, esnek yönlü çevrimsiz graf (DAG) ve içerik dokümanları için **MongoDB**, asenkron olay akışları için **Apache Kafka (KRaft)** ve güvenli medya/dosya yönetimi için **AWS S3 (yerelde LocalStack)** kullanan çoklu veri katmanı (polyglot persistence) mimarisi üzerine inşa edilmiştir.
+GitUpskill; ilişkisel tutarlılık için **PostgreSQL**, esnek yönlü çevrimsiz graf (DAG) ve içerik dokümanları için **MongoDB**, asenkron olay akışları için **Apache Kafka (KRaft)** ve güvenli medya/dosya yönetimi için **AWS S3 (yerelde LocalStack)** kullanan çoklu veri katmanı (polyglot persistence) mimarisi üzerine inşa edilmiştir.
 
 ```mermaid
 flowchart TB
@@ -27,7 +27,7 @@ flowchart TB
 
     subgraph DataEventLayer["Veri, Olay ve Depolama Katmani"]
         Postgres[("PostgreSQL 16 (Kullanici, Yetki, Ilerleme)")]
-        Mongo[("MongoDB 7 (TechTree DAG ve Dokumanlar)")]
+        Mongo[("MongoDB 7 (GitUpskill DAG ve Dokumanlar)")]
         Kafka[["Apache Kafka KRaft (Domain Event Akisi)"]]
         S3[("AWS S3 / LocalStack (Medya ve Dosyalar)")]
     end
@@ -69,17 +69,17 @@ docker compose -f infra/docker-compose.yml ps
 
 | Servis | Konteyner | Port | Açıklama |
 | :--- | :--- | :--- | :--- |
-| **PostgreSQL 16** | `techtree-postgres` | `localhost:5432` | İlişkisel veri tabanı (`techtree`) |
-| **MongoDB 7** | `techtree-mongodb` | `localhost:27017` | Ağaç/düğüm doküman veri tabanı |
-| **Apache Kafka 3.8** | `techtree-kafka` | `localhost:9092` | KRaft modunda olay akış sunucusu |
-| **LocalStack S3** | `techtree-localstack` | `localhost:4566` | `techtree-assets` bucket hazır S3 emülatörü |
+| **PostgreSQL 16** | `gitupskill-postgres` | `localhost:5432` | İlişkisel veri tabanı (`gitupskill`) |
+| **MongoDB 7** | `gitupskill-mongodb` | `localhost:27017` | Ağaç/düğüm doküman veri tabanı |
+| **Apache Kafka 3.8** | `gitupskill-kafka` | `localhost:9092` | KRaft modunda olay akış sunucusu |
+| **LocalStack S3** | `gitupskill-localstack` | `localhost:4566` | `gitupskill-assets` bucket hazır S3 emülatörü |
 
 ---
 
 ## Monorepo Dizin Yapısı
 
 ```text
-TechTree/
+GitUpskill/
 ├── .agent/rules/      # Tasarım mühendisliği, erişilebilirlik, API güvenliği ve S3 kuralları
 ├── backend/           # Java 21 + Spring Boot 3.4 (Web, JPA, MongoDB, Kafka, AWS SDK v2, Testcontainers)
 ├── frontend/          # Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui, Geist/Space Grotesk/JetBrains Mono

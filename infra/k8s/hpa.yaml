@@ -1,15 +1,15 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: techtree-backend-hpa
-  namespace: techtree
+  name: gitupskill-backend-hpa
+  namespace: gitupskill
   labels:
-    app.kubernetes.io/part-of: techtree
+    app.kubernetes.io/part-of: gitupskill
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: techtree-backend
+    name: gitupskill-backend
   minReplicas: 2
   maxReplicas: 8
   metrics:
@@ -29,15 +29,15 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: techtree-frontend-hpa
-  namespace: techtree
+  name: gitupskill-frontend-hpa
+  namespace: gitupskill
   labels:
-    app.kubernetes.io/part-of: techtree
+    app.kubernetes.io/part-of: gitupskill
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: techtree-frontend
+    name: gitupskill-frontend
   minReplicas: 2
   maxReplicas: 6
   metrics:

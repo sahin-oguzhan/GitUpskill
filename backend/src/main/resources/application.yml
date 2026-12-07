@@ -7,7 +7,7 @@ server:
 
 spring:
   application:
-    name: techtree-backend
+    name: gitupskill-backend
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
@@ -17,9 +17,9 @@ spring:
       fail-on-numbers-for-enums: true
 
   datasource:
-    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:techtree}
-    username: ${POSTGRES_USER:techtree}
-    password: ${POSTGRES_PASSWORD:techtree_secret}
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:gitupskill}
+    username: ${POSTGRES_USER:gitupskill}
+    password: ${POSTGRES_PASSWORD:gitupskill_secret}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -32,17 +32,17 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://${MONGO_USER:techtree}:${MONGO_PASSWORD:techtree_secret}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:techtree}?authSource=admin
+      uri: mongodb://${MONGO_USER:gitupskill}:${MONGO_PASSWORD:gitupskill_secret}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:gitupskill}?authSource=admin
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
-      group-id: ${KAFKA_CONSUMER_GROUP:techtree-backend-group}
+      group-id: ${KAFKA_CONSUMER_GROUP:gitupskill-backend-group}
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        spring.json.trusted.packages: "com.techtree.*"
+        spring.json.trusted.packages: "com.gitupskill.*"
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -52,7 +52,7 @@ app:
     s3:
       endpoint: ${AWS_S3_ENDPOINT:http://localhost:4566}
       region: ${AWS_REGION:eu-central-1}
-      bucket-name: ${AWS_S3_BUCKET:techtree-assets}
+      bucket-name: ${AWS_S3_BUCKET:gitupskill-assets}
       access-key: ${AWS_ACCESS_KEY_ID:test}
       secret-key: ${AWS_SECRET_ACCESS_KEY:test}
       path-style-access: ${AWS_S3_PATH_STYLE:true}
@@ -65,9 +65,9 @@ app:
   kafka:
     enabled: ${KAFKA_EVENTS_ENABLED:true}
     listener-enabled: ${KAFKA_LISTENER_ENABLED:true}
-    scan-completed-topic: ${KAFKA_TOPIC_SCAN_COMPLETED:techtree.scan.completed}
-    level-up-topic: ${KAFKA_TOPIC_LEVEL_UP:techtree.user.leveled-up}
-    card-asset-ready-topic: ${KAFKA_TOPIC_CARD_ASSET_READY:techtree.card.asset-ready}
+    scan-completed-topic: ${KAFKA_TOPIC_SCAN_COMPLETED:gitupskill.scan.completed}
+    level-up-topic: ${KAFKA_TOPIC_LEVEL_UP:gitupskill.user.leveled-up}
+    card-asset-ready-topic: ${KAFKA_TOPIC_CARD_ASSET_READY:gitupskill.card.asset-ready}
 
   security:
     max-request-body-bytes: ${SECURITY_MAX_BODY_BYTES:65536}
@@ -77,10 +77,10 @@ app:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
     jwt:
       secret: ${AUTH_JWT_SECRET:dev-only-change-me-use-a-strong-32-byte-secret-key}
-      issuer: techtree-auth
-      audience: techtree-api
+      issuer: gitupskill-auth
+      audience: gitupskill-api
       ttl-seconds: ${AUTH_JWT_TTL_SECONDS:3600}
-      cookie-name: techtree_session
+      cookie-name: gitupskill_session
     rate-limit:
       enabled: true
       trusted-proxies: ${SECURITY_TRUSTED_PROXIES:127.0.0.1,::1}
@@ -100,7 +100,7 @@ app:
       authorize-uri: https://github.com/login/oauth/authorize
       token-uri: https://github.com/login/oauth/access_token
       user-api-uri: https://api.github.com/user
-      state-cookie-name: techtree_oauth_state
+      state-cookie-name: gitupskill_oauth_state
       state-ttl-seconds: 300
 
   scanner:

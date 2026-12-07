@@ -14,8 +14,8 @@ RUN ./mvnw clean package -DskipTests -B
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
-RUN addgroup -S techtree && adduser -S techtree -G techtree
-USER techtree
+RUN addgroup -S gitupskill && adduser -S gitupskill -G gitupskill
+USER gitupskill
 
 COPY --from=builder /workspace/target/*.jar app.jar
 

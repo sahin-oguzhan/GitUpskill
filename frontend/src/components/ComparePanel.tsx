@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import {
   ApiClientError,
-  fetchPublicTechTree,
+  fetchPublicGitUpskill,
   runPublicScan,
 } from "@/lib/api-client";
 import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
@@ -28,13 +28,13 @@ import { validateGitHubUsername } from "@/lib/github-username";
 import { SkillLogo } from "@/lib/skill-icons";
 import type {
   CharacterRankCode,
-  TechTreeSnapshotResponse,
-} from "@/lib/techtree-types";
+  GitUpskillSnapshotResponse,
+} from "@/lib/gitupskill-types";
 
 interface ComparePanelProps {
-  leftSnapshot: TechTreeSnapshotResponse;
-  rightSnapshot: TechTreeSnapshotResponse | null;
-  onSelectRightSnapshot: (snapshot: TechTreeSnapshotResponse | null) => void;
+  leftSnapshot: GitUpskillSnapshotResponse;
+  rightSnapshot: GitUpskillSnapshotResponse | null;
+  onSelectRightSnapshot: (snapshot: GitUpskillSnapshotResponse | null) => void;
 }
 
 const RANK_BADGE_STYLE: Record<
@@ -256,7 +256,7 @@ export function ComparePanel({
     try {
       // Try cached public tree first; if not yet scanned (404), run a fresh public scan
       try {
-        const cached = await fetchPublicTechTree(username);
+        const cached = await fetchPublicGitUpskill(username);
         onSelectRightSnapshot(cached);
       } catch (err) {
         if (err instanceof ApiClientError && err.status === 404) {

@@ -1,4 +1,4 @@
-import type { CharacterRankCode, TechTreeSnapshotResponse } from "./techtree-types";
+import type { CharacterRankCode, GitUpskillSnapshotResponse } from "./gitupskill-types";
 
 export type TitleCategory = "rank" | "achievement";
 
@@ -206,7 +206,7 @@ const TITLE_CATALOG: TitleDefinition[] = [
 ];
 
 export function evaluateDeveloperTitles(
-  snapshot: TechTreeSnapshotResponse
+  snapshot: GitUpskillSnapshotResponse
 ): DeveloperTitleOption[] {
   const rankOrder = RANK_ORDER[snapshot.characterRank.code] ?? 1;
   const unlockedIds = new Set(
@@ -227,7 +227,7 @@ export function evaluateDeveloperTitles(
  * Returns the highest earned rank title (or first earned achievement title) as default.
  */
 export function getDefaultDeveloperTitleId(
-  snapshot: TechTreeSnapshotResponse
+  snapshot: GitUpskillSnapshotResponse
 ): string | null {
   const evaluated = evaluateDeveloperTitles(snapshot);
   const earnedRank = evaluated.filter((t) => t.unlocked && t.category === "rank");
@@ -243,7 +243,7 @@ export function getDefaultDeveloperTitleId(
  * Never allows arbitrary user-injected strings or unearned title spoofing.
  */
 export function resolveEarnedTitle(
-  snapshot: TechTreeSnapshotResponse,
+  snapshot: GitUpskillSnapshotResponse,
   requestedTitleId?: string | null
 ): DeveloperTitleOption | null {
   if (requestedTitleId === "none") {

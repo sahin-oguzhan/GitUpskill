@@ -1,19 +1,19 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: techtree-config
-  namespace: techtree
+  name: gitupskill-config
+  namespace: gitupskill
   labels:
-    app.kubernetes.io/part-of: techtree
+    app.kubernetes.io/part-of: gitupskill
 data:
   POSTGRES_HOST: "postgres-service"
   POSTGRES_PORT: "5432"
-  POSTGRES_DB: "techtree"
+  POSTGRES_DB: "gitupskill"
   MONGO_HOST: "mongodb-service"
   MONGO_PORT: "27017"
-  MONGO_DB: "techtree"
+  MONGO_DB: "gitupskill"
   KAFKA_BOOTSTRAP_SERVERS: "kafka-service:9092"
   AWS_REGION: "eu-central-1"
-  AWS_S3_BUCKET: "techtree-assets-prod"
+  AWS_S3_BUCKET: "gitupskill-assets-prod"
   AWS_S3_PATH_STYLE: "false"
-  NEXT_PUBLIC_API_URL: "https://api.techtree.dev"
+  NEXT_PUBLIC_API_URL: "https://api.gitupskill.dev"

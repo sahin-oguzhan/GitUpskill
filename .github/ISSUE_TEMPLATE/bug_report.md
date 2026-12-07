@@ -1,6 +1,6 @@
 ---
 name: Hata Bildirimi (Bug Report)
-about: TechTree'de karşılaştığınız bir hatayı bildirin
+about: GitUpskill'de karşılaştığınız bir hatayı bildirin
 labels: bug
 ---
 

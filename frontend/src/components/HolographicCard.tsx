@@ -5,10 +5,10 @@ import { Download, ExternalLink, GitBranch, X } from "lucide-react";
 import { getGitHubAvatarUrl, getInitialsMonogram } from "@/lib/avatar-fetcher";
 import type { DeveloperTitleOption } from "@/lib/developer-titles";
 import { SkillLogo } from "@/lib/skill-icons";
-import type { CharacterRankCode, TechTreeSnapshotResponse } from "@/lib/techtree-types";
+import type { CharacterRankCode, GitUpskillSnapshotResponse } from "@/lib/gitupskill-types";
 
 interface HolographicCardProps {
-  snapshot: TechTreeSnapshotResponse;
+  snapshot: GitUpskillSnapshotResponse;
   demoKey?: string | null;
   selectedTitle?: DeveloperTitleOption | null;
   selectedTitleId?: string | null;
@@ -409,7 +409,7 @@ export function HolographicCard({
               )}
             </div>
 
-            {/* 5b. LASER-ETCHED TECHTREE BRAND MARK ABOVE THE 3D SQUARE SOCKET */}
+            {/* 5b. LASER-ETCHED GITUPSKILL BRAND MARK ABOVE THE 3D SQUARE SOCKET */}
             <div
               aria-hidden="true"
               style={{
@@ -436,7 +436,7 @@ export function HolographicCard({
                 }}
                 className="font-mono font-bold uppercase leading-none"
               >
-                TECHTREE
+                GITUPSKILL
               </span>
             </div>
 

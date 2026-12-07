@@ -2,8 +2,8 @@ import type {
   ActivityFeedResponse,
   CharacterRankCode,
   LeaderboardResponse,
-  TechTreeSnapshotResponse,
-} from "./techtree-types";
+  GitUpskillSnapshotResponse,
+} from "./gitupskill-types";
 
 export interface AuthStatusResponse {
   mode: "PUBLIC_ONLY" | "OAUTH_OPTIONAL";
@@ -79,7 +79,7 @@ export async function fetchAuthStatus(): Promise<AuthStatusResponse | null> {
 
 export async function runPublicScan(
   githubUsername: string
-): Promise<TechTreeSnapshotResponse> {
+): Promise<GitUpskillSnapshotResponse> {
   let res: Response;
   try {
     res = await fetch(`${getApiBaseUrl()}/api/v1/scans`, {
@@ -98,7 +98,7 @@ export async function runPublicScan(
   if (!res.ok) {
     throw await parseError(res);
   }
-  return (await res.json()) as TechTreeSnapshotResponse;
+  return (await res.json()) as GitUpskillSnapshotResponse;
 }
 
 export async function fetchUserActivity(
@@ -116,9 +116,9 @@ export async function fetchUserActivity(
   }
 }
 
-export async function fetchPublicTechTree(
+export async function fetchPublicGitUpskill(
   githubUsername: string
-): Promise<TechTreeSnapshotResponse> {
+): Promise<GitUpskillSnapshotResponse> {
   let res: Response;
   try {
     res = await fetch(
@@ -135,7 +135,7 @@ export async function fetchPublicTechTree(
   if (!res.ok) {
     throw await parseError(res);
   }
-  return (await res.json()) as TechTreeSnapshotResponse;
+  return (await res.json()) as GitUpskillSnapshotResponse;
 }
 
 export interface FetchLeaderboardParams {

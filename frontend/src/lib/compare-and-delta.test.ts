@@ -7,8 +7,8 @@ import {
 import type {
   EvaluatedSkillNode,
   SkillCategory,
-  TechTreeSnapshotResponse,
-} from "./techtree-types.ts";
+  GitUpskillSnapshotResponse,
+} from "./gitupskill-types.ts";
 
 function makeNode(
   id: string,
@@ -39,7 +39,7 @@ function makeSnapshot(
   level: number,
   rankCode: "GOLD" | "PLATINUM",
   nodes: EvaluatedSkillNode[]
-): TechTreeSnapshotResponse {
+): GitUpskillSnapshotResponse {
   return {
     snapshotId,
     githubUsername: username,

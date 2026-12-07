@@ -19,7 +19,7 @@ import { buildDemoLeaderboard } from "@/lib/demo-presets";
 import type {
   CharacterRankCode,
   LeaderboardResponse,
-} from "@/lib/techtree-types";
+} from "@/lib/gitupskill-types";
 
 interface LeaderboardPanelProps {
   activeProfileUsername: string | null;
@@ -385,7 +385,7 @@ export function LeaderboardPanel({
       : null;
 
   return (
-    <section aria-label="TechTree Liderlik Tablosu" className="space-y-5">
+    <section aria-label="GitUpskill Liderlik Tablosu" className="space-y-5">
       {/* Top Control Bar: Rank Filters + Username Search + Temporary A/B Inspection Mode Preview */}
       <div className="surface-paper rounded-2xl bg-card p-4 space-y-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

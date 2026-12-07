@@ -1,6 +1,6 @@
-# TechTree — Proje Yol Haritası (Roadmap)
+# GitUpskill — Proje Yol Haritası (Roadmap)
 
-Bu doküman, **TechTree** açık kaynak projesinin faz bazlı geliştirme kapsamını, mimari kararlarını ve kalite kapılarını tanımlar.
+Bu doküman, **GitUpskill** açık kaynak projesinin faz bazlı geliştirme kapsamını, mimari kararlarını ve kalite kapılarını tanımlar.
 
 ---
 

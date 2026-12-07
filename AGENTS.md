@@ -1,4 +1,4 @@
-# TechTree — Agent Instructions & Engineering Standards
+# GitUpskill — Agent Instructions & Engineering Standards
 
 This monorepo enforces strict Git workflow, security, accessibility, and design-engineering standards across all phases.
 

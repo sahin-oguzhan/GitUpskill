@@ -1,34 +1,34 @@
-name: techtree
+name: gitupskill
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: techtree-postgres
+    container_name: gitupskill-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-techtree}
-      POSTGRES_USER: ${POSTGRES_USER:-techtree}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-techtree_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-gitupskill}
+      POSTGRES_USER: ${POSTGRES_USER:-gitupskill}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gitupskill_secret}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-techtree} -d ${POSTGRES_DB:-techtree}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gitupskill} -d ${POSTGRES_DB:-gitupskill}"]
       interval: 5s
       timeout: 5s
       retries: 10
     networks:
-      - techtree-net
+      - gitupskill-net
 
   mongodb:
     image: mongo:7
-    container_name: techtree-mongodb
+    container_name: gitupskill-mongodb
     restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-techtree}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-techtree_secret}
-      MONGO_INITDB_DATABASE: ${MONGO_DB:-techtree}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-gitupskill}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-gitupskill_secret}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-gitupskill}
     ports:
       - "${MONGO_PORT:-27017}:27017"
     volumes:
@@ -39,11 +39,11 @@ services:
       timeout: 5s
       retries: 10
     networks:
-      - techtree-net
+      - gitupskill-net
 
   kafka:
     image: apache/kafka:3.8.0
-    container_name: techtree-kafka
+    container_name: gitupskill-kafka
     restart: unless-stopped
     environment:
       KAFKA_NODE_ID: 1
@@ -69,11 +69,11 @@ services:
       timeout: 10s
       retries: 10
     networks:
-      - techtree-net
+      - gitupskill-net
 
   localstack:
     image: localstack/localstack:3
-    container_name: techtree-localstack
+    container_name: gitupskill-localstack
     restart: unless-stopped
     environment:
       SERVICES: s3
@@ -90,7 +90,7 @@ services:
       timeout: 5s
       retries: 12
     networks:
-      - techtree-net
+      - gitupskill-net
 
 volumes:
   postgres_data:
@@ -99,5 +99,5 @@ volumes:
   localstack_data:
 
 networks:
-  techtree-net:
+  gitupskill-net:
     driver: bridge

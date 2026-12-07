@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BUCKET_NAME="${AWS_S3_BUCKET:-techtree-assets}"
+BUCKET_NAME="${AWS_S3_BUCKET:-gitupskill-assets}"
 REGION="${AWS_REGION:-eu-central-1}"
 
 echo "[localstack-init] Ensuring S3 bucket '${BUCKET_NAME}' exists in '${REGION}'..."

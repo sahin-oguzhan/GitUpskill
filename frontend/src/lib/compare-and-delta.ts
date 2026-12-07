@@ -2,8 +2,8 @@ import type {
   CharacterRankView,
   EvaluatedSkillNode,
   SkillCategory,
-  TechTreeSnapshotResponse,
-} from "./techtree-types";
+  GitUpskillSnapshotResponse,
+} from "./gitupskill-types";
 
 export const CATEGORY_COMPARE_META: {
   category: SkillCategory;
@@ -61,8 +61,8 @@ export interface ScanDeltaSummary {
 }
 
 export function computeDeveloperComparison(
-  left: TechTreeSnapshotResponse,
-  right: TechTreeSnapshotResponse
+  left: GitUpskillSnapshotResponse,
+  right: GitUpskillSnapshotResponse
 ): DeveloperComparison {
   const leftUnlockedMap = new Map<string, EvaluatedSkillNode>();
   for (const node of left.nodes) {
@@ -159,8 +159,8 @@ export function computeDeveloperComparison(
 }
 
 export function computeScanDelta(
-  previous: TechTreeSnapshotResponse | null,
-  current: TechTreeSnapshotResponse
+  previous: GitUpskillSnapshotResponse | null,
+  current: GitUpskillSnapshotResponse
 ): ScanDeltaSummary | null {
   if (!previous) return null;
   if (previous.canonicalUsername !== current.canonicalUsername) return null;

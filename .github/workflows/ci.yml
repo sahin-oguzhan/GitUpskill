@@ -1,4 +1,4 @@
-name: TechTree CI
+name: GitUpskill CI
 
 on:
   push:

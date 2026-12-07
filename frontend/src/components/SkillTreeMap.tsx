@@ -17,7 +17,7 @@ import type {
   EvaluatedSkillNode,
   NodeStatus,
   SkillEdge,
-} from "@/lib/techtree-types";
+} from "@/lib/gitupskill-types";
 
 export interface SkillTreeLevelSummary {
   level: number;

@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { CharacterRankCode } from "./techtree-types";
+import type { CharacterRankCode } from "./gitupskill-types";
 
 const RANK_FILE_MAP: Record<CharacterRankCode, string> = {
   BRONZE: "bronze.png",

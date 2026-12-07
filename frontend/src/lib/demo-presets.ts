@@ -9,8 +9,8 @@ import type {
   SkillCategory,
   SkillEdge,
   SkillEvidence,
-  TechTreeSnapshotResponse,
-} from "./techtree-types";
+  GitUpskillSnapshotResponse,
+} from "./gitupskill-types";
 
 interface CatalogSeed {
   id: string;
@@ -521,7 +521,7 @@ function buildDemoSnapshot(
   githubUsername: string,
   scannedRepositories: string[],
   unlockedMap: Record<string, { xp: number; evidences: SkillEvidence[] }>
-): TechTreeSnapshotResponse {
+): GitUpskillSnapshotResponse {
   const unlockedIds = new Set(Object.keys(unlockedMap));
   let totalXp = 0;
 
@@ -652,7 +652,7 @@ export interface DemoPresetOption {
   labelTr: string;
   levelRangeTr: string;
   accentDot: string;
-  snapshot: TechTreeSnapshotResponse;
+  snapshot: GitUpskillSnapshotResponse;
   activities: ActivityEntry[];
 }
 
@@ -708,14 +708,14 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
     labelTr: "Gold",
     levelRangeTr: "Lvl 5–6",
     accentDot: "bg-amber-400",
-    snapshot: buildDemoSnapshot("gold", "octocat", ["techtree-api", "techtree-web"], {
-      "java-core": ev("techtree-api", "backend/pom.xml", "POM_XML", 300, "Maven project targeting Java 21"),
-      "spring-boot": ev("techtree-api", "backend/pom.xml", "POM_XML", 340, "Spring Boot 3 with Actuator & Validation"),
-      typescript: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 260, "Strict TypeScript contracts"),
-      react: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 290, "React 19 component architecture"),
-      postgresql: ev("techtree-api", "backend/pom.xml", "POM_XML", 280, "PostgreSQL + Spring Data JPA"),
-      docker: ev("techtree-api", "backend/Dockerfile", "DOCKERFILE", 320, "Multi-stage non-root Dockerfile"),
-      "github-actions": ev("techtree-api", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 260, "GitHub Actions CI pipeline"),
+    snapshot: buildDemoSnapshot("gold", "octocat", ["gitupskill-api", "gitupskill-web"], {
+      "java-core": ev("gitupskill-api", "backend/pom.xml", "POM_XML", 300, "Maven project targeting Java 21"),
+      "spring-boot": ev("gitupskill-api", "backend/pom.xml", "POM_XML", 340, "Spring Boot 3 with Actuator & Validation"),
+      typescript: ev("gitupskill-web", "frontend/package.json", "PACKAGE_JSON", 260, "Strict TypeScript contracts"),
+      react: ev("gitupskill-web", "frontend/package.json", "PACKAGE_JSON", 290, "React 19 component architecture"),
+      postgresql: ev("gitupskill-api", "backend/pom.xml", "POM_XML", 280, "PostgreSQL + Spring Data JPA"),
+      docker: ev("gitupskill-api", "backend/Dockerfile", "DOCKERFILE", 320, "Multi-stage non-root Dockerfile"),
+      "github-actions": ev("gitupskill-api", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 260, "GitHub Actions CI pipeline"),
     }),
     activities: [
       {
@@ -742,16 +742,16 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
     snapshot: buildDemoSnapshot(
       "platinum",
       "octocat",
-      ["techtree-api", "techtree-web", "cloud-ops"],
+      ["gitupskill-api", "gitupskill-web", "cloud-ops"],
       {
-        "java-core": ev("techtree-api", "backend/pom.xml", "POM_XML", 340, "Maven project targeting Java 21"),
-        "spring-boot": ev("techtree-api", "backend/pom.xml", "POM_XML", 390, "Spring Boot 3 with Actuator & Validation"),
-        "api-security": ev("techtree-api", "backend/pom.xml", "POM_XML", 380, "Stateless HS256 JWT + Rate Limiting"),
-        typescript: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 310, "Strict TypeScript contracts"),
-        react: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 340, "React 19 UI engineering"),
-        nextjs: ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 390, "Next.js 15 App Router standalone"),
-        "tailwind-css": ev("techtree-web", "frontend/package.json", "PACKAGE_JSON", 300, "Tokenized Tailwind design system"),
-        postgresql: ev("techtree-api", "backend/pom.xml", "POM_XML", 330, "PostgreSQL + Spring Data JPA"),
+        "java-core": ev("gitupskill-api", "backend/pom.xml", "POM_XML", 340, "Maven project targeting Java 21"),
+        "spring-boot": ev("gitupskill-api", "backend/pom.xml", "POM_XML", 390, "Spring Boot 3 with Actuator & Validation"),
+        "api-security": ev("gitupskill-api", "backend/pom.xml", "POM_XML", 380, "Stateless HS256 JWT + Rate Limiting"),
+        typescript: ev("gitupskill-web", "frontend/package.json", "PACKAGE_JSON", 310, "Strict TypeScript contracts"),
+        react: ev("gitupskill-web", "frontend/package.json", "PACKAGE_JSON", 340, "React 19 UI engineering"),
+        nextjs: ev("gitupskill-web", "frontend/package.json", "PACKAGE_JSON", 390, "Next.js 15 App Router standalone"),
+        "tailwind-css": ev("gitupskill-web", "frontend/package.json", "PACKAGE_JSON", 300, "Tokenized Tailwind design system"),
+        postgresql: ev("gitupskill-api", "backend/pom.xml", "POM_XML", 330, "PostgreSQL + Spring Data JPA"),
         docker: ev("cloud-ops", "backend/Dockerfile", "DOCKERFILE", 360, "Hardened multi-stage Dockerfile"),
         "github-actions": ev("cloud-ops", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 340, "Scoped CI/CD pipeline"),
       }
@@ -781,22 +781,22 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
     snapshot: buildDemoSnapshot(
       "diamond",
       "octocat",
-      ["TechTree", "event-mesh", "k8s-platform"],
+      ["GitUpskill", "event-mesh", "k8s-platform"],
       {
-        "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 330, "Maven project targeting Java 21"),
-        "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 380, "Spring Boot 3 with Actuator & Validation"),
-        "api-security": ev("TechTree", "backend/pom.xml", "POM_XML", 370, "Spring Security + Rate Limiting + OAuth"),
-        typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 300, "Strict TypeScript contracts"),
-        react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 330, "React 19 interactive DAG UI"),
-        nextjs: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "Next.js 15 App Router + @resvg/resvg-js"),
-        "tailwind-css": ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 290, "Tailwind CSS + Lucide token craft"),
-        postgresql: ev("TechTree", "backend/pom.xml", "POM_XML", 320, "PostgreSQL + Spring Data JPA"),
-        mongodb: ev("TechTree", "backend/pom.xml", "POM_XML", 310, "MongoDB DAG snapshot store"),
+        "java-core": ev("GitUpskill", "backend/pom.xml", "POM_XML", 330, "Maven project targeting Java 21"),
+        "spring-boot": ev("GitUpskill", "backend/pom.xml", "POM_XML", 380, "Spring Boot 3 with Actuator & Validation"),
+        "api-security": ev("GitUpskill", "backend/pom.xml", "POM_XML", 370, "Spring Security + Rate Limiting + OAuth"),
+        typescript: ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 300, "Strict TypeScript contracts"),
+        react: ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 330, "React 19 interactive DAG UI"),
+        nextjs: ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 370, "Next.js 15 App Router + @resvg/resvg-js"),
+        "tailwind-css": ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 290, "Tailwind CSS + Lucide token craft"),
+        postgresql: ev("GitUpskill", "backend/pom.xml", "POM_XML", 320, "PostgreSQL + Spring Data JPA"),
+        mongodb: ev("GitUpskill", "backend/pom.xml", "POM_XML", 310, "MongoDB DAG snapshot store"),
         "apache-kafka": ev("event-mesh", "pom.xml", "POM_XML", 390, "Apache Kafka KRaft streaming"),
-        docker: ev("TechTree", "backend/Dockerfile", "DOCKERFILE", 350, "Multi-stage non-root Dockerfile"),
+        docker: ev("GitUpskill", "backend/Dockerfile", "DOCKERFILE", 350, "Multi-stage non-root Dockerfile"),
         kubernetes: ev("k8s-platform", "infra/k8s/hpa.yaml", "KUBERNETES_MANIFEST", 410, "Kubernetes Deployment + HPA + Probes"),
-        "github-actions": ev("TechTree", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 310, "CI/CD pipeline with matrix builds"),
-        "automated-testing": ev("TechTree", "backend/pom.xml", "POM_XML", 320, "JUnit 5 + EmbeddedKafka + Testcontainers"),
+        "github-actions": ev("GitUpskill", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 310, "CI/CD pipeline with matrix builds"),
+        "automated-testing": ev("GitUpskill", "backend/pom.xml", "POM_XML", 320, "JUnit 5 + EmbeddedKafka + Testcontainers"),
       }
     ),
     activities: [
@@ -824,25 +824,25 @@ export const DEMO_PRESETS: DemoPresetOption[] = [
     snapshot: buildDemoSnapshot(
       "grand-architect",
       "octocat",
-      ["TechTree", "event-mesh-platform", "cloud-infra-modules"],
+      ["GitUpskill", "event-mesh-platform", "cloud-infra-modules"],
       {
-        "java-core": ev("TechTree", "backend/pom.xml", "POM_XML", 390, "Maven project targeting Java 21"),
-        "spring-boot": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "Spring Boot 3 with Actuator & Validation"),
-        "api-security": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "Stateless HS256 JWT + Rate Limiting + OAuth"),
+        "java-core": ev("GitUpskill", "backend/pom.xml", "POM_XML", 390, "Maven project targeting Java 21"),
+        "spring-boot": ev("GitUpskill", "backend/pom.xml", "POM_XML", 460, "Spring Boot 3 with Actuator & Validation"),
+        "api-security": ev("GitUpskill", "backend/pom.xml", "POM_XML", 460, "Stateless HS256 JWT + Rate Limiting + OAuth"),
         "nodejs-backend": ev("event-mesh-platform", "package.json", "PACKAGE_JSON", 340, "Typed Node.js gateway service"),
-        typescript: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "Strict TypeScript contracts"),
-        react: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 420, "React 19 interactive DAG UI"),
-        nextjs: ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 480, "Next.js 15 App Router + @resvg/resvg-js"),
-        "tailwind-css": ev("TechTree", "frontend/package.json", "PACKAGE_JSON", 370, "Tailwind CSS tokenized design system"),
-        postgresql: ev("TechTree", "backend/pom.xml", "POM_XML", 400, "PostgreSQL + Spring Data JPA"),
-        mongodb: ev("TechTree", "backend/pom.xml", "POM_XML", 390, "MongoDB DAG snapshot documents"),
+        typescript: ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 370, "Strict TypeScript contracts"),
+        react: ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 420, "React 19 interactive DAG UI"),
+        nextjs: ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 480, "Next.js 15 App Router + @resvg/resvg-js"),
+        "tailwind-css": ev("GitUpskill", "frontend/package.json", "PACKAGE_JSON", 370, "Tailwind CSS tokenized design system"),
+        postgresql: ev("GitUpskill", "backend/pom.xml", "POM_XML", 400, "PostgreSQL + Spring Data JPA"),
+        mongodb: ev("GitUpskill", "backend/pom.xml", "POM_XML", 390, "MongoDB DAG snapshot documents"),
         "apache-kafka": ev("event-mesh-platform", "pom.xml", "POM_XML", 500, "Apache Kafka KRaft streaming & idempotency"),
-        docker: ev("TechTree", "backend/Dockerfile", "DOCKERFILE", 450, "Hardened multi-stage non-root Dockerfile"),
-        kubernetes: ev("TechTree", "infra/k8s/hpa.yaml", "KUBERNETES_MANIFEST", 550, "Kubernetes Deployment + HPA + Probes + SecurityContext"),
+        docker: ev("GitUpskill", "backend/Dockerfile", "DOCKERFILE", 450, "Hardened multi-stage non-root Dockerfile"),
+        kubernetes: ev("GitUpskill", "infra/k8s/hpa.yaml", "KUBERNETES_MANIFEST", 550, "Kubernetes Deployment + HPA + Probes + SecurityContext"),
         terraform: ev("cloud-infra-modules", "infra/terraform/versions.tf", "TERRAFORM", 490, "Pinned Terraform IaC with validation"),
-        "aws-cloud": ev("TechTree", "infra/terraform/s3.tf", "TERRAFORM", 530, "Hardened AWS S3 Public Access Block + SSE + IAM"),
-        "github-actions": ev("TechTree", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 400, "CI/CD + GHCR container release pipeline"),
-        "automated-testing": ev("TechTree", "backend/pom.xml", "POM_XML", 460, "JUnit 5 + EmbeddedKafka + Testcontainers suites"),
+        "aws-cloud": ev("GitUpskill", "infra/terraform/s3.tf", "TERRAFORM", 530, "Hardened AWS S3 Public Access Block + SSE + IAM"),
+        "github-actions": ev("GitUpskill", ".github/workflows/ci.yml", "GITHUB_WORKFLOW", 400, "CI/CD + GHCR container release pipeline"),
+        "automated-testing": ev("GitUpskill", "backend/pom.xml", "POM_XML", 460, "JUnit 5 + EmbeddedKafka + Testcontainers suites"),
       }
     ),
     activities: [

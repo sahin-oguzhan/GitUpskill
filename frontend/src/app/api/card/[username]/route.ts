@@ -6,7 +6,7 @@ import { generateDeveloperCardSvg } from "@/lib/card-svg";
 import { findDemoPreset } from "@/lib/demo-presets";
 import { resolveEarnedTitle } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
-import type { TechTreeSnapshotResponse } from "@/lib/techtree-types";
+import type { GitUpskillSnapshotResponse } from "@/lib/gitupskill-types";
 
 export const runtime = "nodejs";
 
@@ -20,7 +20,7 @@ function getBackendUrl(): string {
 async function resolveSnapshot(
   username: string,
   demoKey: string | null
-): Promise<TechTreeSnapshotResponse | null> {
+): Promise<GitUpskillSnapshotResponse | null> {
   if (demoKey) {
     const preset = findDemoPreset(demoKey);
     if (preset) {
@@ -45,7 +45,7 @@ async function resolveSnapshot(
     if (!res.ok) {
       return null;
     }
-    return (await res.json()) as TechTreeSnapshotResponse;
+    return (await res.json()) as GitUpskillSnapshotResponse;
   } catch {
     return null;
   }
@@ -86,7 +86,7 @@ export async function GET(
   if (!snapshot) {
     return NextResponse.json(
       {
-        title: "TechTree Snapshot Not Found",
+        title: "GitUpskill Snapshot Not Found",
         detail:
           "Scan this GitHub username first or append ?demo=grand-architect for Demo Mode.",
       },
@@ -108,7 +108,7 @@ export async function GET(
     chassisDataUri,
     earnedTitle
   );
-  const safeFilename = `techtree-${validation.canonical}.${formatParam}`;
+  const safeFilename = `gitupskill-${validation.canonical}.${formatParam}`;
 
   if (formatParam === "svg") {
     const headers: Record<string, string> = {

@@ -11,7 +11,7 @@ import {
   Shield,
   Swords,
 } from "lucide-react";
-import type { BossQuest } from "@/lib/techtree-types";
+import type { BossQuest } from "@/lib/gitupskill-types";
 
 interface BossQuestsPanelProps {
   quests: BossQuest[];

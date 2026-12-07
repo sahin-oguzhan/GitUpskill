@@ -20,7 +20,7 @@ data "aws_iam_policy_document" "backend_s3_access" {
 
 resource "aws_iam_policy" "backend_s3" {
   name        = "${var.project_name}-backend-s3-${var.environment}"
-  description = "Least-privilege S3 access policy for TechTree backend service."
+  description = "Least-privilege S3 access policy for GitUpskill backend service."
   policy      = data.aws_iam_policy_document.backend_s3_access.json
 }
 

@@ -36,7 +36,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/techtree-${{ matrix.service }}
+          images: ghcr.io/${{ github.repository_owner }}/gitupskill-${{ matrix.service }}
           tags: |
             type=semver,pattern={{version}}
             type=sha,prefix=sha-
