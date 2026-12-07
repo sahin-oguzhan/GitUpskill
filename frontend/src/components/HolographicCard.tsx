@@ -6,7 +6,6 @@ import { getGitHubAvatarUrl, getInitialsMonogram } from "@/lib/avatar-fetcher";
 import type { DeveloperTitleOption } from "@/lib/developer-titles";
 import { SkillLogo } from "@/lib/skill-icons";
 import type { CharacterRankCode, TechTreeSnapshotResponse } from "@/lib/techtree-types";
-import { MotherboardBackdrop } from "./RankBorderFrame";
 
 interface HolographicCardProps {
   snapshot: TechTreeSnapshotResponse;
@@ -290,14 +289,8 @@ export function HolographicCard({
         </div>
       )}
 
-      {/* Hardware Micro-PCB Socket Bay */}
-      <div className="relative rounded-xl border border-[#E7E5DE] bg-[#FAF9F5] p-2.5 sm:p-6">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">
-          <MotherboardBackdrop rank={rankCode} />
-        </div>
-
-        {/* Real 960x595 Cropped CPU Chassis Card with 3D Sculpted Square CPU Socket */}
-        <div className="relative z-10">
+      {/* Real 960x595 Cropped CPU Chassis Card with 3D Sculpted Square CPU Socket */}
+      <div className="relative">
           <div
             ref={cardRef}
             onPointerMove={handlePointerMove}
@@ -655,7 +648,6 @@ export function HolographicCard({
             </div>
           )}
         </div>
-      </div>
     </section>
   );
 }
