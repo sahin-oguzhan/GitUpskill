@@ -434,7 +434,7 @@ export function GitUpskillWorkspace() {
       {/* Clean Light Architectural Header with Global Navigation */}
       <header className="border-b border-border bg-card/85 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-4">
             <button
               type="button"
               onClick={() => handleReturnToHomeProfile("tree")}
@@ -448,21 +448,24 @@ export function GitUpskillWorkspace() {
               </span>
             </button>
 
-            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
+            <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-border min-[410px]:block" />
 
             {/* Global Navigation: Leaderboard & Compare */}
-            <nav aria-label={t.header.navLabel} className="flex items-center gap-1 sm:gap-1.5">
+            <nav
+              aria-label={t.header.navLabel}
+              className="flex min-w-0 items-center gap-1 overflow-x-auto sm:gap-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
               <button
                 type="button"
                 aria-current={activeTab === "leaderboard" ? "page" : undefined}
                 onClick={() => setActiveTab("leaderboard")}
-                className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-3 sm:text-sm ${
+                className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm ${
                   activeTab === "leaderboard"
                     ? "bg-[#16181D] text-white shadow-xs"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
-                <Trophy className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                <Trophy className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" strokeWidth={1.8} aria-hidden="true" />
                 <span>{t.header.leaderboard}</span>
                 {leaderboardTotalCount !== null && leaderboardTotalCount > 0 && (
                   <span
@@ -481,13 +484,13 @@ export function GitUpskillWorkspace() {
                 type="button"
                 aria-current={activeTab === "compare" ? "page" : undefined}
                 onClick={() => setActiveTab("compare")}
-                className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-3 sm:text-sm ${
+                className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm ${
                   activeTab === "compare"
                     ? "bg-[#16181D] text-white shadow-xs"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
-                <GitCompareArrows className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                <GitCompareArrows className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" strokeWidth={1.8} aria-hidden="true" />
                 <span>{t.header.compare}</span>
               </button>
             </nav>
@@ -504,7 +507,7 @@ export function GitUpskillWorkspace() {
                 type="button"
                 aria-pressed={locale === "tr"}
                 onClick={() => setLocale("tr")}
-                className={`tactile-press focus-ring rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors sm:px-2 ${
+                className={`tactile-press focus-ring rounded-md px-1.5 py-1 text-[10px] font-semibold transition-colors sm:px-2 sm:text-[11px] ${
                   locale === "tr"
                     ? "bg-[#16181D] text-white shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -516,7 +519,7 @@ export function GitUpskillWorkspace() {
                 type="button"
                 aria-pressed={locale === "en"}
                 onClick={() => setLocale("en")}
-                className={`tactile-press focus-ring rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors sm:px-2 ${
+                className={`tactile-press focus-ring rounded-md px-1.5 py-1 text-[10px] font-semibold transition-colors sm:px-2 sm:text-[11px] ${
                   locale === "en"
                     ? "bg-[#16181D] text-white shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -597,9 +600,10 @@ export function GitUpskillWorkspace() {
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
                 {t.hero.subtitleBefore}{" "}
+                <code className="font-mono text-xs text-foreground">package.json</code>,{" "}
                 <code className="font-mono text-xs text-foreground">pom.xml</code>,{" "}
-                <code className="font-mono text-xs text-foreground">Dockerfile</code>,{" "}
-                <code className="font-mono text-xs text-foreground">k8s</code>{" "}
+                <code className="font-mono text-xs text-foreground">pyproject.toml</code>,{" "}
+                <code className="font-mono text-xs text-foreground">Dockerfile</code>{" "}
                 {t.hero.subtitleAnd}{" "}
                 <code className="font-mono text-xs text-foreground">*.tf</code>{" "}
                 {t.hero.subtitleAfter}
