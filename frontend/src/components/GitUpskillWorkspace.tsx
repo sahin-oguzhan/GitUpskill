@@ -29,6 +29,7 @@ import {
   type AuthStatusResponse,
 } from "@/lib/api-client";
 import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
+import { trackEvent } from "@/lib/analytics";
 import {
   computeScanDelta,
   type ScanDeltaSummary,
@@ -175,6 +176,76 @@ export function GitUpskillWorkspace() {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const activeTabStartedAtRef = useRef<number>(0);
+  const previousTabRef = useRef<WorkspaceTab>(activeTab);
+
+  useEffect(() => {
+    const sectionMap: Record<WorkspaceTab, string> = {
+      tree: "skill_tree",
+      quests: "boss_quests",
+      card: "developer_card",
+      compare: "compare",
+      leaderboard: "leaderboard",
+    };
+
+    const now = Date.now();
+    if (activeTabStartedAtRef.current === 0) {
+      activeTabStartedAtRef.current = now;
+    }
+
+    const prevTab = previousTabRef.current;
+    if (prevTab !== activeTab) {
+      const durationMs = now - activeTabStartedAtRef.current;
+      if (durationMs >= 200) {
+        trackEvent("section_time_spent", {
+          tab: prevTab,
+          section: sectionMap[prevTab],
+          duration_ms: durationMs,
+        });
+      }
+      previousTabRef.current = activeTab;
+      activeTabStartedAtRef.current = now;
+    }
+
+    trackEvent("tab_viewed", {
+      tab: activeTab,
+      section: sectionMap[activeTab],
+    });
+  }, [activeTab]);
+
+  useEffect(() => {
+    const sectionMap: Record<WorkspaceTab, string> = {
+      tree: "skill_tree",
+      quests: "boss_quests",
+      card: "developer_card",
+      compare: "compare",
+      leaderboard: "leaderboard",
+    };
+    const flushSectionTime = () => {
+      if (activeTabStartedAtRef.current === 0) return;
+      const durationMs = Date.now() - activeTabStartedAtRef.current;
+      if (durationMs >= 200) {
+        trackEvent("section_time_spent", {
+          tab: previousTabRef.current,
+          section: sectionMap[previousTabRef.current],
+          duration_ms: durationMs,
+        });
+        activeTabStartedAtRef.current = Date.now();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushSectionTime();
+      } else {
+        activeTabStartedAtRef.current = Date.now();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      flushSectionTime();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -243,6 +314,7 @@ export function GitUpskillWorkspace() {
     if (activeTab === "leaderboard" || activeTab === "compare") {
       setActiveTab("tree");
     }
+    trackEvent("demo_preset_selected", { preset_key: preset.key });
     setLiveStatusMessage(
       t.hero.previewUpdatedStatus(
         preset.labelTr,
@@ -274,6 +346,8 @@ export function GitUpskillWorkspace() {
 
     setIsScanning(true);
     setLiveStatusMessage(t.hero.scanningStatus(validation.value));
+    const scanStartedAt = Date.now();
+    trackEvent("scan_started", { source: "form" });
 
     try {
       const canonical =
@@ -290,6 +364,11 @@ export function GitUpskillWorkspace() {
       }
 
       const result = await runPublicScan(validation.value);
+      trackEvent("scan_completed", {
+        rank: result.characterRank.code,
+        unlocked_count: result.unlockedNodesCount,
+        duration_ms: Date.now() - scanStartedAt,
+      });
       previousSnapshotsRef.current.set(result.canonicalUsername, result);
       setScanDelta(computeScanDelta(priorSnapshot, result));
 
@@ -319,12 +398,21 @@ export function GitUpskillWorkspace() {
         )
       );
     } catch (err) {
+      const durationMs = Date.now() - scanStartedAt;
       if (err instanceof ApiClientError) {
+        trackEvent("scan_failed", {
+          status: err.status,
+          duration_ms: durationMs,
+        });
         const retryHint = err.retryAfterSeconds
           ? t.hero.retryAfter(err.retryAfterSeconds)
           : "";
         setScanError(`${err.title}: ${err.message}${retryHint}`);
       } else {
+        trackEvent("scan_failed", {
+          status: 0,
+          duration_ms: durationMs,
+        });
         setScanError(t.hero.unexpectedError);
       }
     } finally {
@@ -419,6 +507,7 @@ export function GitUpskillWorkspace() {
   const handleSelectTitle = (titleId: string | null) => {
     setSelectedTitleId(titleId);
     setTitleManuallyCleared(titleId === null);
+    trackEvent("title_selected", { title_id: titleId ?? "none" });
   };
 
   return (

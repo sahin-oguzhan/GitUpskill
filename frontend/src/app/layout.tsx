@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
+import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { I18nProvider } from "@/lib/i18n";
 import "./globals.css";
 
@@ -36,7 +37,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <I18nProvider>{children}</I18nProvider>
+        <AnalyticsProvider>
+          <I18nProvider>{children}</I18nProvider>
+        </AnalyticsProvider>
       </body>
     </html>
   );

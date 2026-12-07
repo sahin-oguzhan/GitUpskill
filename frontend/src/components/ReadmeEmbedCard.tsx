@@ -10,6 +10,7 @@ import {
   Link2,
   Share2,
 } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 
 interface ReadmeEmbedCardProps {
@@ -112,6 +113,10 @@ export function ReadmeEmbedCard({
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
       setAnnouncement(successMsg);
+      trackEvent("share_clicked", {
+        channel: key === "link" ? "copy_link" : "copy_embed",
+        ...(key === "embed" ? { embed_format: embedFormat } : {}),
+      });
       window.setTimeout(() => {
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 1800);
@@ -197,6 +202,7 @@ export function ReadmeEmbedCard({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackEvent("share_clicked", { channel: "whatsapp" })}
               className="tactile-press focus-ring flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-emerald-300/70 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-100/80"
             >
               <WhatsAppBrandIcon className="h-5 w-5 shrink-0" />
@@ -208,6 +214,7 @@ export function ReadmeEmbedCard({
               href={linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackEvent("share_clicked", { channel: "linkedin" })}
               className="tactile-press focus-ring flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-blue-300/70 bg-blue-50/75 px-3 py-2 text-xs font-semibold text-blue-950 transition-colors hover:bg-blue-100/80"
             >
               <LinkedInBrandIcon className="h-5 w-5 shrink-0" />

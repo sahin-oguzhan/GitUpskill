@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, GitBranch, X } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 import { getGitHubAvatarUrl, getInitialsMonogram } from "@/lib/avatar-fetcher";
 import type { DeveloperTitleOption } from "@/lib/developer-titles";
 import { useI18n } from "@/lib/i18n";
@@ -274,6 +275,7 @@ export function HolographicCard({
         <div className="flex items-center justify-end gap-2">
           <a
             href={pngDownloadHref}
+            onClick={() => trackEvent("card_downloaded", { format: "png" })}
             className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#16181D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2E37]"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -283,6 +285,7 @@ export function HolographicCard({
             href={svgPreviewHref}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackEvent("card_downloaded", { format: "svg" })}
             className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
           >
             <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
