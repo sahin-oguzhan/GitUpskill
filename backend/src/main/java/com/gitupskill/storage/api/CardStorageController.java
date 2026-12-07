@@ -5,6 +5,7 @@ import com.gitupskill.common.validation.ValidGitHubUsername;
 import com.gitupskill.common.web.CorrelationIdFilter;
 import com.gitupskill.domain.GitUpskillSnapshot;
 import com.gitupskill.persistence.GitUpskillPersistencePort;
+import com.gitupskill.security.AuthenticatedUser;
 import com.gitupskill.security.ratelimit.RateLimitService;
 import com.gitupskill.storage.CardAssetFormat;
 import com.gitupskill.storage.CardObjectKeyBuilder;
@@ -16,6 +17,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -52,8 +54,25 @@ public class CardStorageController {
     @PostMapping("/presign-upload")
     public ResponseEntity<?> presignUpload(
             @Valid @RequestBody PresignCardUploadRequest request,
+            Authentication authentication,
             HttpServletRequest httpRequest) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser caller)) {
+            return problemResponse(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authentication Required",
+                    "An authenticated session is required to request card upload URLs.",
+                    httpRequest);
+        }
+
         GitHubUsername username = GitHubUsername.parse(request.githubUsername());
+        if (!caller.githubUsername().equalsIgnoreCase(username.canonical())) {
+            return problemResponse(
+                    HttpStatus.FORBIDDEN,
+                    "Forbidden",
+                    "You may only request card upload URLs for your own authenticated GitHub account.",
+                    httpRequest);
+        }
+
         String snapshotId = CardObjectKeyBuilder.validateSnapshotId(request.snapshotId());
         CardAssetFormat format = CardAssetFormat.fromContentType(request.contentType());
 
@@ -61,17 +80,11 @@ public class CardStorageController {
 
         Optional<GitUpskillSnapshot> latest = persistencePort.findLatestByCanonicalUsername(username.canonical());
         if (latest.isEmpty() || !latest.get().snapshotId().equals(snapshotId)) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+            return problemResponse(
                     HttpStatus.NOT_FOUND,
-                    "No matching GitUpskill snapshot found for this GitHub username.");
-            problem.setTitle("Snapshot Not Found");
-            Object correlationId = httpRequest.getAttribute(CorrelationIdFilter.MDC_KEY);
-            if (correlationId != null) {
-                problem.setProperty("correlationId", correlationId.toString());
-            }
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .cacheControl(CacheControl.noStore())
-                    .body(problem);
+                    "Snapshot Not Found",
+                    "No matching GitUpskill snapshot found for this GitHub username.",
+                    httpRequest);
         }
 
         PresignedUrlResult result = storageService.createPresignedUpload(
@@ -80,6 +93,22 @@ public class CardStorageController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(result);
+    }
+
+    private ResponseEntity<ProblemDetail> problemResponse(
+            HttpStatus status,
+            String title,
+            String detail,
+            HttpServletRequest httpRequest) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setTitle(title);
+        Object correlationId = httpRequest.getAttribute(CorrelationIdFilter.MDC_KEY);
+        if (correlationId != null) {
+            problem.setProperty("correlationId", correlationId.toString());
+        }
+        return ResponseEntity.status(status)
+                .cacheControl(CacheControl.noStore())
+                .body(problem);
     }
 
     @GetMapping("/{githubUsername}/{snapshotId}/presign-download")

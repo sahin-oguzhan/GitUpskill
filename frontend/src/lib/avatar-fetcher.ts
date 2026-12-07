@@ -58,8 +58,9 @@ export async function fetchGitHubAvatarDataUri(
     const finalUrl = response.url ? new URL(response.url) : null;
     if (
       finalUrl &&
-      finalUrl.protocol !== "https:" &&
-      !finalUrl.hostname.endsWith("githubusercontent.com")
+      (finalUrl.protocol !== "https:" ||
+        (finalUrl.hostname !== "githubusercontent.com" &&
+          !finalUrl.hostname.endsWith(".githubusercontent.com")))
     ) {
       return null;
     }

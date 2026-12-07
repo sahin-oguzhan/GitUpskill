@@ -9,6 +9,7 @@ import com.gitupskill.events.InMemoryDomainEventPublisher;
 import com.gitupskill.persistence.InMemoryGitUpskillPersistenceAdapter;
 import com.gitupskill.persistence.GitUpskillPersistencePort;
 import com.gitupskill.scanner.GitHubRepoClient;
+import com.gitupskill.security.JwtTokenService;
 import com.gitupskill.security.ratelimit.RateLimitStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,9 @@ class Phase4StorageAndEventsApiTest {
 
     @Autowired
     private RateLimitStore rateLimitStore;
+
+    @Autowired
+    private JwtTokenService jwtTokenService;
 
     @Autowired
     private GitUpskillPersistencePort persistencePort;
@@ -157,8 +161,52 @@ class Phase4StorageAndEventsApiTest {
                 .andExpect(jsonPath("$.entries[*].eventType", hasItem("USER_LEVELED_UP")))
                 .andExpect(jsonPath("$.entries[*].eventType", hasItem("SCAN_COMPLETED")));
 
-        // 4. Request presigned PUT URL for matching snapshot
+        // 4. Reject unauthenticated and cross-user presign-upload attempts
         mockMvc.perform(post("/api/v1/storage/cards/presign-upload")
+                        .with(req -> {
+                            req.setRemoteAddr("198.51.100.90");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "githubUsername": "octocat",
+                                  "snapshotId": "%s",
+                                  "contentType": "image/png",
+                                  "contentLengthBytes": 65536
+                                }
+                                """.formatted(snapshotId)))
+                .andExpect(status().is4xxClientError());
+
+        String otherUserToken = jwtTokenService
+                .issueToken("999", GitHubUsername.parse("alice"), null)
+                .token();
+
+        mockMvc.perform(post("/api/v1/storage/cards/presign-upload")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherUserToken)
+                        .with(req -> {
+                            req.setRemoteAddr("198.51.100.90");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "githubUsername": "octocat",
+                                  "snapshotId": "%s",
+                                  "contentType": "image/png",
+                                  "contentLengthBytes": 65536
+                                }
+                                """.formatted(snapshotId)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Forbidden"));
+
+        String ownerToken = jwtTokenService
+                .issueToken("42", GitHubUsername.parse("octocat"), null)
+                .token();
+
+        // 4b. Request presigned PUT URL for matching snapshot as authenticated owner
+        mockMvc.perform(post("/api/v1/storage/cards/presign-upload")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .with(req -> {
                             req.setRemoteAddr("198.51.100.90");
                             return req;
@@ -182,6 +230,7 @@ class Phase4StorageAndEventsApiTest {
 
         // 5. Reject nonexistent snapshotId (404), disallowed contentType (400), and oversized payload (400)
         mockMvc.perform(post("/api/v1/storage/cards/presign-upload")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .with(req -> {
                             req.setRemoteAddr("198.51.100.90");
                             return req;
@@ -199,6 +248,7 @@ class Phase4StorageAndEventsApiTest {
                 .andExpect(jsonPath("$.title").value("Snapshot Not Found"));
 
         mockMvc.perform(post("/api/v1/storage/cards/presign-upload")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)
                         .with(req -> {
                             req.setRemoteAddr("198.51.100.90");
                             return req;
