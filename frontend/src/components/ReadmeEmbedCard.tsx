@@ -10,6 +10,7 @@ import {
   Link2,
   Share2,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 interface ReadmeEmbedCardProps {
   githubUsername: string;
@@ -64,6 +65,7 @@ export function ReadmeEmbedCard({
   demoKey,
   selectedTitleId,
 }: ReadmeEmbedCardProps) {
+  const { locale, t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [readmeOpen, setReadmeOpen] = useState(false);
   const [embedFormat, setEmbedFormat] = useState<"markdown" | "html">("markdown");
@@ -83,10 +85,11 @@ export function ReadmeEmbedCard({
     : "";
   const cardTitleParam = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
 
+  const langParam = locale === "en" ? "&lang=en" : "";
   const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${demoParam}${cardTitleParam}`;
-  const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}${demoParam}${titleParam}`;
+  const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}${demoParam}${titleParam}${langParam}`;
 
-  const shareMessage = `@${githubUsername} GitUpskill geliştirici kartıma ve yetenek ağacıma göz at!\n${profileUrl}`;
+  const shareMessage = t.shareHub.shareMessage(githubUsername, profileUrl);
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
   const linkedinUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(shareMessage)}`;
 
@@ -113,7 +116,7 @@ export function ReadmeEmbedCard({
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 1800);
     } catch {
-      setAnnouncement("Kopyalama başarısız oldu; metni manuel seçip kopyalayabilirsiniz.");
+      setAnnouncement(t.shareHub.copyFailedAnnouncement);
     }
   };
 
@@ -139,7 +142,7 @@ export function ReadmeEmbedCard({
               id="share-hub-heading"
               className="font-display text-sm font-semibold tracking-tight text-foreground"
             >
-              Paylaş
+              {t.shareHub.heading}
             </h2>
           </div>
         </div>
@@ -167,7 +170,7 @@ export function ReadmeEmbedCard({
                 copyText(
                   profileUrl,
                   "link",
-                  "Profil paylaşım linki panoya kopyalandı."
+                  t.shareHub.copiedLinkAnnouncement
                 )
               }
               className={`tactile-press focus-ring flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
@@ -179,12 +182,12 @@ export function ReadmeEmbedCard({
               {copiedKey === "link" ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.2} aria-hidden="true" />
-                  <span>Link Kopyalandı</span>
+                  <span>{t.shareHub.copied}</span>
                 </>
               ) : (
                 <>
                   <Link2 className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.9} aria-hidden="true" />
-                  <span>Profil Linki</span>
+                  <span>{t.shareHub.profileLinkLabel}</span>
                 </>
               )}
             </button>
@@ -244,13 +247,13 @@ export function ReadmeEmbedCard({
                 copyText(
                   profileUrl,
                   "link",
-                  "Profil paylaşım linki panoya kopyalandı."
+                  t.shareHub.copiedLinkAnnouncement
                 )
               }
-              aria-label="Profil linkini kopyala"
+              aria-label={t.shareHub.copyLink}
               className="focus-ring shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-foreground hover:bg-secondary"
             >
-              {copiedKey === "link" ? "Kopyalandı" : "Kopyala"}
+              {copiedKey === "link" ? t.shareHub.copied : t.shareHub.copyLink}
             </button>
           </div>
 
@@ -258,9 +261,7 @@ export function ReadmeEmbedCard({
           {isLocalOrigin && (
             <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-              <span>
-                Kart önizleme görseli (<code className="font-mono text-[10px]">og:image</code>) eklendi; WhatsApp ve LinkedIn önizleme kartları site canlı bir HTTPS alan adına yayınlandığında otomatik görünür (dış sunucular localhost&apos;a erişemez).
-              </span>
+              <span>{t.shareHub.localOriginNotice}</span>
             </p>
           )}
 
@@ -269,11 +270,11 @@ export function ReadmeEmbedCard({
             <div className="space-y-2.5 rounded-xl border border-border bg-[#F6F5F0]/75 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-foreground">
-                  GitHub Profil README Kodu
+                  {t.shareHub.readmeToggle}
                 </span>
                 <div
                   role="tablist"
-                  aria-label="Embed formatı"
+                  aria-label={t.shareHub.formatLabel}
                   className="flex items-center gap-1 rounded-lg border border-border bg-card p-0.5"
                 >
                   <button
@@ -316,12 +317,10 @@ export function ReadmeEmbedCard({
                     copyText(
                       embedSnippet,
                       "embed",
-                      embedFormat === "markdown"
-                        ? "GitHub README Markdown embed kodu panoya kopyalandı."
-                        : "GitHub README HTML embed kodu panoya kopyalandı."
+                      t.shareHub.copiedEmbedAnnouncement
                     )
                   }
-                  aria-label={copiedKey === "embed" ? "Kopyalandı" : "Embed kodunu kopyala"}
+                  aria-label={copiedKey === "embed" ? t.shareHub.copied : t.shareHub.copyEmbed}
                   className="tactile-press focus-ring absolute right-2 top-2 inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-border bg-[#F6F5F0] px-2 py-1 text-[11px] font-medium text-foreground hover:bg-secondary"
                 >
                   {copiedKey === "embed" ? (
@@ -329,7 +328,7 @@ export function ReadmeEmbedCard({
                   ) : (
                     <Copy className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
                   )}
-                  <span>{copiedKey === "embed" ? "Kopyalandı" : "Kopyala"}</span>
+                  <span>{copiedKey === "embed" ? t.shareHub.copied : t.shareHub.copyEmbed}</span>
                 </button>
               </div>
             </div>

@@ -12,6 +12,11 @@ import {
   Swords,
 } from "lucide-react";
 import type { BossQuest } from "@/lib/gitupskill-types";
+import {
+  getLocalizedQuestBrief,
+  getLocalizedQuestCriteria,
+  useI18n,
+} from "@/lib/i18n";
 
 interface BossQuestsPanelProps {
   quests: BossQuest[];
@@ -23,11 +28,11 @@ const ROW_SIZE = 3;
 
 const DIFFICULTY_STYLES: Record<
   BossQuest["difficulty"],
-  { label: string; badgeClass: string }
+  { badgeClass: string }
 > = {
-  NORMAL: { label: "Normal", badgeClass: "bg-emerald-50 text-emerald-700" },
-  EPIC: { label: "Epic", badgeClass: "bg-blue-50 text-blue-700" },
-  LEGENDARY: { label: "Legendary", badgeClass: "bg-amber-50 text-amber-800" },
+  NORMAL: { badgeClass: "bg-emerald-50 text-emerald-700" },
+  EPIC: { badgeClass: "bg-blue-50 text-blue-700" },
+  LEGENDARY: { badgeClass: "bg-amber-50 text-amber-800" },
 };
 
 function QuestCardSkeleton({
@@ -104,7 +109,18 @@ function QuestCard({
   state: "static" | "hidden" | "revealed";
   delayMs: number;
 }) {
+  const { locale, t } = useI18n();
   const diff = DIFFICULTY_STYLES[quest.difficulty];
+  const localizedBrief = getLocalizedQuestBrief(
+    quest.targetSkillId,
+    quest.brief,
+    locale
+  );
+  const localizedCriteria = getLocalizedQuestCriteria(
+    quest.targetSkillId,
+    quest.acceptanceCriteria,
+    locale
+  );
   const isRevealed = state === "revealed";
   const isHidden = state === "hidden";
 
@@ -139,7 +155,7 @@ function QuestCard({
             ) : (
               <Shield className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             )}
-            <span>{diff.label}</span>
+            <span>{t.difficulties[quest.difficulty]}</span>
           </span>
           <span className="tabular-nums font-mono text-xs font-semibold text-emerald-700">
             +{quest.xpReward} XP
@@ -156,18 +172,18 @@ function QuestCard({
         </div>
 
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {quest.brief}
+          {localizedBrief}
         </p>
 
         <div className="rounded-xl border border-border bg-[#F6F5F0] px-3 py-2 font-mono text-[11px] text-muted-foreground">
-          Hedef dosya:{" "}
+          {t.bossQuests.deliverableLabel}:{" "}
           <span className="font-semibold text-foreground">
             {quest.deliverableArtifact}
           </span>
         </div>
 
         <ul className="space-y-1.5 text-xs text-muted-foreground">
-          {quest.acceptanceCriteria.map((item) => (
+          {localizedCriteria.map((item) => (
             <li key={item} className="flex items-start gap-2">
               <span
                 aria-hidden="true"
@@ -182,11 +198,11 @@ function QuestCard({
       <div className="mt-5 flex items-center justify-between gap-2 border-t border-border pt-3">
         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           {quest.prerequisitesMet ? (
-            <span className="font-medium text-emerald-700">Başlamaya hazır</span>
+            <span className="font-medium text-emerald-700">{t.bossQuests.prereqReady}</span>
           ) : (
             <>
               <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-              <span>Önkoşul gerekli</span>
+              <span>{t.bossQuests.prereqLocked}</span>
             </>
           )}
         </span>
@@ -197,7 +213,7 @@ function QuestCard({
           onClick={() => onInspectNode(quest.targetSkillId)}
           className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
         >
-          <span>Ağaçta Gör</span>
+          <span>{t.bossQuests.inspectInTree}</span>
           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
@@ -206,6 +222,7 @@ function QuestCard({
 }
 
 export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps) {
+  const { locale, t } = useI18n();
   const [revealedCards, setRevealedCards] = useState<Set<number>>(() => new Set());
   const [forceAllRevealed, setForceAllRevealed] = useState(false);
   const [resetEpoch, setResetEpoch] = useState(0);
@@ -308,10 +325,10 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
     return (
       <div className="surface-paper rounded-2xl bg-card p-10 text-center">
         <p className="font-display text-base font-bold text-foreground">
-          Tüm Skill Tree Düğümleri Açıldı
+          {t.bossQuests.emptyTitle}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Katalogdaki her yetkinlik kanıtlandı — Grand Architect ustalığına ulaştınız.
+          {t.bossQuests.emptyBody}
         </p>
       </div>
     );
@@ -371,7 +388,7 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
   };
 
   return (
-    <section ref={sectionRef} aria-label="Boss Quest Görevleri" className="space-y-4">
+    <section ref={sectionRef} aria-label={t.bossQuests.heading} className="space-y-4">
       {rows.map((rowQuests, rowIdx) => (
         <div
           key={`quest-row-${rowIdx}-${resetEpoch}`}
@@ -435,7 +452,11 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
                     strokeWidth={2.2}
                     aria-hidden="true"
                   />
-                  <span>Aşağı kaydır · {remaining} görev daha</span>
+                  <span>
+                    {locale === "en"
+                      ? `Scroll down · ${remaining} more`
+                      : `Aşağı kaydır · ${remaining} görev daha`}
+                  </span>
                 </button>
 
                 <div className="hidden items-center gap-2 px-1 text-[11px] font-medium text-muted-foreground sm:flex">
@@ -458,12 +479,14 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
                   onClick={handleRevealAll}
                   className="tactile-press focus-ring inline-flex min-h-[34px] items-center rounded-xl border border-border bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
-                  Tümünü Aç
+                  {t.bossQuests.showMore(remaining)}
                 </button>
               </>
             ) : (
               <span className="px-1 text-xs font-medium text-emerald-800">
-                Tüm {quests.length} görev açıldı
+                {locale === "en"
+                  ? `All ${quests.length} quests revealed`
+                  : `Tüm ${quests.length} görev açıldı`}
               </span>
             )}
 
@@ -473,7 +496,7 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
                 onClick={handleCollapseToTop}
                 className="group tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-border bg-[#F6F5F0] px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
-                <span>Başa Daralt</span>
+                <span>{t.bossQuests.showLess}</span>
                 <ChevronUp
                   className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5"
                   strokeWidth={2}

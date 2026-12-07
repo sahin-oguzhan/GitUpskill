@@ -3,12 +3,14 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 import { GitUpskillWorkspace } from "@/components/GitUpskillWorkspace";
 import { validateGitHubUsername } from "@/lib/github-username";
+import { DICTIONARIES, isLocale } from "@/lib/i18n";
 
 interface HomePageProps {
   searchParams: Promise<{
     user?: string;
     demo?: string;
     title?: string;
+    lang?: string;
   }>;
 }
 
@@ -30,12 +32,19 @@ export async function generateMetadata({
   searchParams,
 }: HomePageProps): Promise<Metadata> {
   const params = await searchParams;
+  const locale = isLocale(params.lang?.toLowerCase())
+    ? params.lang!.toLowerCase() as "tr" | "en"
+    : "tr";
+  const dict = DICTIONARIES[locale];
   const userCheck = validateGitHubUsername(params.user ?? "");
   const demo = params.demo?.trim();
   const titleId = params.title?.trim();
 
   if (!userCheck.valid && !demo) {
-    return {};
+    return {
+      title: dict.meta.siteTitle,
+      description: dict.meta.siteDescription,
+    };
   }
 
   const username = userCheck.valid && userCheck.value ? userCheck.value : "octocat";
@@ -50,10 +59,11 @@ export async function generateMetadata({
   const pageParams = new URLSearchParams({ user: username });
   if (demo) pageParams.set("demo", demo);
   if (titleId) pageParams.set("title", titleId);
+  if (locale !== "tr") pageParams.set("lang", locale);
   const canonicalUrl = `${origin}/?${pageParams.toString()}`;
 
-  const pageTitle = `@${username} — GitUpskill Geliştirici Kartı & Yetenek Ağacı`;
-  const pageDesc = `GitUpskill üzerinde @${username} geliştiricisinin GitHub yetenek ağacını ve geliştirici kartını incele.`;
+  const pageTitle = dict.meta.userPageTitle(username);
+  const pageDesc = dict.meta.userPageDescription(username);
 
   return {
     title: pageTitle,
@@ -69,7 +79,7 @@ export async function generateMetadata({
           url: ogImageUrl,
           width: 1200,
           height: 744,
-          alt: `@${username} GitUpskill Geliştirici Kartı`,
+          alt: dict.meta.userCardAlt(username),
         },
       ],
     },

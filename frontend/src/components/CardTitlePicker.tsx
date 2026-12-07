@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Award, Check, ChevronDown, Lock } from "lucide-react";
 import type { DeveloperTitleOption } from "@/lib/developer-titles";
+import { useI18n } from "@/lib/i18n";
 
 interface CardTitlePickerProps {
   titles: DeveloperTitleOption[];
@@ -17,6 +18,7 @@ export function CardTitlePicker({
   selectedTitleId,
   onSelectTitle,
 }: CardTitlePickerProps) {
+  const { locale, t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [showLocked, setShowLocked] = useState(false);
 
@@ -52,18 +54,18 @@ export function CardTitlePicker({
             id="card-title-picker-heading"
             className="font-display text-sm font-semibold tracking-tight text-foreground"
           >
-            Kart Ünvanı (Title)
+            {t.titlePicker.heading}
           </h2>
         </div>
         <span className="tabular-nums rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
-          {unlockedTitles.length}/{titles.length} Açık
+          {t.titlePicker.unlockedCount(unlockedTitles.length, titles.length)}
         </span>
       </div>
 
       {/* Compact-by-default Unlocked Title Pills */}
       <div
         role="radiogroup"
-        aria-label="Kart ünvanı seçenekleri"
+        aria-label={t.titlePicker.groupAria}
         className="flex flex-wrap gap-1.5"
       >
         <button
@@ -77,18 +79,20 @@ export function CardTitlePicker({
               : "border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground"
           }`}
         >
-          <span>Ünvansız</span>
+          <span>{t.titlePicker.noTitle}</span>
         </button>
 
         {visibleUnlocked.map((title) => {
           const isSelected = selectedTitleId === title.id;
+          const requirement =
+            locale === "en" ? title.requirementEn : title.requirementTr;
           return (
             <button
               key={title.id}
               type="button"
               role="radio"
               aria-checked={isSelected}
-              title={title.requirementTr}
+              title={requirement}
               onClick={() => onSelectTitle(title.id)}
               className={`tactile-press focus-ring inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                 isSelected
@@ -132,8 +136,8 @@ export function CardTitlePicker({
             >
               <span>
                 {expanded
-                  ? "Daha az göster"
-                  : `Tüm ünvanları göster (+${hiddenUnlockedCount})`}
+                  ? t.titlePicker.showLess
+                  : t.titlePicker.showAll(hiddenUnlockedCount)}
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform duration-200 ${
@@ -155,7 +159,7 @@ export function CardTitlePicker({
               className="focus-ring inline-flex items-center gap-1 rounded-md text-[11px] font-medium text-muted-foreground hover:text-foreground"
             >
               <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-              <span>Kilitli ({lockedTitles.length})</span>
+              <span>{t.titlePicker.showLocked(lockedTitles.length)}</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform duration-200 ${
                   showLocked ? "rotate-180" : ""
@@ -170,21 +174,25 @@ export function CardTitlePicker({
 
       {showLocked && lockedTitles.length > 0 && (
         <ul className="flex flex-wrap gap-1.5 pt-0.5">
-          {lockedTitles.map((title) => (
-            <li
-              key={title.id}
-              title={`Kilitli · ${title.requirementTr}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border bg-[#F6F5F0]/70 px-2.5 py-1 text-[11px] text-muted-foreground/80"
-            >
-              <Lock className="h-2.5 w-2.5 shrink-0 opacity-70" strokeWidth={2} aria-hidden="true" />
-              <span className="font-mono text-[10.5px]">
-                &lt;{title.label} /&gt;
-              </span>
-              <span className="text-[10px] text-muted-foreground/65">
-                · {title.requirementTr}
-              </span>
-            </li>
-          ))}
+          {lockedTitles.map((title) => {
+            const requirement =
+              locale === "en" ? title.requirementEn : title.requirementTr;
+            return (
+              <li
+                key={title.id}
+                title={requirement}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border bg-[#F6F5F0]/70 px-2.5 py-1 text-[11px] text-muted-foreground/80"
+              >
+                <Lock className="h-2.5 w-2.5 shrink-0 opacity-70" strokeWidth={2} aria-hidden="true" />
+                <span className="font-mono text-[10.5px]">
+                  &lt;{title.label} /&gt;
+                </span>
+                <span className="text-[10px] text-muted-foreground/65">
+                  · {requirement}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

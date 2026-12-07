@@ -1,3 +1,5 @@
+import type { Locale } from "./i18n/types";
+
 /**
  * Official GitHub username validation contract shared with the backend:
  * 1-39 chars, alphanumeric or single internal hyphens, no leading/trailing/double hyphens.
@@ -15,11 +17,18 @@ export interface GitHubUsernameValidationResult {
 }
 
 export function validateGitHubUsername(
-  raw: string
+  raw: string,
+  locale: Locale = "en"
 ): GitHubUsernameValidationResult {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
-    return { valid: false, error: "GitHub username is required." };
+    return {
+      valid: false,
+      error:
+        locale === "tr"
+          ? "GitHub kullanıcı adı gerekli."
+          : "GitHub username is required.",
+    };
   }
   if (
     trimmed.length > GITHUB_USERNAME_MAX_LENGTH ||
@@ -28,7 +37,9 @@ export function validateGitHubUsername(
     return {
       valid: false,
       error:
-        "Use 1-39 alphanumeric characters or single hyphens (no leading, trailing, or consecutive hyphens).",
+        locale === "tr"
+          ? "1-39 karakter uzunluğunda alfanümerik karakterler veya tek tire kullanın (başta, sonda veya ardışık tire olamaz)."
+          : "Use 1-39 alphanumeric characters or single hyphens (no leading, trailing, or consecutive hyphens).",
     };
   }
   return {

@@ -16,6 +16,7 @@ import {
 import { ApiClientError, fetchPublicLeaderboard } from "@/lib/api-client";
 import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
 import { buildDemoLeaderboard } from "@/lib/demo-presets";
+import { useI18n, type Locale } from "@/lib/i18n";
 import type {
   CharacterRankCode,
   LeaderboardResponse,
@@ -140,31 +141,31 @@ function getNeutralRankBadgeClass(rankPosition: number): string {
   return "border-border bg-[#EEEDE7] text-foreground";
 }
 
-function formatLastScanned(iso: string): string {
+function formatLastScanned(iso: string, locale: Locale): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
   const diffMs = Date.now() - date.getTime();
-  if (diffMs >= 0 && diffMs < 60_000) return "Az önce";
+  if (diffMs >= 0 && diffMs < 60_000) {
+    return locale === "en" ? "Just now" : "Az önce";
+  }
   if (diffMs >= 60_000 && diffMs < 3_600_000) {
-    return `${Math.floor(diffMs / 60_000)} dk önce`;
+    const mins = Math.floor(diffMs / 60_000);
+    return locale === "en" ? `${mins}m ago` : `${mins} dk önce`;
   }
   if (diffMs >= 3_600_000 && diffMs < 86_400_000) {
-    return `${Math.floor(diffMs / 3_600_000)} sa önce`;
+    const hrs = Math.floor(diffMs / 3_600_000);
+    return locale === "en" ? `${hrs}h ago` : `${hrs} sa önce`;
   }
-  return date.toLocaleDateString("tr-TR", {
+  return date.toLocaleDateString(locale === "en" ? "en-US" : "tr-TR", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   });
 }
 
-function formatXp(xp: number): string {
-  return new Intl.NumberFormat("tr-TR").format(xp);
-}
-
-function LeaderboardSkeleton() {
+function LeaderboardSkeleton({ label }: { label: string }) {
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Liderlik tablosu yükleniyor">
+    <div className="space-y-5" aria-busy="true" aria-label={label}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {[0, 1, 2].map((idx) => (
           <div
@@ -219,6 +220,7 @@ export function LeaderboardPanel({
   onTotalCountChange,
   onFocusScanInput,
 }: LeaderboardPanelProps) {
+  const { locale, t, formatNumber } = useI18n();
   const [rankFilter, setRankFilter] = useState<RankFilterOption>("ALL");
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -385,18 +387,20 @@ export function LeaderboardPanel({
       : null;
 
   return (
-    <section aria-label="GitUpskill Liderlik Tablosu" className="space-y-5">
+    <section aria-label={t.leaderboard.heading} className="space-y-5">
       {/* Top Control Bar: Rank Filters + Username Search + Temporary A/B Inspection Mode Preview */}
       <div className="surface-paper rounded-2xl bg-card p-4 space-y-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Rank Filter Chips — Horizontally scrollable on phones */}
           <div
             role="group"
-            aria-label="Rütbe filtresi"
+            aria-label={t.leaderboard.filterGroupAria}
             className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           >
             {RANK_FILTERS.map((filter) => {
               const isSelected = rankFilter === filter.value;
+              const filterLabel =
+                filter.value === "ALL" ? t.leaderboard.allRanks : filter.label;
               return (
                 <button
                   key={filter.value}
@@ -415,7 +419,7 @@ export function LeaderboardPanel({
                       isSelected ? "bg-white/90" : filter.dotClass
                     }`}
                   />
-                  <span>{filter.label}</span>
+                  <span>{filterLabel}</span>
                 </button>
               );
             })}
@@ -425,7 +429,7 @@ export function LeaderboardPanel({
           <div className="flex items-center gap-2 lg:shrink-0">
             <form onSubmit={handleSearchSubmit} className="relative flex-1 lg:w-64">
               <label htmlFor="leaderboard-search-input" className="sr-only">
-                Kullanıcı adı ara
+                {t.leaderboard.searchPlaceholder}
               </label>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -437,7 +441,7 @@ export function LeaderboardPanel({
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="kullanıcı ara..."
+                placeholder={t.leaderboard.searchPlaceholder}
                 spellCheck={false}
                 autoComplete="off"
                 aria-invalid={Boolean(searchValidationError)}
@@ -452,7 +456,7 @@ export function LeaderboardPanel({
                     setSearchValidationError(null);
                     setPage(0);
                   }}
-                  aria-label="Aramayı temizle"
+                  aria-label={t.leaderboard.clearSearchAria}
                   className="focus-ring absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -464,7 +468,7 @@ export function LeaderboardPanel({
               type="button"
               onClick={() => setManualReloadKey((k) => k + 1)}
               disabled={isLoading}
-              aria-label="Sıralamayı yenile"
+              aria-label={t.leaderboard.refreshAria}
               className="tactile-press focus-ring inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
             >
               <RefreshCw
@@ -485,14 +489,23 @@ export function LeaderboardPanel({
               </span>
             ) : (
               <span className="tabular-nums">
-                Toplam <strong className="font-semibold text-foreground">{totalCount}</strong>{" "}
-                sıralanan geliştirici
+                {locale === "en" ? (
+                  <>
+                    <strong className="font-semibold text-foreground">{totalCount}</strong>{" "}
+                    ranked developers
+                  </>
+                ) : (
+                  <>
+                    Toplam <strong className="font-semibold text-foreground">{totalCount}</strong>{" "}
+                    sıralanan geliştirici
+                  </>
+                )}
               </span>
             )}
 
             {usingDemoFallback && (
               <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-amber-50/80 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                Demo Önizleme (Canlı backend kapalı)
+                {t.leaderboard.demoBanner}
               </span>
             )}
           </div>
@@ -503,7 +516,7 @@ export function LeaderboardPanel({
               onClick={handleClearFilters}
               className="focus-ring font-medium text-emerald-700 hover:underline"
             >
-              Filtreleri temizle
+              {t.leaderboard.clearSearchAria}
             </button>
           )}
         </div>
@@ -522,7 +535,7 @@ export function LeaderboardPanel({
           <button
             type="button"
             onClick={() => setInspectError(null)}
-            aria-label="Hata mesajını kapat"
+            aria-label={t.card.closeFullView}
             className="focus-ring rounded-md p-1 text-red-700 hover:bg-red-100"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -551,7 +564,7 @@ export function LeaderboardPanel({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
-                  Senin Sıran
+                  {t.leaderboard.youBadge}
                 </span>
                 <span className="font-mono text-sm font-semibold text-foreground">
                   @{data.myEntry.githubUsername}
@@ -567,14 +580,16 @@ export function LeaderboardPanel({
                       RANK_BADGE_STYLE[data.myEntry.characterRank.code].dot
                     }`}
                   />
-                  {data.myEntry.characterRank.titleTr}
+                  {locale === "en"
+                    ? data.myEntry.characterRank.titleEn
+                    : data.myEntry.characterRank.titleTr}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                 Lv. {data.myEntry.level} · {data.myEntry.unlockedNodesCount}/
-                {data.myEntry.totalNodesCount} yetkinlik ·{" "}
+                {data.myEntry.totalNodesCount} {t.leaderboard.tableHeaders.skills.toLowerCase()} ·{" "}
                 <strong className="font-mono font-semibold text-foreground">
-                  {formatXp(data.myEntry.totalXp)} XP
+                  {formatNumber(data.myEntry.totalXp)} XP
                 </strong>
               </p>
             </div>
@@ -586,7 +601,7 @@ export function LeaderboardPanel({
               onClick={() => handleInspect(data.myEntry!.githubUsername, "tree")}
               className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-[#F6F5F0] px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary"
             >
-              <span>Skill Tree</span>
+              <span>{t.tabs.skillTree}</span>
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
             <button
@@ -595,14 +610,14 @@ export function LeaderboardPanel({
               className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#16181D] px-3 py-1 text-xs font-medium text-white hover:bg-[#2A2E37]"
             >
               <Cpu className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Kartı Gör</span>
+              <span>{t.leaderboard.inspectCard}</span>
             </button>
           </div>
         </div>
       )}
 
       {/* Loading State */}
-      {isLoading && <LeaderboardSkeleton />}
+      {isLoading && <LeaderboardSkeleton label={t.leaderboard.loadingLabel} />}
 
       {/* Error Recovery State */}
       {!isLoading && errorMessage && (
@@ -615,7 +630,7 @@ export function LeaderboardPanel({
           </span>
           <div className="space-y-1 max-w-md">
             <p className="font-display text-base font-bold text-foreground">
-              Liderlik Tablosu Yüklenemedi
+              {t.leaderboard.errorTitle}
             </p>
             <p className="text-xs text-muted-foreground">{errorMessage}</p>
           </div>
@@ -625,7 +640,7 @@ export function LeaderboardPanel({
             className="tactile-press focus-ring inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#16181D] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2E37]"
           >
             <RefreshCw className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>Tekrar Dene</span>
+            <span>{t.leaderboard.retry}</span>
           </button>
         </div>
       )}
@@ -638,14 +653,10 @@ export function LeaderboardPanel({
           </span>
           <div className="space-y-1 max-w-sm">
             <p className="font-display text-base font-bold text-foreground">
-              {hasFilters
-                ? "Eşleşen geliştirici bulunamadı"
-                : "Liderlik tablosu henüz boş"}
+              {t.leaderboard.emptyTitle}
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {hasFilters
-                ? "Seçili rütbe filtresi veya kullanıcı adı araması için kayıtlı bir geliştirici bulunamadı."
-                : "Bir GitHub profili tarandığında en az bir yetkinlik açan geliştiriciler burada sıralanır."}
+              {t.leaderboard.emptyBody}
             </p>
           </div>
           {hasFilters ? (
@@ -654,7 +665,7 @@ export function LeaderboardPanel({
               onClick={handleClearFilters}
               className="tactile-press focus-ring inline-flex min-h-[36px] items-center rounded-xl border border-border bg-[#F6F5F0] px-4 py-1.5 text-xs font-semibold text-foreground hover:bg-secondary"
             >
-              Filtreleri Temizle
+              {t.leaderboard.clearSearchAria}
             </button>
           ) : onFocusScanInput ? (
             <button
@@ -662,7 +673,7 @@ export function LeaderboardPanel({
               onClick={onFocusScanInput}
               className="tactile-press focus-ring inline-flex min-h-[36px] items-center rounded-xl bg-[#16181D] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#2A2E37]"
             >
-              İlk Profili Tara
+              {t.leaderboard.scanPromptBtn}
             </button>
           ) : null}
         </div>
@@ -734,7 +745,11 @@ export function LeaderboardPanel({
                         aria-hidden="true"
                         className={`h-1.5 w-1.5 rounded-full ${rankBadge.dot}`}
                       />
-                      <span>{entry.characterRank.titleTr}</span>
+                      <span>
+                        {locale === "en"
+                          ? entry.characterRank.titleEn
+                          : entry.characterRank.titleTr}
+                      </span>
                     </span>
                   </div>
 
@@ -761,12 +776,12 @@ export function LeaderboardPanel({
                         </span>
                         {isCurrentUser && (
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                            Sen
+                            {t.leaderboard.youBadge}
                           </span>
                         )}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                        Seviye {entry.level} · {entry.scannedReposCount} repo
+                        {t.skillTree.levelLabel(entry.level)} · {entry.scannedReposCount} repo
                       </p>
                     </div>
                   </button>
@@ -774,7 +789,7 @@ export function LeaderboardPanel({
                   {/* Skill Mastery Bar */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-                      <span>Yetkinlik</span>
+                      <span>{t.leaderboard.tableHeaders.skills}</span>
                       <span className="font-mono font-medium text-foreground">
                         {entry.unlockedNodesCount}/{entry.totalNodesCount} ({skillPct}%)
                       </span>
@@ -793,7 +808,7 @@ export function LeaderboardPanel({
                   {/* Footer XP + Actions */}
                   <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
                     <span className="font-mono text-base font-bold tabular-nums text-foreground">
-                      {formatXp(entry.totalXp)}{" "}
+                      {formatNumber(entry.totalXp)}{" "}
                       <span className="text-xs font-medium text-muted-foreground">XP</span>
                     </span>
 
@@ -802,8 +817,8 @@ export function LeaderboardPanel({
                         type="button"
                         onClick={() => handleInspect(entry.githubUsername, "card")}
                         disabled={isLoadingThis}
-                        aria-label={`@${entry.githubUsername} kartını gör`}
-                        title="Kartını Gör"
+                        aria-label={`@${entry.githubUsername} ${t.leaderboard.inspectCard}`}
+                        title={t.leaderboard.inspectCard}
                         className="tactile-press focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50"
                       >
                         <Cpu className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -818,7 +833,7 @@ export function LeaderboardPanel({
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                         ) : (
                           <>
-                            <span>İncele</span>
+                            <span>{t.leaderboard.tableHeaders.actions}</span>
                             <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                           </>
                         )}
@@ -840,31 +855,31 @@ export function LeaderboardPanel({
               <thead>
                 <tr className="border-b border-border bg-[#F6F5F0]/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <th scope="col" className="w-16 px-4 py-3">
-                    Sıra
+                    {t.leaderboard.tableHeaders.rank}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Geliştirici
+                    {t.leaderboard.tableHeaders.developer}
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    Rütbe
+                    {t.leaderboard.tableHeaders.tier}
                   </th>
                   <th scope="col" className="px-3 py-3 text-right">
                     Lv.
                   </th>
                   <th scope="col" className="hidden px-4 py-3 sm:table-cell">
-                    Yetkinlik
+                    {t.leaderboard.tableHeaders.skills}
                   </th>
                   <th scope="col" className="hidden px-3 py-3 text-right md:table-cell">
-                    Depo
+                    Repo
                   </th>
                   <th scope="col" className="px-4 py-3 text-right">
                     XP
                   </th>
                   <th scope="col" className="hidden px-4 py-3 text-right lg:table-cell">
-                    Son Tarama
+                    {locale === "en" ? "Last Scan" : "Son Tarama"}
                   </th>
                   <th scope="col" className="w-12 px-3 py-3">
-                    <span className="sr-only">İncele</span>
+                    <span className="sr-only">{t.leaderboard.tableHeaders.actions}</span>
                   </th>
                 </tr>
               </thead>
@@ -920,7 +935,7 @@ export function LeaderboardPanel({
                             </span>
                             {isCurrentUser && (
                               <span className="rounded bg-emerald-100/90 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
-                                Sen
+                                {t.leaderboard.youBadge}
                               </span>
                             )}
                           </div>
@@ -935,7 +950,11 @@ export function LeaderboardPanel({
                             aria-hidden="true"
                             className={`h-1.5 w-1.5 rounded-full ${rankBadge.dot}`}
                           />
-                          <span>{entry.characterRank.titleTr}</span>
+                          <span>
+                            {locale === "en"
+                              ? entry.characterRank.titleEn
+                              : entry.characterRank.titleTr}
+                          </span>
                         </span>
                       </td>
 
@@ -965,11 +984,11 @@ export function LeaderboardPanel({
                       </td>
 
                       <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular-nums text-foreground">
-                        {formatXp(entry.totalXp)}
+                        {formatNumber(entry.totalXp)}
                       </td>
 
                       <td className="hidden px-4 py-3 text-right text-[11px] tabular-nums text-muted-foreground lg:table-cell">
-                        {formatLastScanned(entry.lastScannedAt)}
+                        {formatLastScanned(entry.lastScannedAt, locale)}
                       </td>
 
                       <td className="px-3 py-3 text-right">
@@ -1000,8 +1019,11 @@ export function LeaderboardPanel({
           {/* Pagination Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-[#F6F5F0]/60 px-4 py-3 text-xs text-muted-foreground">
             <span className="tabular-nums">
-              Sayfa <strong className="font-semibold text-foreground">{page + 1}</strong> /{" "}
-              {totalPages} · Toplam {totalCount} geliştirici
+              {t.leaderboard.paginationInfo(
+                page + 1,
+                totalPages,
+                formatNumber(totalCount)
+              )}
             </span>
 
             <div className="flex items-center gap-1.5">
@@ -1012,7 +1034,7 @@ export function LeaderboardPanel({
                 className="tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary disabled:pointer-events-none disabled:opacity-45"
               >
                 <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                <span>Önceki</span>
+                <span>{t.leaderboard.prevPage}</span>
               </button>
               <button
                 type="button"
@@ -1020,7 +1042,7 @@ export function LeaderboardPanel({
                 disabled={!data?.hasNext || isLoading}
                 className="tactile-press focus-ring inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary disabled:pointer-events-none disabled:opacity-45"
               >
-                <span>Sonraki</span>
+                <span>{t.leaderboard.nextPage}</span>
                 <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>

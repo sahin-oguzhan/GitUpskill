@@ -44,6 +44,7 @@ import {
   getDefaultDeveloperTitleId,
 } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
+import { useI18n } from "@/lib/i18n";
 import { SkillLogo } from "@/lib/skill-icons";
 import type {
   ActivityEntry,
@@ -107,6 +108,7 @@ const RANK_CTA_STYLE: Record<
 };
 
 export function GitUpskillWorkspace() {
+  const { locale, setLocale, t, formatNumber, formatDate } = useI18n();
   const searchParams = useSearchParams();
   const initialDemoKey = (findDemoPreset(searchParams.get("demo"))?.key ??
     "gold") as DemoPresetKey;
@@ -204,16 +206,16 @@ export function GitUpskillWorkspace() {
         setActiveTab("tree");
       }
       setLiveStatusMessage(
-        `Kendi profilinize dönüldü: @${homeSnapshot.githubUsername}.`
+        t.hero.returnedStatus(homeSnapshot.githubUsername)
       );
     },
-    [activeTab, homeSnapshot.githubUsername]
+    [activeTab, homeSnapshot.githubUsername, t.hero]
   );
 
   const handleSelectDemoPreset = (key: DemoPresetKey) => {
     const preset = DEMO_PRESETS.find((p) => p.key === key);
     if (!preset) return;
-    const typedCheck = validateGitHubUsername(usernameInput);
+    const typedCheck = validateGitHubUsername(usernameInput, locale);
     const previewUsername =
       typedCheck.valid && typedCheck.value
         ? typedCheck.value
@@ -242,7 +244,12 @@ export function GitUpskillWorkspace() {
       setActiveTab("tree");
     }
     setLiveStatusMessage(
-      `Önizleme güncellendi: ${preset.labelTr} (@${previewUsername}, ${preset.snapshot.unlockedNodesCount}/${preset.snapshot.totalNodesCount} yetkinlik).`
+      t.hero.previewUpdatedStatus(
+        preset.labelTr,
+        previewUsername,
+        preset.snapshot.unlockedNodesCount,
+        preset.snapshot.totalNodesCount
+      )
     );
   };
 
@@ -250,9 +257,9 @@ export function GitUpskillWorkspace() {
     event.preventDefault();
     setScanError(null);
 
-    const validation = validateGitHubUsername(usernameInput);
+    const validation = validateGitHubUsername(usernameInput, locale);
     if (!validation.valid || !validation.value) {
-      setInputError(validation.error ?? "Geçersiz GitHub kullanıcı adı.");
+      setInputError(validation.error ?? t.hero.invalidUsername);
       inputRef.current?.focus();
       return;
     }
@@ -266,7 +273,7 @@ export function GitUpskillWorkspace() {
     }
 
     setIsScanning(true);
-    setLiveStatusMessage(`${validation.value} depoları taranıyor...`);
+    setLiveStatusMessage(t.hero.scanningStatus(validation.value));
 
     try {
       const canonical =
@@ -302,16 +309,23 @@ export function GitUpskillWorkspace() {
         setActiveTab("tree");
       }
       setLiveStatusMessage(
-        `${result.githubUsername} tarandı: ${result.unlockedNodesCount} düğüm açık, Seviye ${result.level} ${result.characterRank.titleTr}.`
+        t.hero.scannedStatus(
+          result.githubUsername,
+          result.unlockedNodesCount,
+          result.level,
+          locale === "en"
+            ? result.characterRank.titleEn
+            : result.characterRank.titleTr
+        )
       );
     } catch (err) {
       if (err instanceof ApiClientError) {
         const retryHint = err.retryAfterSeconds
-          ? ` (${err.retryAfterSeconds} sn sonra tekrar deneyin)`
+          ? t.hero.retryAfter(err.retryAfterSeconds)
           : "";
         setScanError(`${err.title}: ${err.message}${retryHint}`);
       } else {
-        setScanError("Tarama sırasında beklenmeyen bir hata oluştu.");
+        setScanError(t.hero.unexpectedError);
       }
     } finally {
       setIsScanning(false);
@@ -365,10 +379,10 @@ export function GitUpskillWorkspace() {
       setDrawerInitialView(targetTab === "card" ? "card" : "skills");
       setInspectedProfile(nextInspected);
       setLiveStatusMessage(
-        `@${nextInspected.snapshot.githubUsername} profili inceleme panelinde açıldı.`
+        t.hero.inspectedStatus(nextInspected.snapshot.githubUsername)
       );
     },
-    [homeDemoKey, homeSnapshot.canonicalUsername]
+    [homeDemoKey, homeSnapshot.canonicalUsername, t.hero]
   );
 
   const handleFocusScanInput = useCallback(() => {
@@ -383,10 +397,13 @@ export function GitUpskillWorkspace() {
       setActiveTab("compare");
       stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       setLiveStatusMessage(
-        `@${homeSnapshot.githubUsername} ile @${targetSnapshot.githubUsername} karşılaştırılıyor.`
+        t.hero.comparingStatus(
+          homeSnapshot.githubUsername,
+          targetSnapshot.githubUsername
+        )
       );
     },
-    [homeSnapshot.githubUsername]
+    [homeSnapshot.githubUsername, t.hero]
   );
 
   const homeRankCta = RANK_CTA_STYLE[homeSnapshot.characterRank.code];
@@ -411,7 +428,7 @@ export function GitUpskillWorkspace() {
         href="#main-content"
         className="focus-ring sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#16181D] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
-        İçeriğe atla
+        {t.header.skipToContent}
       </a>
 
       {/* Clean Light Architectural Header with Global Navigation */}
@@ -434,7 +451,7 @@ export function GitUpskillWorkspace() {
             <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
 
             {/* Global Navigation: Leaderboard & Compare */}
-            <nav aria-label="Ana navigasyon" className="flex items-center gap-1 sm:gap-1.5">
+            <nav aria-label={t.header.navLabel} className="flex items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 aria-current={activeTab === "leaderboard" ? "page" : undefined}
@@ -446,7 +463,7 @@ export function GitUpskillWorkspace() {
                 }`}
               >
                 <Trophy className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                <span>Leaderboard</span>
+                <span>{t.header.leaderboard}</span>
                 {leaderboardTotalCount !== null && leaderboardTotalCount > 0 && (
                   <span
                     className={`hidden tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] sm:inline-block ${
@@ -471,13 +488,44 @@ export function GitUpskillWorkspace() {
                 }`}
               >
                 <GitCompareArrows className="h-4 w-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                <span>Karşılaştır</span>
+                <span>{t.header.compare}</span>
               </button>
             </nav>
           </div>
 
-          {/* User's OWN Rank-Colored Mini Profile Shortcut Pill + Optional OAuth */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {/* Language Switcher + User's OWN Rank-Colored Mini Profile Shortcut Pill + Optional OAuth */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div
+              role="group"
+              aria-label={t.header.languageLabel}
+              className="inline-flex shrink-0 items-center rounded-lg border border-border bg-[#F6F5F0] p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={locale === "tr"}
+                onClick={() => setLocale("tr")}
+                className={`tactile-press focus-ring rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors sm:px-2 ${
+                  locale === "tr"
+                    ? "bg-[#16181D] text-white shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                TR
+              </button>
+              <button
+                type="button"
+                aria-pressed={locale === "en"}
+                onClick={() => setLocale("en")}
+                className={`tactile-press focus-ring rounded-md px-1.5 py-1 text-[11px] font-semibold transition-colors sm:px-2 ${
+                  locale === "en"
+                    ? "bg-[#16181D] text-white shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                EN
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() =>
@@ -489,8 +537,8 @@ export function GitUpskillWorkspace() {
               }
               title={
                 activeTab === "leaderboard" || activeTab === "compare"
-                  ? `Kendi profiline dön (@${homeSnapshot.githubUsername})`
-                  : "Kartını aç"
+                  ? t.header.returnToProfile(homeSnapshot.githubUsername)
+                  : t.header.openCard
               }
               className={`tactile-press focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-card py-1 pl-1 pr-2 text-xs text-foreground shadow-sm transition-colors sm:gap-2 sm:pl-1.5 sm:pr-3 ${homeRankCta.headerPillBorder}`}
             >
@@ -508,9 +556,9 @@ export function GitUpskillWorkspace() {
               </span>
               <span className="hidden text-muted-foreground sm:inline">·</span>
               <span className={`whitespace-nowrap font-semibold tabular-nums ${homeRankCta.headerTierText}`}>
-                Lvl {homeSnapshot.level}
+                {t.header.lvlShort} {homeSnapshot.level}
                 <span className="hidden md:inline">
-                  {" "}{homeSnapshot.characterRank.titleTr}
+                  {" "}{locale === "en" ? homeSnapshot.characterRank.titleEn : homeSnapshot.characterRank.titleTr}
                 </span>
               </span>
             </button>
@@ -529,7 +577,7 @@ export function GitUpskillWorkspace() {
                 href={`${getApiBaseUrl()}/api/v1/auth/github/login`}
                 className="tactile-press focus-ring inline-flex min-h-[34px] items-center rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary"
               >
-                GitHub Bağla
+                {t.header.connectGithub}
               </a>
             ) : null}
           </div>
@@ -545,16 +593,16 @@ export function GitUpskillWorkspace() {
                 id="hero-heading"
                 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
               >
-                GitHub repolarından canlı yetenek ağacı.
+                {t.hero.heading}
               </h1>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Kullanıcı adını yaz;{" "}
+                {t.hero.subtitleBefore}{" "}
                 <code className="font-mono text-xs text-foreground">pom.xml</code>,{" "}
                 <code className="font-mono text-xs text-foreground">Dockerfile</code>,{" "}
-                <code className="font-mono text-xs text-foreground">k8s</code> ve{" "}
+                <code className="font-mono text-xs text-foreground">k8s</code>{" "}
+                {t.hero.subtitleAnd}{" "}
                 <code className="font-mono text-xs text-foreground">*.tf</code>{" "}
-                dosyalarından Skill Tree haritan ve eksik dallar için Boss Quest
-                görevlerin çıksın.
+                {t.hero.subtitleAfter}
               </p>
             </div>
 
@@ -565,7 +613,7 @@ export function GitUpskillWorkspace() {
               className="w-full max-w-md space-y-1.5 lg:shrink-0"
             >
               <label htmlFor="github-username-input" className="sr-only">
-                GitHub Kullanıcı Adı
+                {t.hero.usernameLabel}
               </label>
               <div className="flex items-center gap-2 rounded-xl border border-input bg-card p-1.5 shadow-sm focus-within:border-emerald-600 focus-within:ring-2 focus-within:ring-emerald-600/15">
                 <span
@@ -588,7 +636,7 @@ export function GitUpskillWorkspace() {
                   }}
                   aria-invalid={Boolean(inputError)}
                   aria-describedby={inputError ? "username-error" : undefined}
-                  placeholder="github kullanıcı adı (giriş gerekmez)"
+                  placeholder={t.hero.usernamePlaceholder}
                   className="min-h-[38px] w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground/70 focus:outline-none sm:text-sm"
                 />
                 <button
@@ -599,10 +647,10 @@ export function GitUpskillWorkspace() {
                   {isScanning ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      <span>Taranıyor</span>
+                      <span>{t.hero.scanning}</span>
                     </>
                   ) : (
-                    <span>Tara</span>
+                    <span>{t.hero.scan}</span>
                   )}
                 </button>
               </div>
@@ -633,17 +681,17 @@ export function GitUpskillWorkspace() {
                         <TrendingUp className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
                       </span>
                       <span className="font-display text-xs font-bold text-foreground sm:text-sm">
-                        Son Taramadan Beri (@{scanDelta.githubUsername})
+                        {t.scanDelta.sinceLastScan(scanDelta.githubUsername)}
                       </span>
 
                       {scanDelta.xpGained !== 0 ? (
                         <span className="tabular-nums rounded-full border border-emerald-300 bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-800">
                           {scanDelta.xpGained > 0 ? "+" : ""}
-                          {scanDelta.xpGained.toLocaleString("tr-TR")} XP
+                          {formatNumber(scanDelta.xpGained)} XP
                         </span>
                       ) : (
                         <span className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                          XP Değişmedi
+                          {t.scanDelta.xpUnchanged}
                         </span>
                       )}
 
@@ -655,7 +703,8 @@ export function GitUpskillWorkspace() {
 
                       {scanDelta.rankChanged && (
                         <span className="rounded-full border border-purple-300 bg-purple-50 px-2.5 py-0.5 text-[11px] font-semibold text-purple-900">
-                          {scanDelta.previousRank.titleTr} → {scanDelta.currentRank.titleTr}
+                          {locale === "en" ? scanDelta.previousRank.titleEn : scanDelta.previousRank.titleTr} →{" "}
+                          {locale === "en" ? scanDelta.currentRank.titleEn : scanDelta.currentRank.titleTr}
                         </span>
                       )}
                     </div>
@@ -663,7 +712,7 @@ export function GitUpskillWorkspace() {
                     {scanDelta.newlyUnlockedNodes.length > 0 ? (
                       <div className="flex flex-wrap items-center gap-1.5 pl-8">
                         <span className="text-[11px] font-medium text-muted-foreground">
-                          Yeni açılanlar:
+                          {t.scanDelta.newlyUnlocked}
                         </span>
                         {scanDelta.newlyUnlockedNodes.map((node) => (
                           <span
@@ -677,7 +726,7 @@ export function GitUpskillWorkspace() {
                       </div>
                     ) : !scanDelta.hasChanges ? (
                       <p className="pl-8 text-[11px] text-muted-foreground">
-                        Son taramadan bu yana yeni yetkinlik veya XP değişimi tespit edilmedi.
+                        {t.scanDelta.noChanges}
                       </p>
                     ) : null}
                   </div>
@@ -685,7 +734,7 @@ export function GitUpskillWorkspace() {
                   <button
                     type="button"
                     onClick={() => setScanDelta(null)}
-                    aria-label="Gelişim özetini kapat"
+                    aria-label={t.scanDelta.closeAria}
                     className="focus-ring rounded-lg p-1 text-muted-foreground hover:bg-emerald-100/80 hover:text-foreground"
                   >
                     <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -714,7 +763,7 @@ export function GitUpskillWorkspace() {
                 className="tactile-press focus-ring inline-flex items-center gap-1 rounded-md border border-red-300 bg-card px-2.5 py-1 font-medium text-red-700 hover:bg-red-100"
               >
                 <Play className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                <span>Demo Yükle</span>
+                <span>{t.hero.demoLoad}</span>
               </button>
             </div>
           )}
@@ -724,10 +773,10 @@ export function GitUpskillWorkspace() {
             ref={stageRef}
             className="scroll-mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
           >
-            {/* Primary 3 View Tabs — Skill Tree, Boss Quests, Kartını Göster */}
+            {/* Primary 3 View Tabs — Skill Tree, Boss Quests, Show Card */}
             <div
               role="tablist"
-              aria-label="GitUpskill görünümleri"
+              aria-label={t.tabs.viewsAria}
               className="flex flex-wrap items-center gap-1"
             >
               <button
@@ -742,7 +791,7 @@ export function GitUpskillWorkspace() {
                 }`}
               >
                 <Network className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>Skill Tree</span>
+                <span>{t.tabs.skillTree}</span>
                 <span
                   className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
                     activeTab === "tree"
@@ -766,7 +815,7 @@ export function GitUpskillWorkspace() {
                 }`}
               >
                 <Swords className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>Boss Quests</span>
+                <span>{t.tabs.bossQuests}</span>
                 <span
                   className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
                     activeTab === "quests"
@@ -805,7 +854,7 @@ export function GitUpskillWorkspace() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Kartını Göster</span>
+                  <span>{t.tabs.showCard}</span>
                 </span>
               </button>
             </div>
@@ -813,11 +862,11 @@ export function GitUpskillWorkspace() {
             {/* Quiet 6-Tier Evolution Bar — Horizontally scrollable on phones */}
             <div
               role="group"
-              aria-label="Seviye aşaması demo önizlemesi"
+              aria-label={t.tabs.demoGroupAria}
               className="flex w-full items-center gap-1 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
             >
               <span className="mr-1 shrink-0 text-[11px] font-medium text-muted-foreground">
-                Demo:
+                {t.tabs.demoPrefix}
               </span>
               {DEMO_PRESETS.map((preset) => {
                 const isActive =
@@ -939,17 +988,17 @@ export function GitUpskillWorkspace() {
                         id="activity-feed-heading"
                         className="font-display text-sm font-semibold tracking-tight text-foreground"
                       >
-                        Son Aktiviteler
+                        {t.activity.heading}
                       </h2>
                     </div>
                     <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
-                      {homeActivities.length} kayıt
+                      {t.activity.countLabel(homeActivities.length)}
                     </span>
                   </div>
 
                   {homeActivities.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
-                      Bu profil için henüz kaydedilmiş olay yok.
+                      {t.activity.empty}
                     </p>
                   ) : (
                     <ul className="divide-y divide-border">
@@ -963,9 +1012,7 @@ export function GitUpskillWorkspace() {
                               {entry.eventType}
                             </span>
                             <span>
-                              {new Date(entry.occurredAt).toLocaleDateString(
-                                "tr-TR"
-                              )}
+                              {formatDate(entry.occurredAt)}
                             </span>
                           </div>
                           <p className="mt-1 text-muted-foreground">
