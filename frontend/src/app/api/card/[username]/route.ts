@@ -113,6 +113,7 @@ export async function GET(
   if (formatParam === "svg") {
     const headers: Record<string, string> = {
       "Content-Type": "image/svg+xml; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "public, max-age=300, s-maxage=600",
     };
