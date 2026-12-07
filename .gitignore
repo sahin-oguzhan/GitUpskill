@@ -6,6 +6,16 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+infra/k8s/secret.yaml
+!infra/k8s/secret.example.yaml
+
+# Local Deployment Guide (contains user-specific ops steps, keep local only)
+DEPLOY.md
 
 # Backend (Java / Maven / Spring Boot)
 backend/target/
