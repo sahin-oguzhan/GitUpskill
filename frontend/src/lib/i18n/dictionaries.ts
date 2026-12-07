@@ -255,7 +255,7 @@ const TR_DICT: Dictionary = {
     subtitleBefore: "Kullanıcı adını yaz;",
     subtitleAnd: "ve",
     subtitleAfter:
-      "dosyalarından Skill Tree haritan ve eksik dallar için Boss Quest görevlerin çıksın.",
+      "gibi proje dosyalarından Yetenek Ağacı haritan ve eksik dallar için Boss Görevlerin çıksın.",
     usernameLabel: "GitHub Kullanıcı Adı",
     usernamePlaceholder: "github kullanıcı adı (giriş gerekmez)",
     scan: "Tara",
@@ -523,7 +523,7 @@ const EN_DICT: Dictionary = {
     heading: "Live skill tree from GitHub repositories.",
     subtitleBefore: "Enter a username to generate your Skill Tree and Boss Quests from",
     subtitleAnd: "and",
-    subtitleAfter: "files across your repositories.",
+    subtitleAfter: "and similar project files across your repositories.",
     usernameLabel: "GitHub Username",
     usernamePlaceholder: "github username (no login required)",
     scan: "Scan",
