@@ -943,9 +943,6 @@ export function GitUpskillWorkspace() {
               >
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                   <div className="max-w-xl space-y-2">
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-                      {t.welcome.eyebrow}
-                    </p>
                     <h2
                       id="welcome-heading"
                       className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl"

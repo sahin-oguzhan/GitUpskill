@@ -44,7 +44,6 @@ export interface Dictionary {
     comparingStatus: (left: string, right: string) => string;
   };
   welcome: {
-    eyebrow: string;
     title: string;
     description: string;
     scanCta: string;
@@ -286,7 +285,6 @@ const TR_DICT: Dictionary = {
       `@${left} ile @${right} karşılaştırılıyor.`,
   },
   welcome: {
-    eyebrow: "Canlı GitHub Yetenek Analizi",
     title: "GitHub profilini tara, mühendislik haritanı çıkar.",
     description:
       "Yukarıya bir GitHub kullanıcı adı yazarak açık depolarındaki teknoloji yığınını analiz et, Yetenek Ağacını aç ve Geliştirici Kartını oluştur.",
@@ -567,7 +565,6 @@ const EN_DICT: Dictionary = {
       `Comparing @${left} with @${right}.`,
   },
   welcome: {
-    eyebrow: "Live GitHub Skill Analysis",
     title: "Scan your GitHub profile, map your engineering stack.",
     description:
       "Enter any GitHub username above to inspect public repositories, unlock your 24-node Skill Tree, and generate your Developer Card.",
