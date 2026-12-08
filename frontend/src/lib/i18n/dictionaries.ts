@@ -34,16 +34,30 @@ export interface Dictionary {
     usernamePlaceholder: string;
     scan: string;
     scanning: string;
-    demoLoad: string;
     invalidUsername: string;
     unexpectedError: string;
     retryAfter: (seconds: number) => string;
     scanningStatus: (username: string) => string;
     scannedStatus: (username: string, unlocked: number, level: number, rankTitle: string) => string;
     returnedStatus: (username: string) => string;
-    previewUpdatedStatus: (label: string, username: string, unlocked: number, total: number) => string;
     inspectedStatus: (username: string) => string;
     comparingStatus: (left: string, right: string) => string;
+  };
+  welcome: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    scanCta: string;
+    leaderboardCta: string;
+    liveProfilesLabel: string;
+    features: {
+      treeTitle: string;
+      treeDesc: string;
+      questsTitle: string;
+      questsDesc: string;
+      cardTitle: string;
+      cardDesc: string;
+    };
   };
   validation: {
     usernameRequired: string;
@@ -61,8 +75,6 @@ export interface Dictionary {
     skillTree: string;
     bossQuests: string;
     showCard: string;
-    demoGroupAria: string;
-    demoPrefix: string;
   };
   activity: {
     heading: string;
@@ -160,7 +172,6 @@ export interface Dictionary {
   leaderboard: {
     heading: string;
     subtitle: string;
-    demoBanner: string;
     refreshAria: string;
     searchPlaceholder: string;
     clearSearchAria: string;
@@ -196,9 +207,11 @@ export interface Dictionary {
     rightLabel: string;
     searchPlaceholder: string;
     scanAndCompare: string;
-    quickDemoLabel: string;
     clearOpponent: string;
     loadingAria: string;
+    noLeftTitle: string;
+    noLeftBody: string;
+    scanLeftBtn: string;
     emptyTitle: string;
     emptyBody: string;
     winnerBadge: string;
@@ -260,7 +273,6 @@ const TR_DICT: Dictionary = {
     usernamePlaceholder: "github kullanıcı adı (giriş gerekmez)",
     scan: "Tara",
     scanning: "Taranıyor",
-    demoLoad: "Demo Yükle",
     invalidUsername: "Geçersiz GitHub kullanıcı adı.",
     unexpectedError: "Tarama sırasında beklenmeyen bir hata oluştu.",
     retryAfter: (seconds) => ` (${seconds} sn sonra tekrar deneyin)`,
@@ -268,12 +280,27 @@ const TR_DICT: Dictionary = {
     scannedStatus: (username, unlocked, level, rankTitle) =>
       `${username} tarandı: ${unlocked} düğüm açık, Seviye ${level} ${rankTitle}.`,
     returnedStatus: (username) => `Kendi profilinize dönüldü: @${username}.`,
-    previewUpdatedStatus: (label, username, unlocked, total) =>
-      `Önizleme güncellendi: ${label} (@${username}, ${unlocked}/${total} yetkinlik).`,
     inspectedStatus: (username) =>
       `@${username} profili inceleme panelinde açıldı.`,
     comparingStatus: (left, right) =>
       `@${left} ile @${right} karşılaştırılıyor.`,
+  },
+  welcome: {
+    eyebrow: "Canlı GitHub Yetenek Analizi",
+    title: "GitHub profilini tara, mühendislik haritanı çıkar.",
+    description:
+      "Yukarıya bir GitHub kullanıcı adı yazarak açık depolarındaki teknoloji yığınını analiz et, Yetenek Ağacını aç ve Geliştirici Kartını oluştur.",
+    scanCta: "Kullanıcı Adı Ara",
+    leaderboardCta: "Sıralamayı İncele",
+    liveProfilesLabel: "Son taranan geliştiriciler:",
+    features: {
+      treeTitle: "24 Düğümlü Yetenek Ağacı",
+      treeDesc: "Backend, Frontend, Veri, Konteyner ve Bulut katmanlarında gerçek kod kanıtlarıyla XP kazan.",
+      questsTitle: "Akıllı Boss Görevleri",
+      questsDesc: "Eksik veya kilitli dallar için seviyene uygun somut proje görevleri al.",
+      cardTitle: "Paylaşılabilir Geliştirici Kartı",
+      cardDesc: "Dinamik PNG/SVG kartını indir veya GitHub README profiline göm.",
+    },
   },
   validation: {
     usernameRequired: "GitHub kullanıcı adı gerekli.",
@@ -293,8 +320,6 @@ const TR_DICT: Dictionary = {
     skillTree: "Yetenek Ağacı",
     bossQuests: "Boss Görevleri",
     showCard: "Kartını Göster",
-    demoGroupAria: "Seviye aşaması demo önizlemesi",
-    demoPrefix: "Demo:",
   },
   activity: {
     heading: "Son Aktiviteler",
@@ -421,8 +446,6 @@ const TR_DICT: Dictionary = {
   leaderboard: {
     heading: "Geliştirici Sıralaması",
     subtitle: "Doğrulanmış GitHub taramalarına göre en yüksek XP ve yetkinlik skorları.",
-    demoBanner:
-      "Demo Modu aktif — örnek sıralama verileri gösteriliyor. Gerçek kullanıcıları görmek için bir GitHub profili tarayın.",
     refreshAria: "Sıralamayı yenile",
     searchPlaceholder: "Kullanıcı adı ara...",
     clearSearchAria: "Aramayı temizle",
@@ -459,12 +482,15 @@ const TR_DICT: Dictionary = {
     rightLabel: "Karşılaştırılacak Profil",
     searchPlaceholder: "GitHub kullanıcı adı yazın (örn. torvalds)",
     scanAndCompare: "Tara & Kıyasla",
-    quickDemoLabel: "Hızlı Demo:",
     clearOpponent: "Temizle",
     loadingAria: "Karşılaştırma yükleniyor",
+    noLeftTitle: "Karşılaştırma için önce bir profil tarayın",
+    noLeftBody:
+      "Sol tarafta kıyaslanacak ana profili belirlemek için yukarıdaki arama çubuğundan bir GitHub kullanıcı adı tarayın.",
+    scanLeftBtn: "Profil Tara",
     emptyTitle: "Karşılaştırmak için ikinci bir geliştirici seçin",
     emptyBody:
-      "Yukarıya bir GitHub kullanıcı adı yazıp tarayın veya hızlı demo profillerinden birini seçin.",
+      "Yukarıya bir GitHub kullanıcı adı yazıp tarayın ve yetenekleri yan yana kıyaslayın.",
     winnerBadge: "Önde",
     tieBadge: "Eşit",
     xpDiffLabel: (diff, leader) => `${leader} +${diff} XP önde`,
@@ -528,7 +554,6 @@ const EN_DICT: Dictionary = {
     usernamePlaceholder: "github username (no login required)",
     scan: "Scan",
     scanning: "Scanning",
-    demoLoad: "Load Demo",
     invalidUsername: "Invalid GitHub username.",
     unexpectedError: "An unexpected error occurred during scanning.",
     retryAfter: (seconds) => ` (retry in ${seconds}s)`,
@@ -536,12 +561,27 @@ const EN_DICT: Dictionary = {
     scannedStatus: (username, unlocked, level, rankTitle) =>
       `Scanned ${username}: ${unlocked} nodes unlocked, Level ${level} ${rankTitle}.`,
     returnedStatus: (username) => `Returned to your profile: @${username}.`,
-    previewUpdatedStatus: (label, username, unlocked, total) =>
-      `Preview updated: ${label} (@${username}, ${unlocked}/${total} skills).`,
     inspectedStatus: (username) =>
       `Opened @${username} profile in the inspector drawer.`,
     comparingStatus: (left, right) =>
       `Comparing @${left} with @${right}.`,
+  },
+  welcome: {
+    eyebrow: "Live GitHub Skill Analysis",
+    title: "Scan your GitHub profile, map your engineering stack.",
+    description:
+      "Enter any GitHub username above to inspect public repositories, unlock your 24-node Skill Tree, and generate your Developer Card.",
+    scanCta: "Search Username",
+    leaderboardCta: "Explore Leaderboard",
+    liveProfilesLabel: "Recently scanned developers:",
+    features: {
+      treeTitle: "24-Node Skill Tree",
+      treeDesc: "Earn XP across Backend, Frontend, Data, Containers, and Cloud from real repository artifacts.",
+      questsTitle: "Smart Boss Quests",
+      questsDesc: "Get actionable project quests tailored to your unlocked stack and missing branches.",
+      cardTitle: "Shareable Developer Card",
+      cardDesc: "Download your dynamic PNG/SVG card or embed it directly in your GitHub README.",
+    },
   },
   validation: {
     usernameRequired: "GitHub username is required.",
@@ -561,8 +601,6 @@ const EN_DICT: Dictionary = {
     skillTree: "Skill Tree",
     bossQuests: "Boss Quests",
     showCard: "Show Card",
-    demoGroupAria: "Rank tier demo preview",
-    demoPrefix: "Demo:",
   },
   activity: {
     heading: "Recent Activity",
@@ -689,8 +727,6 @@ const EN_DICT: Dictionary = {
   leaderboard: {
     heading: "Developer Leaderboard",
     subtitle: "Top XP and skill scores across verified GitHub scans.",
-    demoBanner:
-      "Demo Mode active — showing sample leaderboard data. Scan a GitHub profile to view live rankings.",
     refreshAria: "Refresh leaderboard",
     searchPlaceholder: "Search username...",
     clearSearchAria: "Clear search",
@@ -727,12 +763,15 @@ const EN_DICT: Dictionary = {
     rightLabel: "Opponent Profile",
     searchPlaceholder: "Enter GitHub username (e.g. torvalds)",
     scanAndCompare: "Scan & Compare",
-    quickDemoLabel: "Quick Demo:",
     clearOpponent: "Clear",
     loadingAria: "Loading comparison",
+    noLeftTitle: "Scan a profile first to compare",
+    noLeftBody:
+      "Enter a GitHub username in the top search bar to set the baseline profile for side-by-side comparison.",
+    scanLeftBtn: "Scan Profile",
     emptyTitle: "Select a second developer to compare",
     emptyBody:
-      "Enter a GitHub username above to scan, or pick one of the quick demo profiles.",
+      "Enter a GitHub username above to scan and compare skills side by side.",
     winnerBadge: "Ahead",
     tieBadge: "Tied",
     xpDiffLabel: (diff, leader) => `${leader} ahead by +${diff} XP`,

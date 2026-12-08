@@ -8,7 +8,6 @@ import { DICTIONARIES, isLocale } from "@/lib/i18n";
 interface HomePageProps {
   searchParams: Promise<{
     user?: string;
-    demo?: string;
     title?: string;
     lang?: string;
   }>;
@@ -37,27 +36,24 @@ export async function generateMetadata({
     : "tr";
   const dict = DICTIONARIES[locale];
   const userCheck = validateGitHubUsername(params.user ?? "");
-  const demo = params.demo?.trim();
   const titleId = params.title?.trim();
 
-  if (!userCheck.valid && !demo) {
+  if (!userCheck.valid || !userCheck.value) {
     return {
       title: dict.meta.siteTitle,
       description: dict.meta.siteDescription,
     };
   }
 
-  const username = userCheck.valid && userCheck.value ? userCheck.value : "octocat";
+  const username = userCheck.value;
   const origin = await resolvePublicOrigin();
 
   const cardParams = new URLSearchParams({ format: "png" });
-  if (demo) cardParams.set("demo", demo);
   if (titleId) cardParams.set("title", titleId);
 
   const ogImageUrl = `${origin}/api/card/${encodeURIComponent(username)}?${cardParams.toString()}`;
 
   const pageParams = new URLSearchParams({ user: username });
-  if (demo) pageParams.set("demo", demo);
   if (titleId) pageParams.set("title", titleId);
   if (locale !== "tr") pageParams.set("lang", locale);
   const canonicalUrl = `${origin}/?${pageParams.toString()}`;

@@ -15,7 +15,6 @@ import { useI18n } from "@/lib/i18n";
 
 interface ReadmeEmbedCardProps {
   githubUsername: string;
-  demoKey?: string | null;
   selectedTitleId?: string | null;
 }
 
@@ -63,7 +62,6 @@ function LinkedInBrandIcon({ className }: { className?: string }) {
 
 export function ReadmeEmbedCard({
   githubUsername,
-  demoKey,
   selectedTitleId,
 }: ReadmeEmbedCardProps) {
   const { locale, t } = useI18n();
@@ -80,15 +78,14 @@ export function ReadmeEmbedCard({
     }
   }, []);
 
-  const demoParam = demoKey ? `&demo=${encodeURIComponent(demoKey)}` : "";
   const titleParam = selectedTitleId
     ? `&title=${encodeURIComponent(selectedTitleId)}`
     : "";
   const cardTitleParam = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
 
   const langParam = locale === "en" ? "&lang=en" : "";
-  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${demoParam}${cardTitleParam}`;
-  const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}${demoParam}${titleParam}${langParam}`;
+  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${cardTitleParam}`;
+  const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}${titleParam}${langParam}`;
 
   const shareMessage = t.shareHub.shareMessage(githubUsername, profileUrl);
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;

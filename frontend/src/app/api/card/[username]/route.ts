@@ -3,7 +3,6 @@ import { Resvg } from "@resvg/resvg-js";
 import { fetchGitHubAvatarDataUri } from "@/lib/avatar-fetcher";
 import { loadCardChassisDataUri } from "@/lib/card-chassis";
 import { generateDeveloperCardSvg } from "@/lib/card-svg";
-import { findDemoPreset } from "@/lib/demo-presets";
 import { resolveEarnedTitle } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
 import type { GitUpskillSnapshotResponse } from "@/lib/gitupskill-types";
@@ -18,25 +17,8 @@ function getBackendUrl(): string {
 }
 
 async function resolveSnapshot(
-  username: string,
-  demoKey: string | null
+  username: string
 ): Promise<GitUpskillSnapshotResponse | null> {
-  if (demoKey) {
-    const preset = findDemoPreset(demoKey);
-    if (preset) {
-      return {
-        ...preset.snapshot,
-        githubUsername: username,
-        canonicalUsername: username.toLowerCase(),
-      };
-    }
-  }
-
-  const presetByName = findDemoPreset(username);
-  if (presetByName) {
-    return presetByName.snapshot;
-  }
-
   try {
     const res = await fetch(
       `${getBackendUrl()}/api/v1/public/github/${encodeURIComponent(username)}/tree`,
@@ -78,17 +60,16 @@ export async function GET(
     );
   }
 
-  const demoKey = request.nextUrl.searchParams.get("demo");
   const titleParam = request.nextUrl.searchParams.get("title");
   const download = request.nextUrl.searchParams.get("download") === "1";
 
-  const snapshot = await resolveSnapshot(validation.value, demoKey);
+  const snapshot = await resolveSnapshot(validation.value);
   if (!snapshot) {
     return NextResponse.json(
       {
         title: "GitUpskill Snapshot Not Found",
         detail:
-          "Scan this GitHub username first or append ?demo=grand-architect for Demo Mode.",
+          "Scan this GitHub username first on GitUpskill to generate their developer card.",
       },
       { status: 404 }
     );

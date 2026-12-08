@@ -20,10 +20,6 @@ import {
 } from "@/lib/api-client";
 import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
 import { computeDeveloperComparison } from "@/lib/compare-and-delta";
-import {
-  DEMO_PRESETS,
-  findDemoPresetByLeaderboardHandle,
-} from "@/lib/demo-presets";
 import { validateGitHubUsername } from "@/lib/github-username";
 import { useI18n } from "@/lib/i18n";
 import { SkillLogo } from "@/lib/skill-icons";
@@ -33,9 +29,10 @@ import type {
 } from "@/lib/gitupskill-types";
 
 interface ComparePanelProps {
-  leftSnapshot: GitUpskillSnapshotResponse;
+  leftSnapshot: GitUpskillSnapshotResponse | null;
   rightSnapshot: GitUpskillSnapshotResponse | null;
   onSelectRightSnapshot: (snapshot: GitUpskillSnapshotResponse | null) => void;
+  onFocusScanInput?: () => void;
 }
 
 const RANK_BADGE_STYLE: Record<
@@ -67,15 +64,6 @@ const RANK_BADGE_STYLE: Record<
     dot: "bg-[#B87344]",
   },
 };
-
-const QUICK_DEMO_HANDLES: { handle: string; label: string }[] = [
-  { handle: "octocat", label: "Grand Arch." },
-  { handle: "torvalds", label: "Diamond" },
-  { handle: "gaearon", label: "Platinum" },
-  { handle: "sindresorhus", label: "Gold" },
-  { handle: "addyosmani", label: "Silver" },
-  { handle: "tj", label: "Bronze" },
-];
 
 function CompareSkeleton({ label }: { label: string }) {
   return (
@@ -110,6 +98,7 @@ export function ComparePanel({
   leftSnapshot,
   rightSnapshot,
   onSelectRightSnapshot,
+  onFocusScanInput,
 }: ComparePanelProps) {
   const { locale, t, formatNumber } = useI18n();
   const [rightInput, setRightInput] = useState(
@@ -127,9 +116,10 @@ export function ComparePanel({
   const resultsTopRef = useRef<HTMLDivElement>(null);
   const lastAnalyzedPairRef = useRef<string | null>(null);
 
-  const pairSignature = rightSnapshot
-    ? `${leftSnapshot.canonicalUsername}:${rightSnapshot.canonicalUsername}:${rightSnapshot.snapshotId}`
-    : null;
+  const pairSignature =
+    leftSnapshot && rightSnapshot
+      ? `${leftSnapshot.canonicalUsername}:${rightSnapshot.canonicalUsername}:${rightSnapshot.snapshotId}`
+      : null;
 
   useEffect(() => {
     if (rightSnapshot) {
@@ -235,17 +225,6 @@ export function ComparePanel({
     setInputError(null);
     const username = validation.value;
 
-    // Check Demo preset / handle shortcut
-    const demoPreset = findDemoPresetByLeaderboardHandle(username);
-    if (demoPreset) {
-      onSelectRightSnapshot({
-        ...demoPreset.snapshot,
-        githubUsername: username,
-        canonicalUsername: username.toLowerCase(),
-      });
-      return;
-    }
-
     setIsLoadingRight(true);
     try {
       // Try cached public tree first; if not yet scanned (404), run a fresh public scan
@@ -280,9 +259,39 @@ export function ComparePanel({
   };
 
   const comparison = useMemo(() => {
-    if (!rightSnapshot) return null;
+    if (!leftSnapshot || !rightSnapshot) return null;
     return computeDeveloperComparison(leftSnapshot, rightSnapshot);
   }, [leftSnapshot, rightSnapshot]);
+
+  if (!leftSnapshot) {
+    return (
+      <section aria-label={t.compare.heading} className="space-y-5">
+        <div className="surface-paper flex flex-col items-center justify-center gap-3 rounded-2xl bg-card p-10 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <GitCompareArrows className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div className="max-w-md space-y-1">
+            <h2 className="font-display text-base font-bold text-foreground">
+              {t.compare.noLeftTitle}
+            </h2>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t.compare.noLeftBody}
+            </p>
+          </div>
+          {onFocusScanInput && (
+            <button
+              type="button"
+              onClick={onFocusScanInput}
+              className="tactile-press focus-ring mt-1 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#16181D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2E37]"
+            >
+              <Search className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <span>{t.compare.scanLeftBtn}</span>
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   const leftBadge = RANK_BADGE_STYLE[leftSnapshot.characterRank.code];
   const rightBadge = rightSnapshot
@@ -383,44 +392,6 @@ export function ComparePanel({
               </p>
             )}
           </form>
-        </div>
-
-        {/* Quick Demo Handles */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-3">
-          <span className="mr-1 text-[11px] font-medium text-muted-foreground">
-            {t.compare.quickDemoLabel}
-          </span>
-          {QUICK_DEMO_HANDLES.map((item) => {
-            const preset = DEMO_PRESETS.find(
-              (p) => p.labelTr === item.label || (item.label === "Grand Arch." && p.key === "grand-architect")
-            );
-            const isSelected =
-              rightSnapshot?.canonicalUsername === item.handle.toLowerCase();
-            return (
-              <button
-                key={item.handle}
-                type="button"
-                onClick={() => {
-                  setRightInput(item.handle);
-                  loadTargetUser(item.handle);
-                }}
-                className={`tactile-press focus-ring inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                  isSelected
-                    ? "border-[#16181D] bg-[#16181D] text-white"
-                    : "border-border bg-[#F6F5F0] text-muted-foreground hover:bg-secondary hover:text-foreground"
-                }`}
-              >
-                {preset && (
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${preset.accentDot}`}
-                  />
-                )}
-                <span className="font-mono">@{item.handle}</span>
-                <span className="opacity-70">({item.label})</span>
-              </button>
-            );
-          })}
         </div>
       </div>
 

@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { ApiClientError, fetchPublicLeaderboard } from "@/lib/api-client";
 import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
-import { buildDemoLeaderboard } from "@/lib/demo-presets";
 import { useI18n, type Locale } from "@/lib/i18n";
 import type {
   CharacterRankCode,
@@ -24,12 +23,10 @@ import type {
 
 interface LeaderboardPanelProps {
   activeProfileUsername: string | null;
-  isDemoMode: boolean;
   refreshTrigger: number;
   onInspectProfile: (
     username: string,
-    targetTab?: "tree" | "card",
-    isDemoFallback?: boolean
+    targetTab?: "tree" | "card"
   ) => Promise<void>;
   onTotalCountChange?: (totalCount: number) => void;
   onFocusScanInput?: () => void;
@@ -214,7 +211,6 @@ function LeaderboardSkeleton({ label }: { label: string }) {
 
 export function LeaderboardPanel({
   activeProfileUsername,
-  isDemoMode,
   refreshTrigger,
   onInspectProfile,
   onTotalCountChange,
@@ -230,7 +226,6 @@ export function LeaderboardPanel({
   const [data, setData] = useState<LeaderboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [usingDemoFallback, setUsingDemoFallback] = useState(false);
   const [manualReloadKey, setManualReloadKey] = useState(0);
 
   const [inspectingUser, setInspectingUser] = useState<string | null>(null);
@@ -266,13 +261,12 @@ export function LeaderboardPanel({
           q: debouncedSearch || undefined,
           page,
           size: PAGE_SIZE,
-          me: !isDemoMode && activeProfileUsername ? activeProfileUsername : undefined,
+          me: activeProfileUsername ? activeProfileUsername : undefined,
           signal: controller.signal,
         });
 
         if (!active) return;
         setData(res);
-        setUsingDemoFallback(false);
         if (rankFilter === "ALL" && !debouncedSearch) {
           onTotalCountChange?.(res.totalCount);
         }
@@ -282,25 +276,9 @@ export function LeaderboardPanel({
           return;
         }
 
-        const isUnreachable = err instanceof ApiClientError && err.status === 0;
-        if (isUnreachable && isDemoMode) {
-          const demoRes = buildDemoLeaderboard({
-            rank: rankFilter,
-            q: debouncedSearch || undefined,
-            page,
-            size: PAGE_SIZE,
-          });
-          setData(demoRes);
-          setUsingDemoFallback(true);
-          setErrorMessage(null);
-          if (rankFilter === "ALL" && !debouncedSearch) {
-            onTotalCountChange?.(demoRes.totalCount);
-          }
-        } else if (err instanceof ApiClientError) {
-          setUsingDemoFallback(false);
+        if (err instanceof ApiClientError) {
           setErrorMessage(`${err.title}: ${err.message}`);
         } else {
-          setUsingDemoFallback(false);
           setErrorMessage("Liderlik tablosu yüklenirken beklenmeyen bir hata oluştu.");
         }
       } finally {
@@ -320,7 +298,6 @@ export function LeaderboardPanel({
     debouncedSearch,
     page,
     activeProfileUsername,
-    isDemoMode,
     refreshTrigger,
     manualReloadKey,
     onTotalCountChange,
@@ -356,7 +333,7 @@ export function LeaderboardPanel({
       setInspectError(null);
       setInspectingUser(username);
       try {
-        await onInspectProfile(username, targetTab, usingDemoFallback);
+        await onInspectProfile(username, targetTab);
       } catch (err) {
         if (err instanceof ApiClientError) {
           setInspectError(`${err.title}: ${err.message}`);
@@ -367,7 +344,7 @@ export function LeaderboardPanel({
         setInspectingUser(null);
       }
     },
-    [onInspectProfile, usingDemoFallback]
+    [onInspectProfile]
   );
 
   const entries = data?.entries ?? [];
@@ -381,10 +358,9 @@ export function LeaderboardPanel({
     entries.length > 0;
   const podiumEntries = showPodium ? entries.slice(0, 3) : [];
   const hasFilters = rankFilter !== "ALL" || debouncedSearch.length > 0;
-  const canonicalActiveUser =
-    !isDemoMode && activeProfileUsername
-      ? activeProfileUsername.trim().toLowerCase()
-      : null;
+  const canonicalActiveUser = activeProfileUsername
+    ? activeProfileUsername.trim().toLowerCase()
+    : null;
 
   return (
     <section aria-label={t.leaderboard.heading} className="space-y-5">
@@ -502,12 +478,6 @@ export function LeaderboardPanel({
                 )}
               </span>
             )}
-
-            {usingDemoFallback && (
-              <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-amber-50/80 px-2 py-0.5 text-[10px] font-medium text-amber-800">
-                {t.leaderboard.demoBanner}
-              </span>
-            )}
           </div>
 
           {hasFilters && (
@@ -544,7 +514,7 @@ export function LeaderboardPanel({
       )}
 
       {/* "Senin Sıran" Summary Strip for Active Real Scanned Profile */}
-      {!isDemoMode && data?.myEntry && (
+      {data?.myEntry && (
         <div className="surface-paper flex flex-wrap items-center justify-between gap-4 rounded-2xl border-emerald-600/30 bg-card px-4 py-3.5">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center rounded-lg bg-emerald-600 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white">

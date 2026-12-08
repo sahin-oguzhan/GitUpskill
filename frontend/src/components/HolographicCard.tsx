@@ -11,7 +11,6 @@ import type { CharacterRankCode, GitUpskillSnapshotResponse } from "@/lib/gitups
 
 interface HolographicCardProps {
   snapshot: GitUpskillSnapshotResponse;
-  demoKey?: string | null;
   selectedTitle?: DeveloperTitleOption | null;
   selectedTitleId?: string | null;
   readOnly?: boolean;
@@ -174,7 +173,6 @@ const MAX_INLINE_ICONS = 16;
 
 export function HolographicCard({
   snapshot,
-  demoKey,
   selectedTitle,
   selectedTitleId,
   readOnly = false,
@@ -217,7 +215,7 @@ export function HolographicCard({
     ? unlockedSkills.slice(MAX_INLINE_ICONS - 1)
     : [];
 
-  const querySuffix = `${demoKey ? `&demo=${encodeURIComponent(demoKey)}` : ""}&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
+  const querySuffix = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
   const pngDownloadHref = `/api/card/${encodeURIComponent(snapshot.githubUsername)}?format=png&download=1${querySuffix}`;
   const svgPreviewHref = `/api/card/${encodeURIComponent(snapshot.githubUsername)}?format=svg${querySuffix}`;
 

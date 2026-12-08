@@ -92,7 +92,7 @@ export async function runPublicScan(
     throw new ApiClientError(
       0,
       "Backend Erişilemiyor",
-      "Backend API bağlantısı kurulamadı. Yerel sunucu kapalıysa Kurulumsuz Demo Modu ile tüm özellikleri anında inceleyebilirsiniz."
+      "Backend API bağlantısı kurulamadı. Lütfen sunucu durumunu kontrol edip tekrar deneyin."
     );
   }
   if (!res.ok) {

@@ -11,7 +11,7 @@ import {
   GitCompareArrows,
   Loader2,
   Network,
-  Play,
+  Search,
   Swords,
   TrendingUp,
   Trophy,
@@ -35,12 +35,6 @@ import {
   type ScanDeltaSummary,
 } from "@/lib/compare-and-delta";
 import {
-  DEMO_PRESETS,
-  findDemoPreset,
-  findDemoPresetByLeaderboardHandle,
-  type DemoPresetKey,
-} from "@/lib/demo-presets";
-import {
   evaluateDeveloperTitles,
   getDefaultDeveloperTitleId,
 } from "@/lib/developer-titles";
@@ -51,6 +45,7 @@ import type {
   ActivityEntry,
   CharacterRankCode,
   GitUpskillSnapshotResponse,
+  LeaderboardEntry,
 } from "@/lib/gitupskill-types";
 import { BossQuestsPanel } from "./BossQuestsPanel";
 import { CardTitlePicker } from "./CardTitlePicker";
@@ -62,11 +57,6 @@ import { ReadmeEmbedCard } from "./ReadmeEmbedCard";
 import { SkillTreeMap } from "./SkillTreeMap";
 
 type WorkspaceTab = "tree" | "quests" | "card" | "leaderboard" | "compare";
-
-interface InspectedProfileState {
-  snapshot: GitUpskillSnapshotResponse;
-  demoKey: DemoPresetKey | null;
-}
 
 const RANK_CTA_STYLE: Record<
   CharacterRankCode,
@@ -111,22 +101,7 @@ const RANK_CTA_STYLE: Record<
 export function GitUpskillWorkspace() {
   const { locale, setLocale, t, formatNumber, formatDate } = useI18n();
   const searchParams = useSearchParams();
-  const initialDemoKey = (findDemoPreset(searchParams.get("demo"))?.key ??
-    "gold") as DemoPresetKey;
-  const defaultPreset =
-    DEMO_PRESETS.find((p) => p.key === initialDemoKey) ?? DEMO_PRESETS[2];
-
   const initialQueryUser = searchParams.get("user") ?? "";
-  const validQueryUser = validateGitHubUsername(initialQueryUser);
-  const initialSnapshot =
-    validQueryUser.valid && validQueryUser.value
-      ? {
-          ...defaultPreset.snapshot,
-          githubUsername: validQueryUser.value,
-          canonicalUsername:
-            validQueryUser.canonical ?? validQueryUser.value.toLowerCase(),
-        }
-      : defaultPreset.snapshot;
 
   // User's own protected home profile state (never overwritten when inspecting Leaderboard profiles)
   const [usernameInput, setUsernameInput] = useState(initialQueryUser);
@@ -135,26 +110,16 @@ export function GitUpskillWorkspace() {
   const [isScanning, setIsScanning] = useState(false);
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("tree");
-  const [homeDemoKey, setHomeDemoKey] = useState<DemoPresetKey | null>(
-    defaultPreset.key
-  );
-  const [homeSnapshot, setHomeSnapshot] = useState<GitUpskillSnapshotResponse>(
-    initialSnapshot
-  );
-  const [homeActivities, setHomeActivities] = useState<ActivityEntry[]>(
-    defaultPreset.activities
-  );
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(
-    "spring-boot"
-  );
-  const [selectedTitleId, setSelectedTitleId] = useState<string | null>(() =>
-    getDefaultDeveloperTitleId(initialSnapshot)
-  );
+  const [homeSnapshot, setHomeSnapshot] =
+    useState<GitUpskillSnapshotResponse | null>(null);
+  const [homeActivities, setHomeActivities] = useState<ActivityEntry[]>([]);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedTitleId, setSelectedTitleId] = useState<string | null>(null);
   const [titleManuallyCleared, setTitleManuallyCleared] = useState(false);
 
   // Slide-over Profile Inspector Drawer state (Option A)
   const [inspectedProfile, setInspectedProfile] =
-    useState<InspectedProfileState | null>(null);
+    useState<GitUpskillSnapshotResponse | null>(null);
   const [drawerInitialView, setDrawerInitialView] = useState<"card" | "skills">(
     "card"
   );
@@ -172,12 +137,16 @@ export function GitUpskillWorkspace() {
   const [leaderboardTotalCount, setLeaderboardTotalCount] = useState<
     number | null
   >(null);
+  const [suggestedDevelopers, setSuggestedDevelopers] = useState<
+    LeaderboardEntry[]
+  >([]);
   const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const activeTabStartedAtRef = useRef<number>(0);
   const previousTabRef = useRef<WorkspaceTab>(activeTab);
+  const initialUserLoadedRef = useRef<string | null>(null);
 
   useEffect(() => {
     const sectionMap: Record<WorkspaceTab, string> = {
@@ -254,19 +223,96 @@ export function GitUpskillWorkspace() {
         setAuthStatus(status);
       }
     });
-    fetchPublicLeaderboard({ page: 0, size: 1 })
+    fetchPublicLeaderboard({ page: 0, size: 3 })
       .then((lb) => {
         if (active) {
           setLeaderboardTotalCount(lb.totalCount);
+          setSuggestedDevelopers(lb.entries.slice(0, 3));
         }
       })
       .catch(() => {
-        // Silent background badge prefetch — Leaderboard handles full error/demo states.
+        // Silent background prefetch — Leaderboard handles full error states.
       });
     return () => {
       active = false;
     };
   }, []);
+
+  const applyLoadedSnapshot = useCallback(
+    (result: GitUpskillSnapshotResponse, activities: ActivityEntry[]) => {
+      setInspectedProfile(null);
+      setHomeSnapshot(result);
+      setHomeActivities(activities);
+      const firstUnlocked = result.nodes.find((n) => n.status === "UNLOCKED");
+      setSelectedNodeId(firstUnlocked?.id ?? result.nodes[0]?.id ?? null);
+      if (!titleManuallyCleared) {
+        setSelectedTitleId(getDefaultDeveloperTitleId(result));
+      }
+      if (activeTab === "leaderboard" || activeTab === "compare") {
+        setActiveTab("tree");
+      }
+    },
+    [activeTab, titleManuallyCleared]
+  );
+
+  const handleLoadExistingProfile = useCallback(
+    async (username: string) => {
+      setScanError(null);
+      setInputError(null);
+      setUsernameInput(username);
+      setIsScanning(true);
+      setLiveStatusMessage(t.hero.scanningStatus(username));
+
+      try {
+        let result: GitUpskillSnapshotResponse;
+        try {
+          result = await fetchPublicGitUpskill(username);
+        } catch (err) {
+          if (err instanceof ApiClientError && err.status === 404) {
+            result = await runPublicScan(username);
+          } else {
+            throw err;
+          }
+        }
+        previousSnapshotsRef.current.set(result.canonicalUsername, result);
+        const feed = await fetchUserActivity(result.githubUsername);
+        applyLoadedSnapshot(result, feed?.entries ?? []);
+        setLiveStatusMessage(
+          t.hero.scannedStatus(
+            result.githubUsername,
+            result.unlockedNodesCount,
+            result.level,
+            locale === "en"
+              ? result.characterRank.titleEn
+              : result.characterRank.titleTr
+          )
+        );
+      } catch (err) {
+        if (err instanceof ApiClientError) {
+          const retryHint = err.retryAfterSeconds
+            ? t.hero.retryAfter(err.retryAfterSeconds)
+            : "";
+          setScanError(`${err.title}: ${err.message}${retryHint}`);
+        } else {
+          setScanError(t.hero.unexpectedError);
+        }
+      } finally {
+        setIsScanning(false);
+      }
+    },
+    [applyLoadedSnapshot, locale, t.hero]
+  );
+
+  useEffect(() => {
+    const queryUser = searchParams.get("user")?.trim() ?? "";
+    if (!queryUser) return;
+    const check = validateGitHubUsername(queryUser, locale);
+    if (!check.valid || !check.value) return;
+    const canonical = check.canonical ?? check.value.toLowerCase();
+    if (initialUserLoadedRef.current === canonical) return;
+    initialUserLoadedRef.current = canonical;
+    handleLoadExistingProfile(check.value);
+  }, [handleLoadExistingProfile, locale, searchParams]);
 
   const handleReturnToHomeProfile = useCallback(
     (targetTab?: "tree" | "quests" | "card") => {
@@ -276,54 +322,14 @@ export function GitUpskillWorkspace() {
       } else if (activeTab === "leaderboard" || activeTab === "compare") {
         setActiveTab("tree");
       }
-      setLiveStatusMessage(
-        t.hero.returnedStatus(homeSnapshot.githubUsername)
-      );
+      if (homeSnapshot) {
+        setLiveStatusMessage(
+          t.hero.returnedStatus(homeSnapshot.githubUsername)
+        );
+      }
     },
-    [activeTab, homeSnapshot.githubUsername, t.hero]
+    [activeTab, homeSnapshot, t.hero]
   );
-
-  const handleSelectDemoPreset = (key: DemoPresetKey) => {
-    const preset = DEMO_PRESETS.find((p) => p.key === key);
-    if (!preset) return;
-    const typedCheck = validateGitHubUsername(usernameInput, locale);
-    const previewUsername =
-      typedCheck.valid && typedCheck.value
-        ? typedCheck.value
-        : preset.snapshot.githubUsername;
-
-    setInspectedProfile(null);
-    setScanDelta(null);
-    setHomeDemoKey(preset.key);
-    const nextSnapshot: GitUpskillSnapshotResponse = {
-      ...preset.snapshot,
-      githubUsername: previewUsername,
-      canonicalUsername: previewUsername.toLowerCase(),
-    };
-    setHomeSnapshot(nextSnapshot);
-    setHomeActivities(preset.activities);
-    setScanError(null);
-    setInputError(null);
-    const firstUnlocked = preset.snapshot.nodes.find(
-      (n) => n.status === "UNLOCKED"
-    );
-    setSelectedNodeId(firstUnlocked?.id ?? preset.snapshot.nodes[0]?.id ?? null);
-    if (!titleManuallyCleared) {
-      setSelectedTitleId(getDefaultDeveloperTitleId(nextSnapshot));
-    }
-    if (activeTab === "leaderboard" || activeTab === "compare") {
-      setActiveTab("tree");
-    }
-    trackEvent("demo_preset_selected", { preset_key: preset.key });
-    setLiveStatusMessage(
-      t.hero.previewUpdatedStatus(
-        preset.labelTr,
-        previewUsername,
-        preset.snapshot.unlockedNodesCount,
-        preset.snapshot.totalNodesCount
-      )
-    );
-  };
 
   const handleScanSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -337,13 +343,6 @@ export function GitUpskillWorkspace() {
     }
 
     setInputError(null);
-
-    const maybePreset = findDemoPreset(validation.value);
-    if (maybePreset) {
-      handleSelectDemoPreset(maybePreset.key);
-      return;
-    }
-
     setIsScanning(true);
     setLiveStatusMessage(t.hero.scanningStatus(validation.value));
     const scanStartedAt = Date.now();
@@ -353,7 +352,7 @@ export function GitUpskillWorkspace() {
       const canonical =
         validation.canonical ?? validation.value.toLowerCase();
       let priorSnapshot: GitUpskillSnapshotResponse | null =
-        homeDemoKey === null && homeSnapshot.canonicalUsername === canonical
+        homeSnapshot && homeSnapshot.canonicalUsername === canonical
           ? homeSnapshot
           : (previousSnapshotsRef.current.get(canonical) ?? null);
 
@@ -372,21 +371,9 @@ export function GitUpskillWorkspace() {
       previousSnapshotsRef.current.set(result.canonicalUsername, result);
       setScanDelta(computeScanDelta(priorSnapshot, result));
 
-      setInspectedProfile(null);
-      setHomeDemoKey(null);
-      setHomeSnapshot(result);
-      const firstUnlocked = result.nodes.find((n) => n.status === "UNLOCKED");
-      setSelectedNodeId(firstUnlocked?.id ?? result.nodes[0]?.id ?? null);
-      if (!titleManuallyCleared) {
-        setSelectedTitleId(getDefaultDeveloperTitleId(result));
-      }
-
       const feed = await fetchUserActivity(result.githubUsername);
-      setHomeActivities(feed?.entries ?? []);
+      applyLoadedSnapshot(result, feed?.entries ?? []);
       setLeaderboardRefreshKey((k) => k + 1);
-      if (activeTab === "leaderboard" || activeTab === "compare") {
-        setActiveTab("tree");
-      }
       setLiveStatusMessage(
         t.hero.scannedStatus(
           result.githubUsername,
@@ -429,13 +416,11 @@ export function GitUpskillWorkspace() {
   const handleInspectLeaderboardProfile = useCallback(
     async (
       username: string,
-      targetTab: "tree" | "card" = "tree",
-      isDemoFallback = false
+      targetTab: "tree" | "card" = "tree"
     ) => {
       // Clicking own already-loaded real profile jumps cleanly to own workspace tab
       if (
-        !isDemoFallback &&
-        homeDemoKey === null &&
+        homeSnapshot &&
         username.trim().toLowerCase() === homeSnapshot.canonicalUsername
       ) {
         setInspectedProfile(null);
@@ -444,33 +429,14 @@ export function GitUpskillWorkspace() {
         return;
       }
 
-      let nextInspected: InspectedProfileState;
-      if (isDemoFallback) {
-        const preset = findDemoPresetByLeaderboardHandle(username);
-        if (!preset) return;
-        nextInspected = {
-          snapshot: {
-            ...preset.snapshot,
-            githubUsername: username,
-            canonicalUsername: username.toLowerCase(),
-          },
-          demoKey: preset.key,
-        };
-      } else {
-        const loaded = await fetchPublicGitUpskill(username);
-        nextInspected = {
-          snapshot: loaded,
-          demoKey: null,
-        };
-      }
-
+      const loaded = await fetchPublicGitUpskill(username);
       setDrawerInitialView(targetTab === "card" ? "card" : "skills");
-      setInspectedProfile(nextInspected);
+      setInspectedProfile(loaded);
       setLiveStatusMessage(
-        t.hero.inspectedStatus(nextInspected.snapshot.githubUsername)
+        t.hero.inspectedStatus(loaded.githubUsername)
       );
     },
-    [homeDemoKey, homeSnapshot.canonicalUsername, t.hero]
+    [homeSnapshot, t.hero]
   );
 
   const handleFocusScanInput = useCallback(() => {
@@ -484,20 +450,28 @@ export function GitUpskillWorkspace() {
       setCompareRightSnapshot(targetSnapshot);
       setActiveTab("compare");
       stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      setLiveStatusMessage(
-        t.hero.comparingStatus(
-          homeSnapshot.githubUsername,
-          targetSnapshot.githubUsername
-        )
-      );
+      if (homeSnapshot) {
+        setLiveStatusMessage(
+          t.hero.comparingStatus(
+            homeSnapshot.githubUsername,
+            targetSnapshot.githubUsername
+          )
+        );
+      }
     },
-    [homeSnapshot.githubUsername, t.hero]
+    [homeSnapshot, t.hero]
   );
 
-  const homeRankCta = RANK_CTA_STYLE[homeSnapshot.characterRank.code];
-  const homeMiniAvatarUrl = getGitHubAvatarUrl(homeSnapshot.githubUsername, 64);
+  const homeRankCta = homeSnapshot
+    ? RANK_CTA_STYLE[homeSnapshot.characterRank.code]
+    : null;
+  const homeMiniAvatarUrl = homeSnapshot
+    ? getGitHubAvatarUrl(homeSnapshot.githubUsername, 64)
+    : null;
 
-  const availableTitles = evaluateDeveloperTitles(homeSnapshot);
+  const availableTitles = homeSnapshot
+    ? evaluateDeveloperTitles(homeSnapshot)
+    : [];
   const activeTitle = selectedTitleId
     ? (availableTitles.find((t) => t.id === selectedTitleId && t.unlocked) ??
       null)
@@ -618,42 +592,44 @@ export function GitUpskillWorkspace() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                handleReturnToHomeProfile(
+            {homeSnapshot && homeRankCta && homeMiniAvatarUrl && (
+              <button
+                type="button"
+                onClick={() =>
+                  handleReturnToHomeProfile(
+                    activeTab === "leaderboard" || activeTab === "compare"
+                      ? "tree"
+                      : "card"
+                  )
+                }
+                title={
                   activeTab === "leaderboard" || activeTab === "compare"
-                    ? "tree"
-                    : "card"
-                )
-              }
-              title={
-                activeTab === "leaderboard" || activeTab === "compare"
-                  ? t.header.returnToProfile(homeSnapshot.githubUsername)
-                  : t.header.openCard
-              }
-              className={`tactile-press focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-card py-1 pl-1 pr-2 text-xs text-foreground shadow-sm transition-colors sm:gap-2 sm:pl-1.5 sm:pr-3 ${homeRankCta.headerPillBorder}`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar preview */}
-              <img
-                src={homeMiniAvatarUrl}
-                alt=""
-                width={20}
-                height={20}
-                referrerPolicy="no-referrer"
-                className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-black/10"
-              />
-              <span className="hidden font-mono font-medium sm:inline">
-                @{homeSnapshot.githubUsername}
-              </span>
-              <span className="hidden text-muted-foreground sm:inline">·</span>
-              <span className={`whitespace-nowrap font-semibold tabular-nums ${homeRankCta.headerTierText}`}>
-                {t.header.lvlShort} {homeSnapshot.level}
-                <span className="hidden md:inline">
-                  {" "}{locale === "en" ? homeSnapshot.characterRank.titleEn : homeSnapshot.characterRank.titleTr}
+                    ? t.header.returnToProfile(homeSnapshot.githubUsername)
+                    : t.header.openCard
+                }
+                className={`tactile-press focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-card py-1 pl-1 pr-2 text-xs text-foreground shadow-sm transition-colors sm:gap-2 sm:pl-1.5 sm:pr-3 ${homeRankCta.headerPillBorder}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar preview */}
+                <img
+                  src={homeMiniAvatarUrl}
+                  alt=""
+                  width={20}
+                  height={20}
+                  referrerPolicy="no-referrer"
+                  className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-black/10"
+                />
+                <span className="hidden font-mono font-medium sm:inline">
+                  @{homeSnapshot.githubUsername}
                 </span>
-              </span>
-            </button>
+                <span className="hidden text-muted-foreground sm:inline">·</span>
+                <span className={`whitespace-nowrap font-semibold tabular-nums ${homeRankCta.headerTierText}`}>
+                  {t.header.lvlShort} {homeSnapshot.level}
+                  <span className="hidden md:inline">
+                    {" "}{locale === "en" ? homeSnapshot.characterRank.titleEn : homeSnapshot.characterRank.titleTr}
+                  </span>
+                </span>
+              </button>
+            )}
 
             {authStatus?.authenticated && authStatus.user ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 font-mono text-xs text-foreground">
@@ -852,151 +828,227 @@ export function GitUpskillWorkspace() {
               </span>
               <button
                 type="button"
-                onClick={() => handleSelectDemoPreset("grand-architect")}
-                className="tactile-press focus-ring inline-flex items-center gap-1 rounded-md border border-red-300 bg-card px-2.5 py-1 font-medium text-red-700 hover:bg-red-100"
+                onClick={() => setScanError(null)}
+                aria-label={t.scanDelta.closeAria}
+                className="focus-ring rounded-md p-1 text-red-700 hover:bg-red-100"
               >
-                <Play className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                <span>{t.hero.demoLoad}</span>
+                <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
           )}
 
-          {/* Spacious 3-Tab Bar + Quiet 6-Tier Demo Evolution Switcher on One Line */}
-          <div
-            ref={stageRef}
-            className="scroll-mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
-          >
-            {/* Primary 3 View Tabs — Skill Tree, Boss Quests, Show Card */}
+          {/* Spacious 3-Tab Bar (only when a live profile is loaded) */}
+          {homeSnapshot && homeRankCta && (
             <div
-              role="tablist"
-              aria-label={t.tabs.viewsAria}
-              className="flex flex-wrap items-center gap-1"
+              ref={stageRef}
+              className="scroll-mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "tree"}
-                onClick={() => setActiveTab("tree")}
-                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
-                  activeTab === "tree"
-                    ? "bg-[#16181D] text-white"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                }`}
+              {/* Primary 3 View Tabs — Skill Tree, Boss Quests, Show Card */}
+              <div
+                role="tablist"
+                aria-label={t.tabs.viewsAria}
+                className="flex flex-wrap items-center gap-1"
               >
-                <Network className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{t.tabs.skillTree}</span>
-                <span
-                  className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "tree"}
+                  onClick={() => setActiveTab("tree")}
+                  className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
                     activeTab === "tree"
-                      ? "bg-white/15 text-white"
-                      : "bg-secondary text-muted-foreground"
-                  }`}
-                >
-                  {homeSnapshot.unlockedNodesCount}/{homeSnapshot.totalNodesCount}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "quests"}
-                onClick={() => setActiveTab("quests")}
-                className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
-                  activeTab === "quests"
-                    ? "bg-[#16181D] text-white"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                }`}
-              >
-                <Swords className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{t.tabs.bossQuests}</span>
-                <span
-                  className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
-                    activeTab === "quests"
-                      ? "bg-white/15 text-white"
-                      : "bg-secondary text-muted-foreground"
-                  }`}
-                >
-                  {homeSnapshot.bossQuests.length}
-                </span>
-              </button>
-
-              {/* Light porcelain CTA when inactive; dark active tab matching Skill Tree & Boss Quests when selected */}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "card"}
-                onClick={() => setActiveTab("card")}
-                className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[11px] p-[2.5px] transition-shadow ${
-                  activeTab === "card"
-                    ? "bg-[#16181D] shadow-md"
-                    : "bg-[#DCD9D0] shadow-sm"
-                }`}
-              >
-                <span aria-hidden="true" className="rank-orbit-seq" />
-                <span
-                  className={`relative z-10 inline-flex items-center gap-1.5 sm:gap-2 rounded-[8.5px] px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
-                    activeTab === "card"
                       ? "bg-[#16181D] text-white"
-                      : "bg-card text-foreground hover:bg-[#F6F5F0]"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   }`}
                 >
-                  <Cpu
-                    className={`h-4 w-4 shrink-0 ${
-                      activeTab === "card" ? "text-white" : homeRankCta.iconColor
-                    }`}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>{t.tabs.showCard}</span>
-                </span>
-              </button>
-            </div>
-
-            {/* Quiet 6-Tier Evolution Bar — Horizontally scrollable on phones */}
-            <div
-              role="group"
-              aria-label={t.tabs.demoGroupAria}
-              className="flex w-full items-center gap-1 overflow-x-auto pb-1 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
-            >
-              <span className="mr-1 shrink-0 text-[11px] font-medium text-muted-foreground">
-                {t.tabs.demoPrefix}
-              </span>
-              {DEMO_PRESETS.map((preset) => {
-                const isActive =
-                  activeTab !== "leaderboard" &&
-                  activeTab !== "compare" &&
-                  homeDemoKey === preset.key;
-                return (
-                  <button
-                    key={preset.key}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleSelectDemoPreset(preset.key)}
-                    className={`tactile-press focus-ring inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                      isActive
-                        ? "border-emerald-600/40 bg-emerald-50 text-emerald-900"
-                        : "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground"
+                  <Network className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t.tabs.skillTree}</span>
+                  <span
+                    className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                      activeTab === "tree"
+                        ? "bg-white/15 text-white"
+                        : "bg-secondary text-muted-foreground"
                     }`}
                   >
-                    <span
+                    {homeSnapshot.unlockedNodesCount}/{homeSnapshot.totalNodesCount}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "quests"}
+                  onClick={() => setActiveTab("quests")}
+                  className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
+                    activeTab === "quests"
+                      ? "bg-[#16181D] text-white"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  <Swords className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{t.tabs.bossQuests}</span>
+                  <span
+                    className={`tabular-nums rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                      activeTab === "quests"
+                        ? "bg-white/15 text-white"
+                        : "bg-secondary text-muted-foreground"
+                    }`}
+                  >
+                    {homeSnapshot.bossQuests.length}
+                  </span>
+                </button>
+
+                {/* Light porcelain CTA when inactive; dark active tab matching Skill Tree & Boss Quests when selected */}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "card"}
+                  onClick={() => setActiveTab("card")}
+                  className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[11px] p-[2.5px] transition-shadow ${
+                    activeTab === "card"
+                      ? "bg-[#16181D] shadow-md"
+                      : "bg-[#DCD9D0] shadow-sm"
+                  }`}
+                >
+                  <span aria-hidden="true" className="rank-orbit-seq" />
+                  <span
+                    className={`relative z-10 inline-flex items-center gap-1.5 sm:gap-2 rounded-[8.5px] px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
+                      activeTab === "card"
+                        ? "bg-[#16181D] text-white"
+                        : "bg-card text-foreground hover:bg-[#F6F5F0]"
+                    }`}
+                  >
+                    <Cpu
+                      className={`h-4 w-4 shrink-0 ${
+                        activeTab === "card" ? "text-white" : homeRankCta.iconColor
+                      }`}
+                      strokeWidth={1.75}
                       aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${preset.accentDot}`}
                     />
-                    <span>
-                      {preset.key === "grand-architect"
-                        ? "Grand Arch."
-                        : preset.labelTr}
-                    </span>
-                  </button>
-                );
-              })}
+                    <span>{t.tabs.showCard}</span>
+                  </span>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         {/* MAIN FOCUSED STAGE — Only 1 Primary View Active at a Time */}
         <div className="pt-6">
-          {activeTab === "tree" && (
+          {!homeSnapshot &&
+            activeTab !== "leaderboard" &&
+            activeTab !== "compare" && (
+              <section
+                aria-labelledby="welcome-heading"
+                className="surface-paper rounded-2xl bg-card p-6 sm:p-8 space-y-6"
+              >
+                <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="max-w-xl space-y-2">
+                    <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+                      {t.welcome.eyebrow}
+                    </p>
+                    <h2
+                      id="welcome-heading"
+                      className="font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                    >
+                      {t.welcome.title}
+                    </h2>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {t.welcome.description}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleFocusScanInput}
+                      className="tactile-press focus-ring inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#16181D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2E37] sm:text-sm"
+                    >
+                      <Search className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      <span>{t.welcome.scanCta}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("leaderboard")}
+                      className="tactile-press focus-ring inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-border bg-[#F6F5F0] px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary sm:text-sm"
+                    >
+                      <Trophy className="h-4 w-4 text-amber-600" strokeWidth={1.9} aria-hidden="true" />
+                      <span>{t.welcome.leaderboardCta}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 border-t border-border/70 pt-6 md:grid-cols-3">
+                  <div className="rounded-xl border border-border/70 bg-[#FAF9F6] p-4 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <Network className="h-4 w-4 text-emerald-700" strokeWidth={1.8} aria-hidden="true" />
+                      <h3 className="font-display text-sm font-semibold text-foreground">
+                        {t.welcome.features.treeTitle}
+                      </h3>
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {t.welcome.features.treeDesc}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border/70 bg-[#FAF9F6] p-4 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <Swords className="h-4 w-4 text-amber-700" strokeWidth={1.8} aria-hidden="true" />
+                      <h3 className="font-display text-sm font-semibold text-foreground">
+                        {t.welcome.features.questsTitle}
+                      </h3>
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {t.welcome.features.questsDesc}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-border/70 bg-[#FAF9F6] p-4 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <Cpu className="h-4 w-4 text-blue-700" strokeWidth={1.8} aria-hidden="true" />
+                      <h3 className="font-display text-sm font-semibold text-foreground">
+                        {t.welcome.features.cardTitle}
+                      </h3>
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {t.welcome.features.cardDesc}
+                    </p>
+                  </div>
+                </div>
+
+                {suggestedDevelopers.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {t.welcome.liveProfilesLabel}
+                    </span>
+                    {suggestedDevelopers.map((dev) => (
+                      <button
+                        key={dev.canonicalUsername}
+                        type="button"
+                        disabled={isScanning}
+                        onClick={() => handleLoadExistingProfile(dev.githubUsername)}
+                        className="tactile-press focus-ring inline-flex min-h-[30px] items-center gap-2 rounded-full border border-border bg-[#F6F5F0] px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary disabled:opacity-50"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar */}
+                        <img
+                          src={getGitHubAvatarUrl(dev.githubUsername, 40)}
+                          alt=""
+                          width={16}
+                          height={16}
+                          referrerPolicy="no-referrer"
+                          className="h-4 w-4 rounded-full object-cover"
+                        />
+                        <span className="font-mono">@{dev.githubUsername}</span>
+                        <span className="text-muted-foreground tabular-nums">
+                          Lv. {dev.level}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+          {homeSnapshot && activeTab === "tree" && (
             <SkillTreeMap
               nodes={homeSnapshot.nodes}
               edges={homeSnapshot.edges}
@@ -1014,7 +1066,7 @@ export function GitUpskillWorkspace() {
             />
           )}
 
-          {activeTab === "quests" && (
+          {homeSnapshot && activeTab === "quests" && (
             <BossQuestsPanel
               quests={homeSnapshot.bossQuests}
               onInspectNode={handleJumpToNode}
@@ -1023,10 +1075,7 @@ export function GitUpskillWorkspace() {
 
           {activeTab === "leaderboard" && (
             <LeaderboardPanel
-              activeProfileUsername={
-                homeDemoKey === null ? homeSnapshot.githubUsername : null
-              }
-              isDemoMode={homeDemoKey !== null}
+              activeProfileUsername={homeSnapshot?.githubUsername ?? null}
               refreshTrigger={leaderboardRefreshKey}
               onInspectProfile={handleInspectLeaderboardProfile}
               onTotalCountChange={setLeaderboardTotalCount}
@@ -1039,15 +1088,15 @@ export function GitUpskillWorkspace() {
               leftSnapshot={homeSnapshot}
               rightSnapshot={compareRightSnapshot}
               onSelectRightSnapshot={setCompareRightSnapshot}
+              onFocusScanInput={handleFocusScanInput}
             />
           )}
 
-          {activeTab === "card" && (
+          {homeSnapshot && activeTab === "card" && (
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
               <div className="min-w-0">
                 <HolographicCard
                   snapshot={homeSnapshot}
-                  demoKey={homeDemoKey}
                   selectedTitle={activeTitle}
                   selectedTitleId={effectiveTitleId}
                 />
@@ -1062,7 +1111,6 @@ export function GitUpskillWorkspace() {
 
                 <ReadmeEmbedCard
                   githubUsername={homeSnapshot.githubUsername}
-                  demoKey={homeDemoKey}
                   selectedTitleId={effectiveTitleId}
                 />
 
@@ -1124,8 +1172,7 @@ export function GitUpskillWorkspace() {
 
       {/* Slide-Over Profile Inspector Drawer (Option A) */}
       <ProfileInspectorDrawer
-        snapshot={inspectedProfile?.snapshot ?? null}
-        demoKey={inspectedProfile?.demoKey ?? null}
+        snapshot={inspectedProfile}
         initialView={drawerInitialView}
         onClose={() => setInspectedProfile(null)}
         onCompareWithSelf={handleCompareFromDrawer}

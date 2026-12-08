@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 import { getGitHubAvatarUrl } from "@/lib/avatar-fetcher";
-import type { DemoPresetKey } from "@/lib/demo-presets";
 import {
   evaluateDeveloperTitles,
   getDefaultDeveloperTitleId,
@@ -27,7 +26,6 @@ import { HolographicCard } from "./HolographicCard";
 
 interface ProfileInspectorDrawerProps {
   snapshot: GitUpskillSnapshotResponse | null;
-  demoKey: DemoPresetKey | null;
   initialView?: "card" | "skills";
   onClose: () => void;
   onCompareWithSelf?: (snapshot: GitUpskillSnapshotResponse) => void;
@@ -44,7 +42,6 @@ const RANK_PILL_STYLE: Record<CharacterRankCode, string> = {
 
 export function ProfileInspectorDrawer({
   snapshot,
-  demoKey,
   initialView = "card",
   onClose,
   onCompareWithSelf,
@@ -226,7 +223,6 @@ export function ProfileInspectorDrawer({
             <div className="space-y-4">
               <HolographicCard
                 snapshot={snapshot}
-                demoKey={demoKey}
                 selectedTitle={defaultTitle}
                 selectedTitleId={defaultTitle?.id ?? null}
                 readOnly
