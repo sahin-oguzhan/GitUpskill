@@ -190,6 +190,7 @@ export interface Dictionary {
       level: string;
       xp: string;
       skills: string;
+      depth: string;
       actions: string;
     };
     youBadge: string;
@@ -219,6 +220,13 @@ export interface Dictionary {
     levelDiffLabel: (diff: number) => string;
     unlockedDiffLabel: (diff: number) => string;
     categoryBreakdownTitle: string;
+    xpSourceBreakdownTitle: string;
+    breadthXpLabel: string;
+    depthXpLabel: string;
+    impactXpLabel: string;
+    breadthAxisLabel: string;
+    depthAxisLabel: string;
+    reposSummary: (publicCount: number, deepScannedCount: number) => string;
     sharedSkillsTitle: (count: number) => string;
     onlyLeftTitle: (username: string, count: number) => string;
     onlyRightTitle: (username: string, count: number) => string;
@@ -463,6 +471,7 @@ const TR_DICT: Dictionary = {
       level: "Seviye",
       xp: "Toplam XP",
       skills: "Yetkinlik",
+      depth: "Derinlik",
       actions: "İncele",
     },
     youBadge: "Sen",
@@ -494,7 +503,17 @@ const TR_DICT: Dictionary = {
     xpDiffLabel: (diff, leader) => `${leader} +${diff} XP önde`,
     levelDiffLabel: (diff) => `+${diff} Seviye`,
     unlockedDiffLabel: (diff) => `+${diff} Yetkinlik`,
-    categoryBreakdownTitle: "Kategori Bazlı Derinlik",
+    categoryBreakdownTitle: "Kategori Bazlı Yetkinlik Genişliği",
+    xpSourceBreakdownTitle: "XP Kaynak Dağılımı",
+    breadthXpLabel: "Teknoloji Genişliği XP",
+    depthXpLabel: "Mühendislik Derinliği XP",
+    impactXpLabel: "Açık Kaynak Etkisi XP",
+    breadthAxisLabel: "Yetkinlik",
+    depthAxisLabel: "Derinlik",
+    reposSummary: (publicCount, deepScannedCount) =>
+      publicCount > deepScannedCount
+        ? `${publicCount} repo analiz edildi · En etkili ${deepScannedCount} repo derin tarandı`
+        : `${deepScannedCount} / ${deepScannedCount} repo derin tarandı`,
     sharedSkillsTitle: (count) => `Ortak Yetkinlikler (${count})`,
     onlyLeftTitle: (username, count) => `Sadece @${username} (${count})`,
     onlyRightTitle: (username, count) => `Sadece @${username} (${count})`,
@@ -743,6 +762,7 @@ const EN_DICT: Dictionary = {
       level: "Level",
       xp: "Total XP",
       skills: "Skills",
+      depth: "Depth",
       actions: "Inspect",
     },
     youBadge: "You",
@@ -774,7 +794,17 @@ const EN_DICT: Dictionary = {
     xpDiffLabel: (diff, leader) => `${leader} ahead by +${diff} XP`,
     levelDiffLabel: (diff) => `+${diff} Level`,
     unlockedDiffLabel: (diff) => `+${diff} Skills`,
-    categoryBreakdownTitle: "Category Depth Breakdown",
+    categoryBreakdownTitle: "Category Competence Breadth",
+    xpSourceBreakdownTitle: "XP Source Breakdown",
+    breadthXpLabel: "Tech Breadth XP",
+    depthXpLabel: "Engineering Depth XP",
+    impactXpLabel: "Open-Source Impact XP",
+    breadthAxisLabel: "Breadth",
+    depthAxisLabel: "Depth",
+    reposSummary: (publicCount, deepScannedCount) =>
+      publicCount > deepScannedCount
+        ? `${publicCount} repos analyzed · Top ${deepScannedCount} deep scanned`
+        : `${deepScannedCount} / ${deepScannedCount} ${deepScannedCount === 1 ? "repo" : "repos"} deep scanned`,
     sharedSkillsTitle: (count) => `Shared Skills (${count})`,
     onlyLeftTitle: (username, count) => `Only @${username} (${count})`,
     onlyRightTitle: (username, count) => `Only @${username} (${count})`,

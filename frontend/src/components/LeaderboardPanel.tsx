@@ -751,7 +751,7 @@ export function LeaderboardPanel({
                         )}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                        {t.skillTree.levelLabel(entry.level)} · {entry.scannedReposCount} repo
+                        {t.skillTree.levelLabel(entry.level)} · {t.leaderboard.tableHeaders.depth}: {entry.depthScore ?? 0}/100 · {entry.publicReposCount ?? entry.scannedReposCount} repo
                       </p>
                     </div>
                   </button>
@@ -838,6 +838,9 @@ export function LeaderboardPanel({
                   </th>
                   <th scope="col" className="hidden px-4 py-3 sm:table-cell">
                     {t.leaderboard.tableHeaders.skills}
+                  </th>
+                  <th scope="col" className="hidden px-3 py-3 text-right sm:table-cell">
+                    {t.leaderboard.tableHeaders.depth}
                   </th>
                   <th scope="col" className="hidden px-3 py-3 text-right md:table-cell">
                     Repo
@@ -949,8 +952,20 @@ export function LeaderboardPanel({
                         </div>
                       </td>
 
-                      <td className="hidden px-3 py-3 text-right font-mono tabular-nums text-muted-foreground md:table-cell">
-                        {entry.scannedReposCount}
+                      <td className="hidden px-3 py-3 text-right font-mono font-semibold tabular-nums text-foreground sm:table-cell">
+                        {entry.depthScore ?? 0}
+                        <span className="text-[10px] font-normal text-muted-foreground">/100</span>
+                      </td>
+
+                      <td
+                        title={
+                          (entry.publicReposCount ?? 0) > entry.scannedReposCount
+                            ? `${entry.publicReposCount} total (${entry.scannedReposCount} deep scanned)`
+                            : undefined
+                        }
+                        className="hidden px-3 py-3 text-right font-mono tabular-nums text-muted-foreground md:table-cell"
+                      >
+                        {entry.publicReposCount ?? entry.scannedReposCount}
                       </td>
 
                       <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular-nums text-foreground">

@@ -25,7 +25,15 @@ public record GitUpskillSnapshotResponse(
         List<String> scannedRepositories,
         List<EvaluatedSkillNode> nodes,
         List<SkillEdge> edges,
-        List<BossQuest> bossQuests) {
+        List<BossQuest> bossQuests,
+        int breadthScore,
+        int depthScore,
+        int breadthXp,
+        int depthXp,
+        int impactXp,
+        int publicReposCount,
+        long totalStars,
+        int accountAgeYears) {
 
     public static GitUpskillSnapshotResponse fromDomain(GitUpskillSnapshot snapshot) {
         CharacterRank rank = snapshot.characterRank();
@@ -45,7 +53,15 @@ public record GitUpskillSnapshotResponse(
                 snapshot.scannedRepositories(),
                 snapshot.nodes(),
                 snapshot.edges(),
-                snapshot.bossQuests());
+                snapshot.bossQuests(),
+                snapshot.breadthScore(),
+                snapshot.depthScore(),
+                snapshot.breadthXp(),
+                snapshot.depthXp(),
+                snapshot.impactXp(),
+                snapshot.publicReposCount(),
+                snapshot.totalStars(),
+                snapshot.accountAgeYears());
     }
 
     public record RankView(String code, String titleTr, String titleEn, int minLevel) {

@@ -14,9 +14,14 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -41,6 +46,83 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
     }
 
     @Override
+    public GitHubAccountMetrics fetchAccountMetrics(GitHubUsername username, String optionalBearerToken) {
+        int publicRepos = 0;
+        int followers = 0;
+        int accountAgeYears = 0;
+
+        try {
+            var userUri = UriComponentsBuilder.fromUriString(properties.getGithubApiBaseUri())
+                    .pathSegment("users", username.value())
+                    .build()
+                    .toUri();
+            JsonNode userNode = buildGetRequest(userUri, optionalBearerToken)
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (userNode != null && userNode.isObject()) {
+                publicRepos = Math.max(0, userNode.path("public_repos").asInt(0));
+                followers = Math.max(0, userNode.path("followers").asInt(0));
+                Instant createdAt = parseInstantOrNull(userNode.path("created_at").asText(""));
+                if (createdAt != null) {
+                    long days = Math.max(0, ChronoUnit.DAYS.between(createdAt, Instant.now()));
+                    accountAgeYears = (int) (days / 365L);
+                }
+            }
+        } catch (Exception ex) {
+            return GitHubAccountMetrics.EMPTY;
+        }
+
+        boolean hasToken = (optionalBearerToken != null && !optionalBearerToken.isBlank())
+                || (properties.getServerFallbackToken() != null && !properties.getServerFallbackToken().isBlank());
+        int maxPages = hasToken ? 15 : 2;
+
+        int originalCount = 0;
+        long totalStars = 0;
+        long totalForks = 0;
+
+        for (int page = 1; page <= maxPages; page++) {
+            try {
+                var pageUri = UriComponentsBuilder.fromUriString(properties.getGithubApiBaseUri())
+                        .pathSegment("users", username.value(), "repos")
+                        .queryParam("type", "owner")
+                        .queryParam("sort", "pushed")
+                        .queryParam("per_page", 100)
+                        .queryParam("page", page)
+                        .build()
+                        .toUri();
+                JsonNode root = buildGetRequest(pageUri, optionalBearerToken)
+                        .retrieve()
+                        .body(JsonNode.class);
+                if (root == null || !root.isArray() || root.isEmpty()) {
+                    break;
+                }
+                for (JsonNode item : root) {
+                    boolean fork = item.path("fork").asBoolean(false);
+                    boolean archived = item.path("archived").asBoolean(false);
+                    if (!fork && !archived) {
+                        originalCount++;
+                        totalStars += Math.max(0L, item.path("stargazers_count").asLong(0L));
+                        totalForks += Math.max(0L, item.path("forks_count").asLong(0L));
+                    }
+                }
+                if (root.size() < 100) {
+                    break;
+                }
+            } catch (Exception ex) {
+                break;
+            }
+        }
+
+        return new GitHubAccountMetrics(
+                publicRepos,
+                originalCount,
+                totalStars,
+                totalForks,
+                followers,
+                accountAgeYears);
+    }
+
+    @Override
     public List<GitHubRepoSummary> listPublicRepositories(
             GitHubUsername username,
             String optionalBearerToken,
@@ -49,8 +131,8 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         var uri = UriComponentsBuilder.fromUriString(properties.getGithubApiBaseUri())
                 .pathSegment("users", username.value(), "repos")
                 .queryParam("type", "owner")
-                .queryParam("sort", "updated")
-                .queryParam("per_page", clampedLimit)
+                .queryParam("sort", "pushed")
+                .queryParam("per_page", 100)
                 .build()
                 .toUri();
 
@@ -63,24 +145,98 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
                 return List.of();
             }
 
-            List<GitHubRepoSummary> repos = new ArrayList<>();
+            Map<String, GitHubRepoSummary> byName = new LinkedHashMap<>();
+            int rawCount = 0;
             for (JsonNode item : root) {
-                String name = item.path("name").asText("");
-                String defaultBranch = item.path("default_branch").asText("main");
-                boolean fork = item.path("fork").asBoolean(false);
-                boolean archived = item.path("archived").asBoolean(false);
-                Instant pushedAt = parseInstantOrNull(item.path("pushed_at").asText(""));
-                int stars = Math.max(0, item.path("stargazers_count").asInt(0));
-                if (!archived && SAFE_REPO_NAME.matcher(name).matches()) {
-                    repos.add(new GitHubRepoSummary(name, defaultBranch, fork, false, pushedAt, stars));
-                }
+                rawCount++;
+                parseRepoSummary(item).ifPresent(repo -> byName.putIfAbsent(repo.name().toLowerCase(Locale.ROOT), repo));
             }
-            return repos;
+
+            // For prolific users (>100 repos), also fetch their top-starred original repositories
+            if (rawCount >= 100) {
+                fetchTopStarredRepositories(username, optionalBearerToken, Math.min(clampedLimit, 30))
+                        .forEach(repo -> byName.putIfAbsent(repo.name().toLowerCase(Locale.ROOT), repo));
+            }
+
+            return selectBalancedRepositories(List.copyOf(byName.values()), clampedLimit);
         } catch (HttpClientErrorException ex) {
             throw translateClientError(ex, username.value());
         } catch (Exception ex) {
             throw new GitHubScanException("Failed to fetch public repositories from GitHub.", ex);
         }
+    }
+
+    private Optional<GitHubRepoSummary> parseRepoSummary(JsonNode item) {
+        String name = item.path("name").asText("");
+        String defaultBranch = item.path("default_branch").asText("main");
+        boolean fork = item.path("fork").asBoolean(false);
+        boolean archived = item.path("archived").asBoolean(false);
+        Instant pushedAt = parseInstantOrNull(item.path("pushed_at").asText(""));
+        int stars = Math.max(0, item.path("stargazers_count").asInt(0));
+        if (!archived && SAFE_REPO_NAME.matcher(name).matches()) {
+            return Optional.of(new GitHubRepoSummary(name, defaultBranch, fork, false, pushedAt, stars));
+        }
+        return Optional.empty();
+    }
+
+    private List<GitHubRepoSummary> fetchTopStarredRepositories(
+            GitHubUsername username,
+            String optionalBearerToken,
+            int limit) {
+        try {
+            var searchUri = UriComponentsBuilder.fromUriString(properties.getGithubApiBaseUri())
+                    .pathSegment("search", "repositories")
+                    .queryParam("q", "user:" + username.value() + " fork:false")
+                    .queryParam("sort", "stars")
+                    .queryParam("order", "desc")
+                    .queryParam("per_page", limit)
+                    .build()
+                    .toUri();
+            JsonNode root = buildGetRequest(searchUri, optionalBearerToken)
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (root == null || !root.path("items").isArray()) {
+                return List.of();
+            }
+            List<GitHubRepoSummary> starred = new ArrayList<>();
+            for (JsonNode item : root.path("items")) {
+                parseRepoSummary(item).ifPresent(starred::add);
+            }
+            return starred;
+        } catch (Exception ex) {
+            // Search API has tighter rate limits; fall back gracefully to the primary repo list
+            return List.of();
+        }
+    }
+
+    static List<GitHubRepoSummary> selectBalancedRepositories(List<GitHubRepoSummary> allRepos, int limit) {
+        if (allRepos.size() <= limit) {
+            return allRepos;
+        }
+
+        // Blend top-starred original repositories (60%) with most-recently-pushed repositories (40%)
+        // so both flagship open-source impact and recent engineering activity are represented.
+        int starredQuota = (int) Math.ceil(limit * 0.6);
+        Map<String, GitHubRepoSummary> selected = new LinkedHashMap<>();
+
+        allRepos.stream()
+                .filter(r -> !r.fork() && r.stargazersCount() > 0)
+                .sorted(Comparator.comparingInt(GitHubRepoSummary::stargazersCount).reversed()
+                        .thenComparing(GitHubRepoSummary::pushedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(starredQuota)
+                .forEach(r -> selected.put(r.name().toLowerCase(Locale.ROOT), r));
+
+        allRepos.stream()
+                .sorted(Comparator.comparing(GitHubRepoSummary::fork)
+                        .thenComparing(GitHubRepoSummary::pushedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Comparator.comparingInt(GitHubRepoSummary::stargazersCount).reversed()))
+                .forEach(r -> {
+                    if (selected.size() < limit) {
+                        selected.putIfAbsent(r.name().toLowerCase(Locale.ROOT), r);
+                    }
+                });
+
+        return List.copyOf(selected.values());
     }
 
     @Override

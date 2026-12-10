@@ -81,7 +81,8 @@ public class GitUpskillScanOrchestrator {
         RepoScannerEngine.RepoScanOutput scanOutput = scannerEngine.scanUserRepositories(
                 targetUsername, optionalGitHubToken);
 
-        XpCalculationEngine.XpEvaluationResult evaluation = xpCalculationEngine.evaluate(scanOutput.signals());
+        XpCalculationEngine.XpEvaluationResult evaluation = xpCalculationEngine.evaluate(
+                scanOutput.signals(), scanOutput.accountMetrics());
         List<BossQuest> bossQuests = bossQuestGenerator.generateAllQuests(evaluation.nodes());
 
         Instant scannedAt = clock.instant();
@@ -101,7 +102,15 @@ public class GitUpskillScanOrchestrator {
                 scanOutput.scannedRepositories(),
                 evaluation.nodes(),
                 catalog.allEdges(),
-                bossQuests);
+                bossQuests,
+                evaluation.breadthScore(),
+                evaluation.depthScore(),
+                evaluation.breadthXp(),
+                evaluation.depthXp(),
+                evaluation.impactXp(),
+                evaluation.publicReposCount(),
+                evaluation.totalStars(),
+                evaluation.accountAgeYears());
 
         GitUpskillSnapshot saved = persistencePort.save(snapshot);
 

@@ -1045,6 +1045,53 @@ export function GitUpskillWorkspace() {
               </section>
             )}
 
+          {homeSnapshot &&
+            activeTab !== "leaderboard" &&
+            activeTab !== "compare" && (
+              <div className="surface-paper rounded-2xl bg-card px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 font-mono font-semibold text-foreground tabular-nums">
+                      <span className="text-muted-foreground font-sans font-medium">
+                        {t.compare.depthAxisLabel}:
+                      </span>
+                      <span>{homeSnapshot.depthScore ?? 0}/100</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 font-mono font-semibold text-foreground tabular-nums">
+                      <span className="text-muted-foreground font-sans font-medium">
+                        {t.compare.breadthAxisLabel}:
+                      </span>
+                      <span>{homeSnapshot.breadthScore ?? 0}/100</span>
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {t.compare.reposSummary(
+                        homeSnapshot.publicReposCount ?? homeSnapshot.scannedRepositories.length,
+                        homeSnapshot.scannedRepositories.length
+                      )}
+                      {(homeSnapshot.totalStars ?? 0) > 0 && (
+                        <> · ★ {formatNumber(homeSnapshot.totalStars ?? 0)}</>
+                      )}
+                      {(homeSnapshot.accountAgeYears ?? 0) > 0 && (
+                        <> · {homeSnapshot.accountAgeYears} {locale === "en" ? "yr" : "yıl"}</>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+                    <span className="rounded-md bg-emerald-50/80 px-2 py-0.5 font-mono font-medium text-emerald-800 border border-emerald-200/70">
+                      {t.compare.breadthXpLabel}: {formatNumber(homeSnapshot.breadthXp ?? 0)}
+                    </span>
+                    <span className="rounded-md bg-blue-50/80 px-2 py-0.5 font-mono font-medium text-blue-800 border border-blue-200/70">
+                      {t.compare.depthXpLabel}: {formatNumber(homeSnapshot.depthXp ?? 0)}
+                    </span>
+                    <span className="rounded-md bg-amber-50/80 px-2 py-0.5 font-mono font-medium text-amber-800 border border-amber-200/70">
+                      {t.compare.impactXpLabel}: {formatNumber(homeSnapshot.impactXp ?? 0)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
           {homeSnapshot && activeTab === "tree" && (
             <SkillTreeMap
               nodes={homeSnapshot.nodes}

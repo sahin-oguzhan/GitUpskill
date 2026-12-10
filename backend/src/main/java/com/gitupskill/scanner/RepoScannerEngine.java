@@ -28,7 +28,8 @@ public class RepoScannerEngine {
 
     static final double FORK_MULTIPLIER = 0.25;
     static final double TOY_REPO_MULTIPLIER = 0.45;
-    static final double MAX_ORIGINAL_MULTIPLIER = 1.45;
+    static final double MAX_ORIGINAL_MULTIPLIER = 3.00;
+    static final int HIGH_IMPACT_STAR_THRESHOLD = 25;
 
     static final int MIN_MEANINGFUL_FILE_BYTES = 51;
     static final int MIN_ENGINEERING_FILES = 2;
@@ -43,11 +44,11 @@ public class RepoScannerEngine {
 
     private static final Set<String> SOURCE_EXTENSIONS = Set.of(
             ".java", ".kt", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs",
-            ".vue", ".svelte", ".py", ".go", ".cs", ".rs", ".dart", ".sql");
+            ".vue", ".svelte", ".py", ".go", ".cs", ".rs", ".dart", ".swift", ".sql");
 
     private static final Pattern TEST_FILE_PATTERN = Pattern.compile(
             "(^|/)("
-                    + ".*(test|tests|spec)\\.(java|kt|cs|ts|tsx|js|jsx)"
+                    + ".*(test|tests|spec)\\.(java|kt|cs|ts|tsx|js|jsx|swift)"
                     + "|.*_test\\.(go|py|rs|dart)"
                     + "|test_.*\\.py"
                     + ")$",
@@ -82,8 +83,13 @@ public class RepoScannerEngine {
     }
 
     public RepoScanOutput scanUserRepositories(GitHubUsername username, String optionalGitHubToken) {
+        GitHubRepoClient.GitHubAccountMetrics accountMetrics = repoClient.fetchAccountMetrics(
+                username, optionalGitHubToken);
+        boolean hasToken = (optionalGitHubToken != null && !optionalGitHubToken.isBlank())
+                || (properties.getServerFallbackToken() != null && !properties.getServerFallbackToken().isBlank());
+        int repoLimit = hasToken ? properties.getMaxReposPerScanWithToken() : properties.getMaxReposPerScan();
         List<GitHubRepoClient.GitHubRepoSummary> repos = repoClient.listPublicRepositories(
-                username, optionalGitHubToken, properties.getMaxReposPerScan());
+                username, optionalGitHubToken, repoLimit);
 
         List<String> scannedRepoNames = new ArrayList<>();
         List<DetectedSkillSignal> allSignals = new ArrayList<>();
@@ -96,8 +102,12 @@ public class RepoScannerEngine {
             RepoTreeSignals treeSignals = inspectTreeEngineeringSignals(entries);
 
             // Anti-gaming shell/empty repo gate: require >= 2 meaningful engineering files (>50B)
-            // and >= 800 total bytes of real source code or DevOps/IaC configuration.
-            if (!treeSignals.passesEngineeringGate()) {
+            // and >= 800 total bytes of real source code or DevOps/IaC configuration,
+            // unless it is a genuinely starred original project (>= 25 stars) with real code/docs.
+            boolean passesGate = treeSignals.passesEngineeringGate()
+                    || (!repo.fork() && repo.stargazersCount() >= HIGH_IMPACT_STAR_THRESHOLD
+                    && (treeSignals.engineeringFileCount() >= 1 || treeSignals.hasSubstantialReadme()));
+            if (!passesGate) {
                 continue;
             }
 
@@ -192,13 +202,26 @@ public class RepoScannerEngine {
                         45,
                         "Docker Compose multi-service stack"));
             }
+            if (treeSignals.sourceEcosystems().contains(SourceEcosystem.SWIFT)) {
+                boolean hasMobileSignal = repoSignals.stream().anyMatch(s -> s.skillId().equals("mobile-cross"));
+                if (!hasMobileSignal) {
+                    repoSignals.add(new DetectedSkillSignal(
+                            "mobile-cross",
+                            repo.name(),
+                            "Package.swift",
+                            ArtifactType.REPO_METADATA,
+                            230,
+                            treeSignals.testFileCount() > 0 ? 45 : 15,
+                            "Swift / Apple ecosystem application"));
+                }
+            }
 
             for (DetectedSkillSignal raw : repoSignals) {
                 allSignals.add(applyQualityMultiplier(raw, qualityMultiplier, qualityBadge));
             }
         }
 
-        return new RepoScanOutput(List.copyOf(scannedRepoNames), List.copyOf(allSignals));
+        return new RepoScanOutput(List.copyOf(scannedRepoNames), List.copyOf(allSignals), accountMetrics);
     }
 
     public List<DetectedSkillSignal> parseLocalArtifacts(List<ArtifactFile> files) {
@@ -214,6 +237,12 @@ public class RepoScannerEngine {
         return List.copyOf(signals);
     }
 
+    private boolean isToyPenalized(GitHubRepoClient.GitHubRepoSummary repo, RepoTreeSignals tree) {
+        boolean exemptFromToyPenalty = repo.stargazersCount() >= HIGH_IMPACT_STAR_THRESHOLD
+                || (tree.testFileCount() >= 1 && tree.totalEngineeringBytes() >= 1200L);
+        return tree.isToySized() && !exemptFromToyPenalty;
+    }
+
     double computeRepoQualityMultiplier(
             GitHubRepoClient.GitHubRepoSummary repo,
             RepoTreeSignals tree,
@@ -222,27 +251,35 @@ public class RepoScannerEngine {
             return FORK_MULTIPLIER;
         }
 
-        // Tiny / toy repos (2-3 files or < 3,000 bytes) earn reduced 0.45x volume multiplier
-        if (tree.isToySized()) {
+        // Tiny / toy repos earn reduced 0.45x multiplier, unless they are well-tested utilities
+        // or community-validated starred packages (>= 25 stars).
+        if (isToyPenalized(repo, tree)) {
             return TOY_REPO_MULTIPLIER;
         }
 
         double multiplier = 1.0;
 
         if (tree.testFileCount() >= 4) {
-            multiplier += 0.20;
+            multiplier += 0.25;
         } else if (tree.testFileCount() >= 1) {
-            multiplier += 0.12;
+            multiplier += 0.14;
         }
 
         if (tree.hasSubstantialReadme()) {
-            multiplier += 0.05;
+            multiplier += 0.06;
         }
         if (tree.composePath() != null) {
             multiplier += 0.05;
         }
         if (strictTsConfig) {
-            multiplier += 0.06;
+            multiplier += 0.08;
+        }
+
+        // Star-independent codebase depth & maturity bonus
+        if (tree.engineeringFileCount() >= 15 && tree.totalEngineeringBytes() >= 25_000L) {
+            multiplier += 0.18;
+        } else if (tree.engineeringFileCount() >= 8 && tree.totalEngineeringBytes() >= 10_000L) {
+            multiplier += 0.09;
         }
 
         if (repo.pushedAt() != null) {
@@ -254,10 +291,9 @@ public class RepoScannerEngine {
             }
         }
 
-        if (repo.stargazersCount() >= 50) {
-            multiplier += 0.10;
-        } else if (repo.stargazersCount() >= 10) {
-            multiplier += 0.05;
+        // Logarithmic open-source impact bonus (optional accelerator, never a gate)
+        if (repo.stargazersCount() >= 10) {
+            multiplier += 0.28 * Math.log10(repo.stargazersCount());
         }
 
         return Math.min(MAX_ORIGINAL_MULTIPLIER, multiplier);
@@ -366,6 +402,7 @@ public class RepoScannerEngine {
             case ".cs" -> SourceEcosystem.DOTNET;
             case ".rs" -> SourceEcosystem.RUST;
             case ".dart" -> SourceEcosystem.DART;
+            case ".swift" -> SourceEcosystem.SWIFT;
             default -> null;
         };
     }
@@ -437,7 +474,7 @@ public class RepoScannerEngine {
         if (repo.fork()) {
             return "fork 0.25x";
         }
-        if (tree.isToySized()) {
+        if (isToyPenalized(repo, tree)) {
             return "compact 0.45x";
         }
         List<String> tags = new ArrayList<>();
@@ -474,7 +511,8 @@ public class RepoScannerEngine {
         GO,
         DOTNET,
         RUST,
-        DART
+        DART,
+        SWIFT
     }
 
     record RepoTreeSignals(
@@ -500,6 +538,10 @@ public class RepoScannerEngine {
 
     public record RepoScanOutput(
             List<String> scannedRepositories,
-            List<DetectedSkillSignal> signals) {
+            List<DetectedSkillSignal> signals,
+            GitHubRepoClient.GitHubAccountMetrics accountMetrics) {
+        public RepoScanOutput(List<String> scannedRepositories, List<DetectedSkillSignal> signals) {
+            this(scannedRepositories, signals, GitHubRepoClient.GitHubAccountMetrics.EMPTY);
+        }
     }
 }

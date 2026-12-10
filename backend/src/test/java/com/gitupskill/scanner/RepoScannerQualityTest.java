@@ -95,4 +95,59 @@ class RepoScannerQualityTest {
                 .map(DetectedSkillSignal::skillId))
                 .contains("automated-testing", "docker");
     }
+
+    @Test
+    void exemptsStarredMicroPackagesFromToyPenaltyAndDetectsSwiftRepos() {
+        GitHubRepoClient repoClient = mock(GitHubRepoClient.class);
+        ScannerProperties properties = new ScannerProperties();
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
+
+        RepoScannerEngine engine = new RepoScannerEngine(
+                repoClient,
+                List.of(new PackageJsonParser(new ObjectMapper())),
+                properties,
+                fixedClock);
+
+        GitHubUsername user = GitHubUsername.parse("sindresorhus");
+        GitHubRepoClient.GitHubRepoSummary microNpm = new GitHubRepoClient.GitHubRepoSummary(
+                "chalk", "main", false, false, Instant.parse("2026-11-20T10:00:00Z"), 22000);
+        GitHubRepoClient.GitHubRepoSummary swiftApp = new GitHubRepoClient.GitHubRepoSummary(
+                "dato", "main", false, false, Instant.parse("2026-11-20T10:00:00Z"), 1500);
+
+        when(repoClient.listPublicRepositories(eq(user), isNull(), anyInt()))
+                .thenReturn(List.of(microNpm, swiftApp));
+
+        // Small focused npm module (<3000 bytes, <4 engineering files) with high stars
+        when(repoClient.listRepositoryFiles(eq(user), eq("chalk"), eq("main"), isNull()))
+                .thenReturn(List.of(
+                        new GitHubRepoClient.RepoTreeEntry("package.json", 450),
+                        new GitHubRepoClient.RepoTreeEntry("readme.md", 1800),
+                        new GitHubRepoClient.RepoTreeEntry("source/index.js", 1100),
+                        new GitHubRepoClient.RepoTreeEntry("test/chalk.test.js", 800)
+                ));
+        when(repoClient.fetchFileContent(eq(user), eq("chalk"), eq("package.json"), isNull(), anyInt()))
+                .thenReturn(Optional.of("{\"type\":\"module\",\"devDependencies\":{\"ava\":\"6.0.0\"}}"));
+
+        when(repoClient.listRepositoryFiles(eq(user), eq("dato"), eq("main"), isNull()))
+                .thenReturn(List.of(
+                        new GitHubRepoClient.RepoTreeEntry("Package.swift", 600),
+                        new GitHubRepoClient.RepoTreeEntry("Sources/DatoApp.swift", 2200),
+                        new GitHubRepoClient.RepoTreeEntry("Sources/CalendarView.swift", 1800),
+                        new GitHubRepoClient.RepoTreeEntry("Tests/DatoTests.swift", 600)
+                ));
+
+        RepoScannerEngine.RepoScanOutput output = engine.scanUserRepositories(user, null);
+
+        DetectedSkillSignal chalkTs = output.signals().stream()
+                .filter(s -> s.repositoryName().equals("chalk") && s.skillId().equals("typescript"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(chalkTs.evidenceSummary()).doesNotContain("compact 0.45x");
+        assertThat(chalkTs.totalPoints()).isGreaterThan(350);
+
+        assertThat(output.signals().stream()
+                .filter(s -> s.repositoryName().equals("dato"))
+                .map(DetectedSkillSignal::skillId))
+                .contains("mobile-cross");
+    }
 }

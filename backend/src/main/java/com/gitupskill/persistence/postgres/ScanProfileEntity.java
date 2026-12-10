@@ -54,6 +54,18 @@ public class ScanProfileEntity {
     @Column(name = "scanned_repos_count", nullable = false)
     private int scannedReposCount;
 
+    @Column(name = "breadth_score", nullable = false)
+    private int breadthScore;
+
+    @Column(name = "depth_score", nullable = false)
+    private int depthScore;
+
+    @Column(name = "public_repos_count", nullable = false)
+    private int publicReposCount;
+
+    @Column(name = "total_stars", nullable = false)
+    private long totalStars;
+
     @Column(name = "latest_snapshot_id", nullable = false, length = 64)
     private String latestSnapshotId;
 
@@ -87,6 +99,25 @@ public class ScanProfileEntity {
             int scannedReposCount,
             String latestSnapshotId,
             Instant scannedAt) {
+        updateFromScan(githubUsername, totalXp, level, characterRank,
+                unlockedNodesCount, totalNodesCount, scannedReposCount,
+                latestSnapshotId, scannedAt, 0, 0, scannedReposCount, 0L);
+    }
+
+    public void updateFromScan(
+            String githubUsername,
+            int totalXp,
+            int level,
+            CharacterRank characterRank,
+            int unlockedNodesCount,
+            int totalNodesCount,
+            int scannedReposCount,
+            String latestSnapshotId,
+            Instant scannedAt,
+            int breadthScore,
+            int depthScore,
+            int publicReposCount,
+            long totalStars) {
         this.githubUsername = githubUsername;
         this.totalXp = totalXp;
         this.level = level;
@@ -97,6 +128,10 @@ public class ScanProfileEntity {
         this.latestSnapshotId = latestSnapshotId;
         this.lastScannedAt = scannedAt;
         this.updatedAt = scannedAt;
+        this.breadthScore = breadthScore;
+        this.depthScore = depthScore;
+        this.publicReposCount = publicReposCount;
+        this.totalStars = totalStars;
     }
 
     public UUID getId() {
@@ -149,5 +184,21 @@ public class ScanProfileEntity {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public int getBreadthScore() {
+        return breadthScore;
+    }
+
+    public int getDepthScore() {
+        return depthScore;
+    }
+
+    public int getPublicReposCount() {
+        return publicReposCount;
+    }
+
+    public long getTotalStars() {
+        return totalStars;
     }
 }

@@ -30,10 +30,19 @@ public enum CharacterRank {
     }
 
     public static CharacterRank fromLevel(int level) {
-        if (level >= GRAND_ARCHITECT.minLevel) {
+        return fromLevelAndDepth(level, 100);
+    }
+
+    /**
+     * Resolves rank from both XP level and Engineering Depth score (0-100):
+     * - Diamond requires depthScore >= 55
+     * - Grand Architect requires depthScore >= 75
+     */
+    public static CharacterRank fromLevelAndDepth(int level, int depthScore) {
+        if (level >= GRAND_ARCHITECT.minLevel && depthScore >= 75) {
             return GRAND_ARCHITECT;
         }
-        if (level >= DIAMOND.minLevel) {
+        if (level >= DIAMOND.minLevel && depthScore >= 55) {
             return DIAMOND;
         }
         if (level >= PLATINUM.minLevel) {

@@ -16,7 +16,11 @@ public record LeaderboardEntryResponse(
         int unlockedNodesCount,
         int totalNodesCount,
         int scannedReposCount,
-        Instant lastScannedAt) {
+        Instant lastScannedAt,
+        int breadthScore,
+        int depthScore,
+        int publicReposCount,
+        long totalStars) {
 
     public static LeaderboardEntryResponse fromDomain(LeaderboardEntry entry) {
         CharacterRank rank = entry.characterRank();
@@ -34,6 +38,10 @@ public record LeaderboardEntryResponse(
                 entry.unlockedNodesCount(),
                 entry.totalNodesCount(),
                 entry.scannedReposCount(),
-                entry.lastScannedAt());
+                entry.lastScannedAt(),
+                entry.breadthScore(),
+                entry.depthScore(),
+                entry.publicReposCount(),
+                entry.totalStars());
     }
 }
