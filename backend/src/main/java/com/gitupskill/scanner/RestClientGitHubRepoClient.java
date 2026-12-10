@@ -334,10 +334,14 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
             }
             return Optional.of(new String(decoded, StandardCharsets.UTF_8));
         } catch (HttpClientErrorException ex) {
-            if (ex.getStatusCode().value() == 404) {
-                return Optional.empty();
+            int status = ex.getStatusCode().value();
+            if (status == 403 || status == 429) {
+                throw translateClientError(ex, username.value());
             }
-            throw translateClientError(ex, username.value());
+            if (status != 404) {
+                log.warn("Skipping file content repo={} path={} status={}", repoName, filePath, status);
+            }
+            return Optional.empty();
         } catch (Exception ex) {
             return Optional.empty();
         }
