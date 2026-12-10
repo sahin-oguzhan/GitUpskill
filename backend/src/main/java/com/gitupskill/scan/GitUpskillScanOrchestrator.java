@@ -24,6 +24,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * End-to-end scan orchestrator:
@@ -46,6 +49,8 @@ public class GitUpskillScanOrchestrator {
     private final GitUpskillMetricsService metricsService;
     private final ScannerProperties scannerProperties;
     private final Clock clock;
+    private final ConcurrentHashMap<String, CompletableFuture<GitUpskillSnapshot>> inFlightScans =
+            new ConcurrentHashMap<>();
 
     public GitUpskillScanOrchestrator(
             RepoScannerEngine scannerEngine,
@@ -71,6 +76,57 @@ public class GitUpskillScanOrchestrator {
     }
 
     public GitUpskillSnapshot scanAndPersist(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
+        String canonical = targetUsername.canonical();
+        Optional<GitUpskillSnapshot> cached = findFreshCachedSnapshot(canonical);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+
+        CompletableFuture<GitUpskillSnapshot> leaderFuture = new CompletableFuture<>();
+        CompletableFuture<GitUpskillSnapshot> existing = inFlightScans.putIfAbsent(canonical, leaderFuture);
+        if (existing != null) {
+            return awaitFuture(existing);
+        }
+
+        try {
+            // Re-check cache in case another request completed just before putIfAbsent
+            Optional<GitUpskillSnapshot> rechecked = findFreshCachedSnapshot(canonical);
+            GitUpskillSnapshot result = rechecked.orElseGet(() -> executeFreshScan(targetUsername, optionalCaller));
+            leaderFuture.complete(result);
+            return result;
+        } catch (Throwable ex) {
+            leaderFuture.completeExceptionally(ex);
+            throw ex;
+        } finally {
+            inFlightScans.remove(canonical, leaderFuture);
+        }
+    }
+
+    private Optional<GitUpskillSnapshot> findFreshCachedSnapshot(String canonicalUsername) {
+        int ttlHours = scannerProperties.getCacheTtlHours();
+        if (ttlHours <= 0) {
+            return Optional.empty();
+        }
+        Instant cutoff = clock.instant().minus(Duration.ofHours(ttlHours));
+        return persistencePort.findLatestByCanonicalUsername(canonicalUsername)
+                .filter(snapshot -> snapshot.scannedAt() != null && snapshot.scannedAt().isAfter(cutoff));
+    }
+
+    private GitUpskillSnapshot awaitFuture(CompletableFuture<GitUpskillSnapshot> future) {
+        try {
+            return future.join();
+        } catch (CompletionException ex) {
+            if (ex.getCause() instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (ex.getCause() instanceof Error error) {
+                throw error;
+            }
+            throw ex;
+        }
+    }
+
+    private GitUpskillSnapshot executeFreshScan(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
         long startNanos = System.nanoTime();
         Optional<GitUpskillSnapshot> previous = persistencePort.findLatestByCanonicalUsername(targetUsername.canonical());
 

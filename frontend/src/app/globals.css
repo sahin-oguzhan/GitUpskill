@@ -563,13 +563,45 @@
     .compare-step-enter,
     .compare-result-enter,
     .compare-bar-fill,
-    .compare-winner-pop {
+    .compare-winner-pop,
+    .scan-step-liquid-glass::after {
       animation: none;
     }
 
     .quest-card-sheen::after,
-    .quest-skeleton-card::after {
+    .quest-skeleton-card::after,
+    .scan-step-liquid-glass::after {
       display: none;
     }
   }
+}
+
+@keyframes scan-liquid-sweep {
+  0% {
+    transform: translateX(-100%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(100%) skewX(-18deg);
+  }
+}
+
+.scan-step-liquid-glass {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.scan-step-liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: -2px -20%;
+  width: 140%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 80%
+  );
+  animation: scan-liquid-sweep 1.9s ease-in-out infinite;
 }

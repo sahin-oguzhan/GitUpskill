@@ -34,6 +34,7 @@ export interface Dictionary {
     usernamePlaceholder: string;
     scan: string;
     scanning: string;
+    scanSteps: [string, string, string, string];
     invalidUsername: string;
     unexpectedError: string;
     retryAfter: (seconds: number) => string;
@@ -122,6 +123,9 @@ export interface Dictionary {
     inspectInTree: string;
     showMore: (remaining: number) => string;
     showLess: string;
+    completedToggle: (count: number) => string;
+    completedBadge: string;
+    completedReposCount: (count: number) => string;
   };
   card: {
     title: string;
@@ -280,6 +284,12 @@ const TR_DICT: Dictionary = {
     usernamePlaceholder: "github kullanıcı adı (giriş gerekmez)",
     scan: "Tara",
     scanning: "Taranıyor",
+    scanSteps: [
+      "GitHub profili ve açık depolar getiriliyor...",
+      "Bağımlılık ve teknoloji dosyaları taranıyor...",
+      "Yetenek ağacı, XP ve rütbe hesaplanıyor...",
+      "Boss görevleri ve geliştirici kartı hazırlanıyor...",
+    ],
     invalidUsername: "Geçersiz GitHub kullanıcı adı.",
     unexpectedError: "Tarama sırasında beklenmeyen bir hata oluştu.",
     retryAfter: (seconds) => ` (${seconds} sn sonra tekrar deneyin)`,
@@ -400,6 +410,9 @@ const TR_DICT: Dictionary = {
     inspectInTree: "Ağaçta Gör",
     showMore: (remaining) => `Tümünü Göster (+${remaining} Görev)`,
     showLess: "Daha Az Göster",
+    completedToggle: (count) => `Tamamlanan Görevler (${count})`,
+    completedBadge: "Tamamlandı",
+    completedReposCount: (count) => `${count} repoda doğrulandı`,
   },
   card: {
     title: "Geliştirici Kartı",
@@ -571,6 +584,12 @@ const EN_DICT: Dictionary = {
     usernamePlaceholder: "github username (no login required)",
     scan: "Scan",
     scanning: "Scanning",
+    scanSteps: [
+      "Fetching GitHub profile and public repositories...",
+      "Scanning dependency and manifest files...",
+      "Calculating skill tree, XP, and character rank...",
+      "Preparing boss quests and developer card...",
+    ],
     invalidUsername: "Invalid GitHub username.",
     unexpectedError: "An unexpected error occurred during scanning.",
     retryAfter: (seconds) => ` (retry in ${seconds}s)`,
@@ -691,6 +710,9 @@ const EN_DICT: Dictionary = {
     inspectInTree: "View in Tree",
     showMore: (remaining) => `Show All (+${remaining} Quests)`,
     showLess: "Show Less",
+    completedToggle: (count) => `Completed Quests (${count})`,
+    completedBadge: "Completed",
+    completedReposCount: (count) => `Verified in ${count} ${count === 1 ? "repo" : "repos"}`,
   },
   card: {
     title: "Developer Card",

@@ -1,7 +1,9 @@
 import path from "path";
 import type { NextConfig } from "next";
 
-const apiOrigin = process.env.NEXT_PUBLIC_API_URL?.trim() || "";
+const isDev = process.env.NODE_ENV !== "production";
+const apiOrigin =
+  process.env.NEXT_PUBLIC_API_URL?.trim() || (isDev ? "http://localhost:8080" : "");
 const connectSources = [
   "'self'",
   "https://api.github.com",
@@ -13,9 +15,13 @@ if (apiOrigin && apiOrigin.startsWith("http")) {
   connectSources.push(apiOrigin.replace(/\/+$/, ""));
 }
 
+const scriptSrc = isDev
+  ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+  : "script-src 'self' 'unsafe-inline'";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  scriptSrc,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://avatars.githubusercontent.com https://*.githubusercontent.com",
   "font-src 'self' data:",

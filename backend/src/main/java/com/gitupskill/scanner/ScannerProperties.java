@@ -11,6 +11,7 @@ public class ScannerProperties {
     private int maxFilesPerRepo = 12;
     private int maxFileBytes = 262_144;
     private int maxBossQuests = 5;
+    private int cacheTtlHours = 24;
     private String serverFallbackToken = "";
 
     public String getGithubApiBaseUri() {
@@ -59,6 +60,14 @@ public class ScannerProperties {
 
     public void setMaxBossQuests(int maxBossQuests) {
         this.maxBossQuests = maxBossQuests;
+    }
+
+    public int getCacheTtlHours() {
+        return cacheTtlHours;
+    }
+
+    public void setCacheTtlHours(int cacheTtlHours) {
+        this.cacheTtlHours = cacheTtlHours;
     }
 
     public String getServerFallbackToken() {

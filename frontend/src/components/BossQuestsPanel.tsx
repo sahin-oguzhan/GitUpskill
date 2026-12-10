@@ -4,6 +4,8 @@ import type { CSSProperties } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  CheckCircle2,
+  ChevronDown,
   ChevronsDown,
   ChevronUp,
   Flame,
@@ -11,7 +13,7 @@ import {
   Shield,
   Swords,
 } from "lucide-react";
-import type { BossQuest } from "@/lib/gitupskill-types";
+import type { BossQuest, EvaluatedSkillNode } from "@/lib/gitupskill-types";
 import {
   getLocalizedQuestBrief,
   getLocalizedQuestCriteria,
@@ -20,6 +22,7 @@ import {
 
 interface BossQuestsPanelProps {
   quests: BossQuest[];
+  nodes?: EvaluatedSkillNode[];
   onInspectNode: (skillId: string) => void;
 }
 
@@ -221,13 +224,24 @@ function QuestCard({
   );
 }
 
-export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps) {
+export function BossQuestsPanel({
+  quests,
+  nodes = [],
+  onInspectNode,
+}: BossQuestsPanelProps) {
   const { locale, t } = useI18n();
   const [revealedCards, setRevealedCards] = useState<Set<number>>(() => new Set());
   const [forceAllRevealed, setForceAllRevealed] = useState(false);
   const [resetEpoch, setResetEpoch] = useState(0);
+  const [showCompleted, setShowCompleted] = useState(false);
+
+  const completedNodes = useMemo(
+    () => nodes.filter((node) => node.status === "UNLOCKED"),
+    [nodes]
+  );
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const completedSectionRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const collapseGuardUntilRef = useRef(0);
   const lastScrollYRef = useRef(0);
@@ -321,16 +335,106 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
     };
   }, [quests.length, forceAllRevealed, listSignature, resetEpoch]);
 
+  const completedSection = completedNodes.length > 0 && (
+    <div ref={completedSectionRef} className="pt-2">
+      <button
+        type="button"
+        aria-expanded={showCompleted}
+        onClick={() => setShowCompleted((prev) => !prev)}
+        className="surface-paper tactile-press focus-ring flex w-full items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3 text-left transition-colors hover:bg-secondary/50"
+      >
+        <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground sm:text-sm">
+          <CheckCircle2
+            className="h-4 w-4 shrink-0 text-emerald-600"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          <span>{t.bossQuests.completedToggle(completedNodes.length)}</span>
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none ${
+            showCompleted ? "rotate-180" : ""
+          }`}
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      </button>
+
+      {showCompleted && (
+        <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {completedNodes.map((node) => {
+            const repoCount = new Set(
+              node.evidences.map((ev) => ev.repositoryName)
+            ).size;
+            return (
+              <article
+                key={node.id}
+                className="surface-paper flex flex-col justify-between rounded-2xl bg-card/85 p-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                      <CheckCircle2
+                        className="h-3.5 w-3.5"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>{t.bossQuests.completedBadge}</span>
+                    </span>
+                    <span className="tabular-nums font-mono text-xs font-semibold text-emerald-700">
+                      +{node.xp} XP
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display text-base font-bold text-foreground">
+                      {node.name}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {t.categories[node.category]}
+                    </p>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {t.bossQuests.completedReposCount(repoCount)}
+                  </p>
+                </div>
+
+                <div className="mt-5 flex items-center justify-end border-t border-border pt-3">
+                  <button
+                    type="button"
+                    onClick={() => onInspectNode(node.id)}
+                    className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border bg-[#F6F5F0] px-2.5 py-1 text-xs font-medium text-foreground hover:bg-secondary"
+                  >
+                    <span>{t.bossQuests.inspectInTree}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   if (quests.length === 0) {
     return (
-      <div className="surface-paper rounded-2xl bg-card p-10 text-center">
-        <p className="font-display text-base font-bold text-foreground">
-          {t.bossQuests.emptyTitle}
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t.bossQuests.emptyBody}
-        </p>
-      </div>
+      <section aria-label={t.bossQuests.heading} className="space-y-4">
+        <div className="surface-paper rounded-2xl bg-card p-10 text-center">
+          <p className="font-display text-base font-bold text-foreground">
+            {t.bossQuests.emptyTitle}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t.bossQuests.emptyBody}
+          </p>
+        </div>
+        {completedSection}
+      </section>
     );
   }
 
@@ -349,6 +453,32 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
       allExtra.add(i);
     }
     setRevealedCards(allExtra);
+
+    const lastCardEl = cardRefs.current.get(quests.length - 1);
+    if (lastCardEl) {
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setTimeout(() => {
+        lastCardEl.scrollIntoView({
+          behavior: prefersReduced ? "auto" : "smooth",
+          block: "end",
+        });
+      }, 60);
+    }
+  };
+
+  const handleJumpToCompleted = () => {
+    setShowCompleted(true);
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => {
+      completedSectionRef.current?.scrollIntoView({
+        behavior: prefersReduced ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 60);
   };
 
   const handleScrollToNextCard = () => {
@@ -504,9 +634,26 @@ export function BossQuestsPanel({ quests, onInspectNode }: BossQuestsPanelProps)
                 />
               </button>
             )}
+
+            {completedNodes.length > 0 && (
+              <button
+                type="button"
+                onClick={handleJumpToCompleted}
+                className="tactile-press focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-2.5 py-1.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-100/80"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+                <span>
+                  {locale === "en"
+                    ? `Completed (${completedNodes.length})`
+                    : `Tamamlananlar (${completedNodes.length})`}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       )}
+
+      {completedSection}
     </section>
   );
 }

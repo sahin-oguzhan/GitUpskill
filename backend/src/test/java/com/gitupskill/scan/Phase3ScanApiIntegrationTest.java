@@ -246,4 +246,37 @@ class Phase3ScanApiIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.title").value("GitHub API Rate Limit Reached"));
     }
+
+    @Test
+    void returnsCachedSnapshotWithin24HoursWithoutCallingGitHubAgain() throws Exception {
+        GitHubUsername target = GitHubUsername.parse("cached-dev");
+        when(gitHubRepoClient.listPublicRepositories(eq(target), isNull(), anyInt()))
+                .thenReturn(List.of(new GitHubRepoClient.GitHubRepoSummary("demo", "main", false, false)));
+        when(gitHubRepoClient.listRepositoryFiles(eq(target), eq("demo"), eq("main"), isNull()))
+                .thenReturn(List.of(new GitHubRepoClient.RepoTreeEntry("package.json", 120)));
+        when(gitHubRepoClient.fetchFileContent(eq(target), eq("demo"), eq("package.json"), isNull(), anyInt()))
+                .thenReturn(Optional.of("{\"dependencies\":{\"react\":\"19.0.0\"}}"));
+
+        mockMvc.perform(post("/api/v1/scans")
+                        .with(req -> {
+                            req.setRemoteAddr("198.51.100.20");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"githubUsername\":\"cached-dev\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canonicalUsername").value("cached-dev"));
+
+        mockMvc.perform(post("/api/v1/scans")
+                        .with(req -> {
+                            req.setRemoteAddr("198.51.100.21");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"githubUsername\":\"CACHED-DEV\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canonicalUsername").value("cached-dev"));
+
+        verify(gitHubRepoClient).listPublicRepositories(eq(target), isNull(), anyInt());
+    }
 }

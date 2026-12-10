@@ -40,6 +40,7 @@ import {
 } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
 import { useI18n } from "@/lib/i18n";
+import { ScanProgressSteps } from "@/components/ScanProgressSteps";
 import { SkillLogo } from "@/lib/skill-icons";
 import type {
   ActivityEntry,
@@ -679,7 +680,7 @@ export function GitUpskillWorkspace() {
             <form
               onSubmit={handleScanSubmit}
               noValidate
-              className="w-full max-w-md space-y-1.5 lg:shrink-0"
+              className="relative w-full max-w-md space-y-1.5 lg:shrink-0"
             >
               <label htmlFor="github-username-input" className="sr-only">
                 {t.hero.usernameLabel}
@@ -732,6 +733,7 @@ export function GitUpskillWorkspace() {
                   {inputError}
                 </p>
               )}
+              {isScanning && <ScanProgressSteps steps={t.hero.scanSteps} />}
             </form>
           </div>
 
@@ -933,7 +935,7 @@ export function GitUpskillWorkspace() {
         </section>
 
         {/* MAIN FOCUSED STAGE — Only 1 Primary View Active at a Time */}
-        <div className="pt-6">
+        <div className="pt-6 space-y-4">
           {!homeSnapshot &&
             activeTab !== "leaderboard" &&
             activeTab !== "compare" && (
@@ -1113,6 +1115,7 @@ export function GitUpskillWorkspace() {
           {homeSnapshot && activeTab === "quests" && (
             <BossQuestsPanel
               quests={homeSnapshot.bossQuests}
+              nodes={homeSnapshot.nodes}
               onInspectNode={handleJumpToNode}
             />
           )}

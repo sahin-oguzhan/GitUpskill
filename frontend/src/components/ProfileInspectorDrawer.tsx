@@ -359,13 +359,8 @@ export function ProfileInspectorDrawer({
           )}
         </div>
 
-        {/* Footer reminder + 1-click Compare with Self */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card/90 px-5 py-3 text-xs text-muted-foreground">
-          <span>
-            {locale === "en"
-              ? "Your own profile stays safe in the background."
-              : "Kendi profiliniz arka planda korunur."}
-          </span>
+        {/* Footer 1-click Compare with Self + Close */}
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card/90 px-5 py-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             {onCompareWithSelf && (
               <button

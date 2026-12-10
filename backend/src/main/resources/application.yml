@@ -111,6 +111,7 @@ app:
     max-files-per-repo: ${SCANNER_MAX_FILES_PER_REPO:12}
     max-file-bytes: ${SCANNER_MAX_FILE_BYTES:262144}
     max-boss-quests: ${SCANNER_MAX_BOSS_QUESTS:5}
+    cache-ttl-hours: ${SCANNER_CACHE_TTL_HOURS:24}
     server-fallback-token: ${GITHUB_API_TOKEN:}
 
 management:
