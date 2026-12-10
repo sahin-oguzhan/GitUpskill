@@ -256,6 +256,7 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
                 .pathSegment("repos", username.value(), repoName, "git", "trees", branch)
                 .queryParam("recursive", "1")
                 .build()
+                .encode()
                 .toUri();
 
         try {
@@ -313,7 +314,7 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         }
 
         try {
-            JsonNode root = buildGetRequest(builder.build().toUri(), optionalBearerToken)
+            JsonNode root = buildGetRequest(builder.build().encode().toUri(), optionalBearerToken)
                     .retrieve()
                     .body(JsonNode.class);
             if (root == null || !root.isObject()) {
