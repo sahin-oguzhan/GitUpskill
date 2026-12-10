@@ -98,6 +98,14 @@ export interface GitUpskillSnapshotResponse {
   nodes: EvaluatedSkillNode[];
   edges: SkillEdge[];
   bossQuests: BossQuest[];
+  breadthScore?: number;
+  depthScore?: number;
+  breadthXp?: number;
+  depthXp?: number;
+  impactXp?: number;
+  publicReposCount?: number;
+  totalStars?: number;
+  accountAgeYears?: number;
 }
 
 export interface ActivityEntry {
@@ -140,6 +148,10 @@ export interface LeaderboardEntry {
   totalNodesCount: number;
   scannedReposCount: number;
   lastScannedAt: string;
+  breadthScore?: number;
+  depthScore?: number;
+  publicReposCount?: number;
+  totalStars?: number;
 }
 
 export interface LeaderboardResponse {

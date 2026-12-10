@@ -147,9 +147,9 @@ class Phase3ScanApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.githubUsername").value("sahin-oguzhan"))
                 .andExpect(jsonPath("$.canonicalUsername").value("sahin-oguzhan"))
-                .andExpect(jsonPath("$.totalXp", greaterThan(3500)))
-                .andExpect(jsonPath("$.level", greaterThanOrEqualTo(9)))
-                .andExpect(jsonPath("$.characterRank.code").value("DIAMOND"))
+                .andExpect(jsonPath("$.totalXp", greaterThan(750)))
+                .andExpect(jsonPath("$.level", greaterThanOrEqualTo(2)))
+                .andExpect(jsonPath("$.characterRank.code").value("BRONZE"))
                 .andExpect(jsonPath("$.unlockedNodesCount", greaterThanOrEqualTo(12)))
                 .andExpect(jsonPath("$.scannedRepositories", hasSize(1)))
                 .andExpect(jsonPath("$.nodes", hasSize(31)))
@@ -164,7 +164,7 @@ class Phase3ScanApiIntegrationTest {
                         }))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canonicalUsername").value("sahin-oguzhan"))
-                .andExpect(jsonPath("$.characterRank.code").value("DIAMOND"));
+                .andExpect(jsonPath("$.characterRank.code").value("BRONZE"));
     }
 
     @Test

@@ -23,6 +23,20 @@ public interface GitHubRepoClient {
             String optionalBearerToken,
             int maxBytes);
 
+    default GitHubAccountMetrics fetchAccountMetrics(GitHubUsername username, String optionalBearerToken) {
+        return GitHubAccountMetrics.EMPTY;
+    }
+
+    record GitHubAccountMetrics(
+            int publicReposCount,
+            int originalNonForkReposCount,
+            long totalStars,
+            long totalForks,
+            int followersCount,
+            int accountAgeYears) {
+        public static final GitHubAccountMetrics EMPTY = new GitHubAccountMetrics(0, 0, 0, 0, 0, 0);
+    }
+
     record GitHubRepoSummary(
             String name,
             String defaultBranch,

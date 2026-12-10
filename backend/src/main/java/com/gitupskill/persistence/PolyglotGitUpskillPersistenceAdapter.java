@@ -53,7 +53,11 @@ public class PolyglotGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 snapshot.totalNodesCount(),
                 snapshot.scannedRepositories().size(),
                 savedDoc.getId(),
-                snapshot.scannedAt());
+                snapshot.scannedAt(),
+                snapshot.breadthScore(),
+                snapshot.depthScore(),
+                snapshot.publicReposCount(),
+                snapshot.totalStars());
 
         profileRepository.save(profile);
         return savedDoc.toDomain();
@@ -144,7 +148,11 @@ public class PolyglotGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 entity.getUnlockedNodesCount(),
                 entity.getTotalNodesCount(),
                 entity.getScannedReposCount(),
-                entity.getLastScannedAt());
+                entity.getLastScannedAt(),
+                entity.getBreadthScore(),
+                entity.getDepthScore(),
+                entity.getPublicReposCount() > 0 ? entity.getPublicReposCount() : entity.getScannedReposCount(),
+                entity.getTotalStars());
     }
 
     private static String normalizeSearch(String raw) {

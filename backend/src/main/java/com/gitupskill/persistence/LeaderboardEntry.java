@@ -17,5 +17,25 @@ public record LeaderboardEntry(
         int unlockedNodesCount,
         int totalNodesCount,
         int scannedReposCount,
-        Instant lastScannedAt) {
+        Instant lastScannedAt,
+        int breadthScore,
+        int depthScore,
+        int publicReposCount,
+        long totalStars) {
+
+    public LeaderboardEntry(
+            long rankPosition,
+            String githubUsername,
+            String canonicalUsername,
+            int totalXp,
+            int level,
+            CharacterRank characterRank,
+            int unlockedNodesCount,
+            int totalNodesCount,
+            int scannedReposCount,
+            Instant lastScannedAt) {
+        this(rankPosition, githubUsername, canonicalUsername, totalXp, level, characterRank,
+                unlockedNodesCount, totalNodesCount, scannedReposCount, lastScannedAt,
+                0, 0, scannedReposCount, 0L);
+    }
 }

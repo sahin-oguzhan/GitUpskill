@@ -582,7 +582,7 @@ export function ComparePanel({
                 </div>
 
                 <div
-                  className={`grid grid-cols-3 gap-2 rounded-xl border p-3 text-center ${
+                  className={`grid grid-cols-4 gap-2 rounded-xl border p-3 text-center ${
                     leftWins
                       ? "border-amber-200/85 bg-amber-50/45"
                       : "border-border bg-[#F6F5F0]"
@@ -610,15 +610,27 @@ export function ComparePanel({
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {t.leaderboard.tableHeaders.skills}
+                      {t.compare.breadthAxisLabel}
                     </p>
                     <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {leftSnapshot.unlockedNodesCount}/{leftSnapshot.totalNodesCount}
                     </p>
                   </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.compare.depthAxisLabel}
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                      {leftSnapshot.depthScore ?? 0}
+                      <span className="text-[10px] font-normal text-muted-foreground">/100</span>
+                    </p>
+                  </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground tabular-nums">
-                  {t.drawer.reposScanned(leftSnapshot.scannedRepositories.length)}
+                  {t.compare.reposSummary(
+                    leftSnapshot.publicReposCount ?? leftSnapshot.scannedRepositories.length,
+                    leftSnapshot.scannedRepositories.length
+                  )}
                 </p>
               </div>
             </div>
@@ -714,7 +726,7 @@ export function ComparePanel({
                 </div>
 
                 <div
-                  className={`grid grid-cols-3 gap-2 rounded-xl border p-3 text-center ${
+                  className={`grid grid-cols-4 gap-2 rounded-xl border p-3 text-center ${
                     rightWins
                       ? "border-amber-200/85 bg-amber-50/45"
                       : "border-border bg-[#F6F5F0]"
@@ -742,17 +754,103 @@ export function ComparePanel({
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      {t.leaderboard.tableHeaders.skills}
+                      {t.compare.breadthAxisLabel}
                     </p>
                     <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
                       {rightSnapshot.unlockedNodesCount}/{rightSnapshot.totalNodesCount}
                     </p>
                   </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      {t.compare.depthAxisLabel}
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-foreground">
+                      {rightSnapshot.depthScore ?? 0}
+                      <span className="text-[10px] font-normal text-muted-foreground">/100</span>
+                    </p>
+                  </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground tabular-nums">
-                  {t.drawer.reposScanned(rightSnapshot.scannedRepositories.length)}
+                  {t.compare.reposSummary(
+                    rightSnapshot.publicReposCount ?? rightSnapshot.scannedRepositories.length,
+                    rightSnapshot.scannedRepositories.length
+                  )}
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* XP Source Breakdown Comparison */}
+          <div className="surface-paper rounded-2xl bg-card p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-bold text-foreground">
+                {t.compare.xpSourceBreakdownTitle}
+              </h3>
+              <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <span className="font-mono">@{leftSnapshot.githubUsername}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-blue-600" />
+                  <span className="font-mono">@{rightSnapshot.githubUsername}</span>
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {[
+                {
+                  key: "breadth",
+                  label: t.compare.breadthXpLabel,
+                  leftVal: leftSnapshot.breadthXp ?? 0,
+                  rightVal: rightSnapshot.breadthXp ?? 0,
+                },
+                {
+                  key: "depth",
+                  label: t.compare.depthXpLabel,
+                  leftVal: leftSnapshot.depthXp ?? 0,
+                  rightVal: rightSnapshot.depthXp ?? 0,
+                },
+                {
+                  key: "impact",
+                  label: t.compare.impactXpLabel,
+                  leftVal: leftSnapshot.impactXp ?? 0,
+                  rightVal: rightSnapshot.impactXp ?? 0,
+                },
+              ].map((row) => {
+                const maxVal = Math.max(1, row.leftVal, row.rightVal);
+                return (
+                  <div
+                    key={row.key}
+                    className="rounded-xl border border-border/80 bg-[#F6F5F0] p-3 space-y-2"
+                  >
+                    <p className="text-xs font-semibold text-foreground">{row.label}</p>
+                    <div className="space-y-1.5 text-[11px] font-mono tabular-nums">
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground truncate">@{leftSnapshot.githubUsername}</span>
+                        <span className="font-bold text-emerald-700">{formatNumber(row.leftVal)} XP</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-emerald-600/85"
+                          style={{ width: `${Math.round((row.leftVal / maxVal) * 100)}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-muted-foreground truncate">@{rightSnapshot.githubUsername}</span>
+                        <span className="font-bold text-blue-700">{formatNumber(row.rightVal)} XP</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-blue-600/85"
+                          style={{ width: `${Math.round((row.rightVal / maxVal) * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 

@@ -106,7 +106,8 @@ app:
 
   scanner:
     github-api-base-uri: ${GITHUB_API_BASE_URI:https://api.github.com}
-    max-repos-per-scan: ${SCANNER_MAX_REPOS:15}
+    max-repos-per-scan: ${SCANNER_MAX_REPOS:18}
+    max-repos-per-scan-with-token: ${SCANNER_MAX_REPOS_WITH_TOKEN:48}
     max-files-per-repo: ${SCANNER_MAX_FILES_PER_REPO:12}
     max-file-bytes: ${SCANNER_MAX_FILE_BYTES:262144}
     max-boss-quests: ${SCANNER_MAX_BOSS_QUESTS:5}

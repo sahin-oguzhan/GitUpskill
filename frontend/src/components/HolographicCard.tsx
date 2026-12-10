@@ -552,7 +552,17 @@ export function HolographicCard({
                 </span>
                 <span aria-hidden="true" className="opacity-55">·</span>
                 <span className="tabular-nums">
-                  {snapshot.scannedRepositories.length}{" "}
+                  {locale === "en" ? "BRD" : "YET"} {snapshot.breadthScore ?? 0}
+                </span>
+                <span aria-hidden="true" className="opacity-55">·</span>
+                <span className="tabular-nums">
+                  {locale === "en" ? "DEP" : "DER"} {snapshot.depthScore ?? 0}
+                </span>
+                <span aria-hidden="true" className="opacity-55">·</span>
+                <span className="tabular-nums">
+                  {(snapshot.publicReposCount ?? 0) > snapshot.scannedRepositories.length
+                    ? `${snapshot.scannedRepositories.length}/${snapshot.publicReposCount}`
+                    : snapshot.scannedRepositories.length}{" "}
                   {locale === "en" ? "Repos" : "Depo"}
                 </span>
                 <span aria-hidden="true" className="opacity-55">·</span>

@@ -1,5 +1,6 @@
 package com.gitupskill.domain;
 
+import com.gitupskill.scanner.GitHubRepoClient.GitHubAccountMetrics;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,6 +33,10 @@ class XpCalculationAndBossQuestTest {
         assertThat(CharacterRank.fromLevel(10)).isEqualTo(CharacterRank.DIAMOND);
         assertThat(CharacterRank.fromLevel(11)).isEqualTo(CharacterRank.GRAND_ARCHITECT);
         assertThat(CharacterRank.fromLevel(14)).isEqualTo(CharacterRank.GRAND_ARCHITECT);
+        // Depth gates prevent high-XP generalists without sufficient engineering depth from reaching Diamond / Grand Architect
+        assertThat(CharacterRank.fromLevelAndDepth(10, 50)).isEqualTo(CharacterRank.PLATINUM);
+        assertThat(CharacterRank.fromLevelAndDepth(12, 65)).isEqualTo(CharacterRank.DIAMOND);
+        assertThat(CharacterRank.fromLevelAndDepth(12, 75)).isEqualTo(CharacterRank.GRAND_ARCHITECT);
     }
 
     @Test
@@ -111,8 +116,9 @@ class XpCalculationAndBossQuestTest {
 
         XpCalculationEngine.XpEvaluationResult specialistResult = xpEngine.evaluate(deepSignals);
         assertThat(specialistResult.unlockedNodesCount()).isEqualTo(7);
-        assertThat(specialistResult.characterRank()).isEqualTo(CharacterRank.GRAND_ARCHITECT);
-        assertThat(specialistResult.level()).isGreaterThanOrEqualTo(11);
+        assertThat(specialistResult.characterRank()).isIn(CharacterRank.SILVER, CharacterRank.GOLD, CharacterRank.PLATINUM);
+        assertThat(specialistResult.breadthScore()).isBetween(1, 100);
+        assertThat(specialistResult.depthScore()).isBetween(1, 100);
 
         // Shallow breadth farmer (12 low-mastery forked nodes, ~75 XP each -> no depth or track mastery bonuses)
         List<String> shallowSkills = List.of(
@@ -127,7 +133,74 @@ class XpCalculationAndBossQuestTest {
         XpCalculationEngine.XpEvaluationResult shallowResult = xpEngine.evaluate(shallowSignals);
         assertThat(shallowResult.unlockedNodesCount()).isEqualTo(12);
         assertThat(shallowResult.totalXp()).isLessThan(specialistResult.totalXp() / 3);
-        assertThat(shallowResult.characterRank()).isIn(CharacterRank.SILVER, CharacterRank.GOLD);
+        assertThat(shallowResult.characterRank()).isIn(CharacterRank.BRONZE, CharacterRank.SILVER);
+    }
+
+    @Test
+    void prolificOpenSourceAndZeroStarDeepEngineersOutrankJuniorFullStack() {
+        // 1) ~1 year dev with 4 repos touching 9 technologies -> capped in Silver (never passes Gold)
+        List<String> broadStack = List.of(
+                "typescript", "react", "nextjs", "tailwind-css",
+                "nodejs-backend", "postgresql", "docker", "github-actions", "automated-testing"
+        );
+        List<DetectedSkillSignal> silverSignals = new java.util.ArrayList<>();
+        for (int repoIdx = 1; repoIdx <= 4; repoIdx++) {
+            String repoName = "pet-proj-" + repoIdx;
+            for (String skillId : broadStack) {
+                silverSignals.add(new DetectedSkillSignal(
+                        skillId, repoName, "package.json", ArtifactType.PACKAGE_JSON, 220, 20, "repo " + repoIdx));
+            }
+        }
+        GitHubAccountMetrics silverMetrics = new GitHubAccountMetrics(4, 4, 2, 0, 3, 1);
+        XpCalculationEngine.XpEvaluationResult silverResult = xpEngine.evaluate(silverSignals, silverMetrics);
+        assertThat(silverResult.characterRank()).isEqualTo(CharacterRank.SILVER);
+
+        // 2) 2-4 year dev with 20 mature/tested repos (e.g. sahin-oguzhan profile) -> Platinum
+        List<DetectedSkillSignal> platinumSignals = new java.util.ArrayList<>();
+        for (int repoIdx = 1; repoIdx <= 20; repoIdx++) {
+            String repoName = "app-repo-" + repoIdx;
+            for (String skillId : broadStack) {
+                platinumSignals.add(new DetectedSkillSignal(
+                        skillId, repoName, "package.json", ArtifactType.PACKAGE_JSON, 240, 40, "mature repo"));
+            }
+        }
+        GitHubAccountMetrics platinumMetrics = new GitHubAccountMetrics(25, 22, 12, 3, 25, 2);
+        XpCalculationEngine.XpEvaluationResult platinumResult = xpEngine.evaluate(platinumSignals, platinumMetrics);
+        assertThat(platinumResult.characterRank()).isEqualTo(CharacterRank.PLATINUM);
+        assertThat(platinumResult.depthScore()).isLessThan(75);
+
+        // 3) Zero-star deep veteran with 85 mature/tested repos over 9 years -> Grand Architect (depth >= 75)
+        List<DetectedSkillSignal> zeroStarDeepSignals = new java.util.ArrayList<>();
+        for (int repoIdx = 1; repoIdx <= 25; repoIdx++) {
+            String repoName = "deep-service-" + repoIdx;
+            for (String skillId : broadStack) {
+                zeroStarDeepSignals.add(new DetectedSkillSignal(
+                        skillId, repoName, "src/main", ArtifactType.PACKAGE_JSON, 280, 90, "Mature 0-star repo"));
+            }
+        }
+        GitHubAccountMetrics zeroStarVeteranMetrics = new GitHubAccountMetrics(90, 85, 0, 0, 5, 9);
+        XpCalculationEngine.XpEvaluationResult zeroStarDeepResult = xpEngine.evaluate(
+                zeroStarDeepSignals, zeroStarVeteranMetrics);
+        assertThat(zeroStarDeepResult.characterRank()).isEqualTo(CharacterRank.GRAND_ARCHITECT);
+        assertThat(zeroStarDeepResult.depthScore()).isGreaterThanOrEqualTo(75);
+        assertThat(zeroStarDeepResult.totalXp()).isGreaterThan(platinumResult.totalXp());
+
+        // 4) Prolific open-source legend (e.g. sindresorhus): focused on 4 core skills, 1,100+ repos, 450k+ stars
+        List<String> ossFocus = List.of("typescript", "nodejs-backend", "automated-testing", "github-actions");
+        List<DetectedSkillSignal> ossSignals = new java.util.ArrayList<>();
+        for (int repoIdx = 1; repoIdx <= 25; repoIdx++) {
+            String repoName = "oss-pkg-" + repoIdx;
+            for (String skillId : ossFocus) {
+                ossSignals.add(new DetectedSkillSignal(
+                        skillId, repoName, "package.json", ArtifactType.PACKAGE_JSON, 420, 140, "High-impact OSS"));
+            }
+        }
+        GitHubAccountMetrics ossMetrics = new GitHubAccountMetrics(1100, 1050, 450_000, 45_000, 60_000, 14);
+        XpCalculationEngine.XpEvaluationResult ossResult = xpEngine.evaluate(ossSignals, ossMetrics);
+        assertThat(ossResult.characterRank()).isEqualTo(CharacterRank.GRAND_ARCHITECT);
+        assertThat(ossResult.depthScore()).isGreaterThanOrEqualTo(75);
+        assertThat(ossResult.totalXp()).isGreaterThan(20_000);
+        assertThat(ossResult.totalXp()).isGreaterThan(platinumResult.totalXp() * 3);
     }
 
     @Test

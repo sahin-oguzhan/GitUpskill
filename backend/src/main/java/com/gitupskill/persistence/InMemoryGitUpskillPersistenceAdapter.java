@@ -114,6 +114,10 @@ public class InMemoryGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 snapshot.unlockedNodesCount(),
                 snapshot.totalNodesCount(),
                 repoCount,
-                snapshot.scannedAt());
+                snapshot.scannedAt(),
+                snapshot.breadthScore(),
+                snapshot.depthScore(),
+                snapshot.publicReposCount() > 0 ? snapshot.publicReposCount() : repoCount,
+                snapshot.totalStars());
     }
 }

@@ -35,6 +35,14 @@ public class GitUpskillSnapshotDocument {
     private List<EvaluatedSkillNode> nodes;
     private List<SkillEdge> edges;
     private List<BossQuest> bossQuests;
+    private int breadthScore;
+    private int depthScore;
+    private int breadthXp;
+    private int depthXp;
+    private int impactXp;
+    private int publicReposCount;
+    private long totalStars;
+    private int accountAgeYears;
 
     public GitUpskillSnapshotDocument() {
     }
@@ -57,10 +65,19 @@ public class GitUpskillSnapshotDocument {
         doc.nodes = snapshot.nodes();
         doc.edges = snapshot.edges();
         doc.bossQuests = snapshot.bossQuests();
+        doc.breadthScore = snapshot.breadthScore();
+        doc.depthScore = snapshot.depthScore();
+        doc.breadthXp = snapshot.breadthXp();
+        doc.depthXp = snapshot.depthXp();
+        doc.impactXp = snapshot.impactXp();
+        doc.publicReposCount = snapshot.publicReposCount();
+        doc.totalStars = snapshot.totalStars();
+        doc.accountAgeYears = snapshot.accountAgeYears();
         return doc;
     }
 
     public GitUpskillSnapshot toDomain() {
+        List<String> repos = scannedRepositories != null ? scannedRepositories : List.of();
         return new GitUpskillSnapshot(
                 id,
                 githubUsername,
@@ -74,10 +91,18 @@ public class GitUpskillSnapshotDocument {
                 characterRank,
                 unlockedNodesCount,
                 totalNodesCount,
-                scannedRepositories != null ? scannedRepositories : List.of(),
+                repos,
                 nodes != null ? nodes : List.of(),
                 edges != null ? edges : List.of(),
-                bossQuests != null ? bossQuests : List.of());
+                bossQuests != null ? bossQuests : List.of(),
+                breadthScore,
+                depthScore,
+                breadthXp,
+                depthXp,
+                impactXp,
+                publicReposCount > 0 ? publicReposCount : repos.size(),
+                totalStars,
+                accountAgeYears);
     }
 
     public String getId() {

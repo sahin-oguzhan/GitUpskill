@@ -1,12 +1,13 @@
 package com.gitupskill.domain;
 
+import com.gitupskill.scanner.GitHubRepoClient.GitHubAccountMetrics;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
-import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -23,8 +24,9 @@ import java.util.Set;
 public class XpCalculationEngine {
 
     private static final double INFERRED_PREREQ_BASE_RATIO = 0.65;
-    private static final int MASTERY_FIVE_DEPTH_BONUS = 120;
-    private static final int TRACK_SPECIALIZATION_BONUS_PER_NODE = 220;
+    private static final double MASTERY_OVERFLOW_RATIO = 0.25;
+    private static final double MAX_SINGLE_REPO_NODE_RATIO = 0.60;
+    private static final int SUSTAINED_REPO_MIN_POINTS = 150;
 
     private final SkillTreeCatalog catalog;
 
@@ -33,11 +35,20 @@ public class XpCalculationEngine {
     }
 
     public XpEvaluationResult evaluate(List<DetectedSkillSignal> signals) {
+        return evaluate(signals, GitHubAccountMetrics.EMPTY);
+    }
+
+    public XpEvaluationResult evaluate(List<DetectedSkillSignal> signals, GitHubAccountMetrics accountMetrics) {
+        GitHubAccountMetrics metrics = accountMetrics == null ? GitHubAccountMetrics.EMPTY : accountMetrics;
         Map<String, List<DetectedSkillSignal>> signalsBySkill = new HashMap<>();
+        Map<String, Integer> pointsByRepo = new HashMap<>();
         if (signals != null) {
             for (DetectedSkillSignal signal : signals) {
                 if (signal != null && catalog.findById(signal.skillId()).isPresent()) {
                     signalsBySkill.computeIfAbsent(signal.skillId(), k -> new ArrayList<>()).add(signal);
+                    if (signal.repositoryName() != null && !signal.repositoryName().isBlank()) {
+                        pointsByRepo.merge(signal.repositoryName(), signal.totalPoints(), Integer::sum);
+                    }
                 }
             }
         }
@@ -71,24 +82,31 @@ public class XpCalculationEngine {
                     .toList();
 
             int accumulatedXp = 0;
+            int rawTotalBeforeCap = 0;
             List<SkillEvidence> evidences = new ArrayList<>();
+            int singleRepoCap = Math.max(1, (int) Math.round(def.maxXp() * MAX_SINGLE_REPO_NODE_RATIO));
             for (int i = 0; i < rankedRepoSignals.size(); i++) {
                 DetectedSkillSignal sig = rankedRepoSignals.get(i);
                 double multiplier = switch (i) {
                     case 0 -> 1.0;
                     case 1 -> 0.55;
-                    default -> 0.30;
+                    default -> 0.40;
                 };
                 int rawAward = (int) Math.round(sig.totalPoints() * multiplier);
+                rawTotalBeforeCap += rawAward;
                 int remainingCap = Math.max(0, def.maxXp() - accumulatedXp);
-                int awarded = Math.min(rawAward, remainingCap);
-                accumulatedXp += awarded;
+                int nodeContribution = Math.min(Math.min(rawAward, singleRepoCap), remainingCap);
+                accumulatedXp += nodeContribution;
+
+                int displayedXp = nodeContribution > 0
+                        ? nodeContribution
+                        : Math.max(1, (int) Math.round(rawAward * MASTERY_OVERFLOW_RATIO));
 
                 evidences.add(new SkillEvidence(
                         sig.repositoryName(),
                         sig.filePath(),
                         sig.artifactType(),
-                        awarded,
+                        displayedXp,
                         sig.evidenceSummary()));
             }
 
@@ -98,32 +116,49 @@ public class XpCalculationEngine {
             xpByNode.put(def.id(), new NodeXpAccumulator(accumulatedXp, List.copyOf(evidences)));
         }
 
-        // Second pass: evaluate DAG status (UNLOCKED / AVAILABLE / LOCKED), mastery, & depth bonuses
+        // Second pass: evaluate DAG status (UNLOCKED / AVAILABLE / LOCKED), mastery, & track coverage
         List<EvaluatedSkillNode> evaluatedNodes = new ArrayList<>();
-        int nodeXpSum = 0;
-        int masteryFiveCount = 0;
-        Map<SkillCategory, Integer> highMasteryByTrack = new EnumMap<>(SkillCategory.class);
+        int highMasteryCount = 0;
+        double effectiveBreadthNodes = 0.0;
+        Set<SkillCategory> unlockedTracks = EnumSet.noneOf(SkillCategory.class);
+        Set<String> testedRepos = new HashSet<>();
+        Set<String> ciRepos = new HashSet<>();
+        if (signals != null) {
+            for (DetectedSkillSignal sig : signals) {
+                if (sig == null || sig.repositoryName() == null || sig.repositoryName().isBlank()) {
+                    continue;
+                }
+                if ("automated-testing".equals(sig.skillId()) && sig.totalPoints() >= SUSTAINED_REPO_MIN_POINTS) {
+                    testedRepos.add(sig.repositoryName());
+                }
+                if ("github-actions".equals(sig.skillId()) && sig.totalPoints() >= SUSTAINED_REPO_MIN_POINTS) {
+                    ciRepos.add(sig.repositoryName());
+                }
+            }
+        }
 
         for (SkillNodeDefinition def : catalog.allNodes()) {
             NodeXpAccumulator acc = xpByNode.get(def.id());
             int xp = acc.xp();
-            nodeXpSum += xp;
+            int masteryLevel = computeMasteryLevel(xp, def.maxXp());
 
             NodeStatus status;
             if (unlockedIds.contains(def.id())) {
                 status = NodeStatus.UNLOCKED;
+                if (masteryLevel >= 2) {
+                    unlockedTracks.add(def.category());
+                    effectiveBreadthNodes += 1.0;
+                } else {
+                    effectiveBreadthNodes += 0.25;
+                }
             } else if (def.prerequisites().isEmpty() || unlockedIds.containsAll(def.prerequisites())) {
                 status = NodeStatus.AVAILABLE;
             } else {
                 status = NodeStatus.LOCKED;
             }
 
-            int masteryLevel = computeMasteryLevel(xp, def.maxXp());
             if (masteryLevel >= 4) {
-                highMasteryByTrack.merge(def.category(), 1, Integer::sum);
-            }
-            if (masteryLevel == 5) {
-                masteryFiveCount++;
+                highMasteryCount++;
             }
 
             evaluatedNodes.add(new EvaluatedSkillNode(
@@ -140,22 +175,54 @@ public class XpCalculationEngine {
                     acc.evidences()));
         }
 
-        // Depth-first bonuses: reward deep mastery (4-5) in a focused track rather than shallow breadth
-        int trackSpecializationBonus = 0;
-        for (int masteredInTrack : highMasteryByTrack.values()) {
-            if (masteredInTrack >= 2) {
-                trackSpecializationBonus += masteredInTrack * TRACK_SPECIALIZATION_BONUS_PER_NODE;
-            }
-        }
-        int depthMasteryBonus = masteryFiveCount * MASTERY_FIVE_DEPTH_BONUS;
-        int totalXp = nodeXpSum + trackSpecializationBonus + depthMasteryBonus;
+        // Axis 1: Competence Breadth (0-100) scaled against actual catalog size, capped <= 1,200 XP
+        double totalNodes = Math.max(1.0, catalog.allNodes().size());
+        double skillCoveragePts = Math.min(65.0, (effectiveBreadthNodes / totalNodes) * 65.0);
+        double trackCoveragePts = (unlockedTracks.size() / (double) SkillCategory.values().length) * 35.0;
+        int breadthScore = (int) Math.min(100, Math.round(skillCoveragePts + trackCoveragePts));
+        int breadthXp = (int) Math.round(breadthScore * 12.0);
+
+        // Axis 2: Engineering Depth & Impact (0-100)
+        long meaningfulRepoCount = pointsByRepo.values().stream()
+                .filter(pts -> pts >= SUSTAINED_REPO_MIN_POINTS)
+                .count();
+        int originalRepos = Math.max(metrics.originalNonForkReposCount(), (int) meaningfulRepoCount);
+
+        double repoVolumePts = Math.min(34.0,
+                13.5 * Math.log10(1.0 + originalRepos) + Math.min(15.0, meaningfulRepoCount) * 0.5);
+        double craftPts = Math.min(14.0, testedRepos.size() * 1.4)
+                + Math.min(8.0, ciRepos.size() * 1.0)
+                + Math.min(6.0, highMasteryCount * 0.75);
+        double tenurePts = Math.min(15.0, Math.max(0, metrics.accountAgeYears()) * 1.8);
+        double starIndependentDepth = Math.min(75.0, repoVolumePts + craftPts + tenurePts);
+
+        double impactPts = (metrics.totalStars() >= 10 ? Math.min(15.0, 3.0 * Math.log10(metrics.totalStars())) : 0.0)
+                + (metrics.totalForks() >= 5 ? Math.min(5.0, 1.1 * Math.log10(metrics.totalForks())) : 0.0)
+                + (metrics.followersCount() >= 10 ? Math.min(5.0, 1.1 * Math.log10(metrics.followersCount())) : 0.0);
+
+        int depthScore = (int) Math.min(100, Math.round(starIndependentDepth + impactPts));
+
+        // Convex star-independent engineering depth XP + optional logarithmic community impact XP
+        int engineeringDepthXp = (int) Math.round(2.05 * starIndependentDepth * starIndependentDepth);
+        int starImpactXp = metrics.totalStars() >= 10
+                ? (int) Math.round(350.0 * Math.pow(Math.log10(metrics.totalStars()), 1.85))
+                : 0;
+        int forkImpactXp = metrics.totalForks() >= 5
+                ? (int) Math.round(180.0 * Math.pow(Math.log10(metrics.totalForks()), 1.70))
+                : 0;
+        int followerImpactXp = metrics.followersCount() >= 10
+                ? (int) Math.round(200.0 * Math.pow(Math.log10(metrics.followersCount()), 1.60))
+                : 0;
+
+        int totalImpactXp = starImpactXp + forkImpactXp + followerImpactXp;
+        int totalXp = breadthXp + engineeringDepthXp + totalImpactXp;
 
         int level = computeLevel(totalXp);
         int currentFloor = xpRequiredForLevel(level);
         int nextLevelXp = xpRequiredForLevel(level + 1);
         int span = Math.max(1, nextLevelXp - currentFloor);
         int progressPercent = (int) Math.min(100, Math.round(((totalXp - currentFloor) * 100.0) / span));
-        CharacterRank rank = CharacterRank.fromLevel(level);
+        CharacterRank rank = CharacterRank.fromLevelAndDepth(level, depthScore);
 
         return new XpEvaluationResult(
                 totalXp,
@@ -166,7 +233,15 @@ public class XpCalculationEngine {
                 rank,
                 unlockedIds.size(),
                 evaluatedNodes.size(),
-                List.copyOf(evaluatedNodes));
+                List.copyOf(evaluatedNodes),
+                breadthScore,
+                depthScore,
+                breadthXp,
+                engineeringDepthXp,
+                totalImpactXp,
+                Math.max(metrics.publicReposCount(), (int) meaningfulRepoCount),
+                metrics.totalStars(),
+                metrics.accountAgeYears());
     }
 
     private void synthesizeInferredPrerequisites(Map<String, List<DetectedSkillSignal>> signalsBySkill) {
@@ -208,16 +283,16 @@ public class XpCalculationEngine {
     }
 
     /**
-     * Depth-calibrated quadratic XP threshold across 6 rank tiers:
-     * Bronze (L1=0, L2=160), Silver (L3=400, L4=720), Gold (L5=1120, L6=1600),
-     * Platinum (L7=2160, L8=2800), Diamond (L9=3520, L10=4320), Grand Architect (L11=5200+).
+     * 4-layer recalibrated quadratic XP threshold across 6 rank tiers:
+     * Bronze (L1=0, L2=390), Silver (L3=960, L4=1710), Gold (L5=2640, L6=3750),
+     * Platinum (L7=5040, L8=6510), Diamond (L9=8160, L10=9990), Grand Architect (L11=12000+).
      */
     public static int xpRequiredForLevel(int level) {
         if (level <= 1) {
             return 0;
         }
         int n = level - 1;
-        return (40 * n * n) + (120 * n);
+        return (90 * n * n) + (300 * n);
     }
 
     public static int computeLevel(int totalXp) {
@@ -261,6 +336,14 @@ public class XpCalculationEngine {
             CharacterRank characterRank,
             int unlockedNodesCount,
             int totalNodesCount,
-            List<EvaluatedSkillNode> nodes) {
+            List<EvaluatedSkillNode> nodes,
+            int breadthScore,
+            int depthScore,
+            int breadthXp,
+            int depthXp,
+            int impactXp,
+            int publicReposCount,
+            long totalStars,
+            int accountAgeYears) {
     }
 }

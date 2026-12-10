@@ -6,7 +6,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ScannerProperties {
 
     private String githubApiBaseUri = "https://api.github.com";
-    private int maxReposPerScan = 15;
+    private int maxReposPerScan = 18;
+    private int maxReposPerScanWithToken = 48;
     private int maxFilesPerRepo = 12;
     private int maxFileBytes = 262_144;
     private int maxBossQuests = 5;
@@ -26,6 +27,14 @@ public class ScannerProperties {
 
     public void setMaxReposPerScan(int maxReposPerScan) {
         this.maxReposPerScan = maxReposPerScan;
+    }
+
+    public int getMaxReposPerScanWithToken() {
+        return maxReposPerScanWithToken;
+    }
+
+    public void setMaxReposPerScanWithToken(int maxReposPerScanWithToken) {
+        this.maxReposPerScanWithToken = maxReposPerScanWithToken;
     }
 
     public int getMaxFilesPerRepo() {
