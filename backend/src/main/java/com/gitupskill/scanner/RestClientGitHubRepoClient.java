@@ -2,6 +2,8 @@ package com.gitupskill.scanner;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gitupskill.common.validation.GitHubUsername;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -31,6 +33,7 @@ import java.util.regex.Pattern;
 @Component
 public class RestClientGitHubRepoClient implements GitHubRepoClient {
 
+    private static final Logger log = LoggerFactory.getLogger(RestClientGitHubRepoClient.class);
     private static final Pattern SAFE_REPO_NAME = Pattern.compile("^[A-Za-z0-9._-]{1,100}$");
     private static final String GITHUB_ACCEPT = "application/vnd.github+json";
 
@@ -41,7 +44,7 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         this.properties = properties;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(3));
-        requestFactory.setReadTimeout(Duration.ofSeconds(8));
+        requestFactory.setReadTimeout(Duration.ofSeconds(12));
         this.restClient = restClientBuilder.requestFactory(requestFactory).build();
     }
 
@@ -277,13 +280,16 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
             return entries;
         } catch (HttpClientErrorException ex) {
             HttpStatusCode status = ex.getStatusCode();
-            if (status.value() == 404 || status.value() == 409) {
-                // Empty repository or missing branch -> safely skip
-                return List.of();
+            if (status.value() == 403 || status.value() == 429) {
+                throw translateClientError(ex, username.value());
             }
-            throw translateClientError(ex, username.value());
+            // Empty repository (409), missing branch (404), or unavailable repo -> safely skip
+            log.warn("Skipping repository tree repo={} status={}", repoName, status.value());
+            return List.of();
         } catch (Exception ex) {
-            throw new GitHubScanException("Failed to fetch repository tree from GitHub.", ex);
+            // Single-repository timeout or transient error should not abort the entire profile scan
+            log.warn("Skipping repository tree repo={} errorClass={}", repoName, ex.getClass().getSimpleName());
+            return List.of();
         }
     }
 

@@ -112,7 +112,7 @@ public class GlobalApiExceptionHandler {
     public ResponseEntity<ProblemDetail> handleGitHubScanFailure(
             GitHubRepoClient.GitHubScanException ex,
             HttpServletRequest request) {
-        log.warn("Upstream GitHub scan failure class={}", ex.getClass().getSimpleName());
+        log.warn("Upstream GitHub scan failure class={} message={}", ex.getClass().getSimpleName(), ex.getMessage());
         ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "GitHub Scan Unavailable",
                 "Unable to scan public GitHub repositories at this time.", request);
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(problem);
