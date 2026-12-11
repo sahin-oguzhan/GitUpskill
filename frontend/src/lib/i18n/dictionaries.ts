@@ -24,6 +24,8 @@ export interface Dictionary {
     openCard: string;
     lvlShort: string;
     languageLabel: string;
+    starCta: string;
+    starOnGithubAria: string;
   };
   hero: {
     heading: string;
@@ -273,6 +275,8 @@ const TR_DICT: Dictionary = {
     openCard: "Kartını aç",
     lvlShort: "Lvl",
     languageLabel: "Dil seçimi",
+    starCta: "Yıldız Ver",
+    starOnGithubAria: "GitUpskill GitHub deposuna yıldız ver (yeni sekmede açılır)",
   },
   hero: {
     heading: "GitHub repolarından canlı yetenek ağacı.",
@@ -574,6 +578,8 @@ const EN_DICT: Dictionary = {
     openCard: "Open your card",
     lvlShort: "Lvl",
     languageLabel: "Language selection",
+    starCta: "Star",
+    starOnGithubAria: "Star GitUpskill on GitHub (opens in a new tab)",
   },
   hero: {
     heading: "Live skill tree from GitHub repositories.",
