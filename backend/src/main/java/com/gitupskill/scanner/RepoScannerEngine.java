@@ -83,13 +83,21 @@ public class RepoScannerEngine {
     }
 
     public RepoScanOutput scanUserRepositories(GitHubUsername username, String optionalGitHubToken) {
-        GitHubRepoClient.GitHubAccountMetrics accountMetrics = repoClient.fetchAccountMetrics(
-                username, optionalGitHubToken);
         boolean hasToken = (optionalGitHubToken != null && !optionalGitHubToken.isBlank())
                 || (properties.getServerFallbackToken() != null && !properties.getServerFallbackToken().isBlank());
         int repoLimit = hasToken ? properties.getMaxReposPerScanWithToken() : properties.getMaxReposPerScan();
-        List<GitHubRepoClient.GitHubRepoSummary> repos = repoClient.listPublicRepositories(
+        GitHubRepoClient.ScanSeed scanSeed = repoClient.fetchScanSeed(
                 username, optionalGitHubToken, repoLimit);
+        GitHubRepoClient.GitHubAccountMetrics accountMetrics;
+        List<GitHubRepoClient.GitHubRepoSummary> repos;
+        if (scanSeed != null) {
+            accountMetrics = scanSeed.accountMetrics();
+            repos = scanSeed.repositories();
+        } else {
+            // Compatibility for mocked GitHubRepoClient instances that stub legacy methods directly
+            accountMetrics = repoClient.fetchAccountMetrics(username, optionalGitHubToken);
+            repos = repoClient.listPublicRepositories(username, optionalGitHubToken, repoLimit);
+        }
 
         List<String> scannedRepoNames = new ArrayList<>();
         List<DetectedSkillSignal> allSignals = new ArrayList<>();

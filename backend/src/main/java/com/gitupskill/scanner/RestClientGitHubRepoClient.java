@@ -49,6 +49,139 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
     }
 
     @Override
+    public ScanSeed fetchScanSeed(GitHubUsername username, String optionalBearerToken, int maxRepos) {
+        int clampedLimit = Math.max(1, Math.min(maxRepos, 100));
+        int publicRepos = 0;
+        int followers = 0;
+        int accountAgeYears = 0;
+        boolean userProfileLoaded = false;
+
+        try {
+            var userUri = UriComponentsBuilder.fromUriString(properties.getGithubApiBaseUri())
+                    .pathSegment("users", username.value())
+                    .build()
+                    .toUri();
+            JsonNode userNode = buildGetRequest(userUri, optionalBearerToken)
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (userNode != null && userNode.isObject()) {
+                userProfileLoaded = true;
+                publicRepos = Math.max(0, userNode.path("public_repos").asInt(0));
+                followers = Math.max(0, userNode.path("followers").asInt(0));
+                Instant createdAt = parseInstantOrNull(userNode.path("created_at").asText(""));
+                if (createdAt != null) {
+                    long days = Math.max(0, ChronoUnit.DAYS.between(createdAt, Instant.now()));
+                    accountAgeYears = (int) (days / 365L);
+                }
+            }
+        } catch (HttpClientErrorException ex) {
+            int status = ex.getStatusCode().value();
+            if (status == 404 || status == 403 || status == 429) {
+                throw translateClientError(ex, username.value());
+            }
+        } catch (Exception ignored) {
+            // Fall back to repository listing even if profile metrics endpoint timed out
+        }
+
+        if (userProfileLoaded && publicRepos == 0) {
+            return new ScanSeed(
+                    new GitHubAccountMetrics(0, 0, 0L, 0L, followers, accountAgeYears),
+                    List.of());
+        }
+
+        boolean hasToken = (optionalBearerToken != null && !optionalBearerToken.isBlank())
+                || (properties.getServerFallbackToken() != null && !properties.getServerFallbackToken().isBlank());
+        int maxPages = hasToken ? 15 : 2;
+
+        int originalCount = 0;
+        long totalStars = 0;
+        long totalForks = 0;
+        Map<String, GitHubRepoSummary> byName = new LinkedHashMap<>();
+
+        var firstPageUri = buildOwnerReposPageUri(username, 1);
+        JsonNode firstPageRoot;
+        try {
+            firstPageRoot = buildGetRequest(firstPageUri, optionalBearerToken)
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (HttpClientErrorException ex) {
+            throw translateClientError(ex, username.value());
+        } catch (Exception ex) {
+            throw new GitHubScanException("Failed to fetch public repositories from GitHub.", ex);
+        }
+
+        if (firstPageRoot == null || !firstPageRoot.isArray()) {
+            return new ScanSeed(
+                    new GitHubAccountMetrics(publicRepos, 0, 0L, 0L, followers, accountAgeYears),
+                    List.of());
+        }
+
+        int firstPageCount = 0;
+        for (JsonNode item : firstPageRoot) {
+            firstPageCount++;
+            boolean fork = item.path("fork").asBoolean(false);
+            boolean archived = item.path("archived").asBoolean(false);
+            if (!fork && !archived) {
+                originalCount++;
+                totalStars += Math.max(0L, item.path("stargazers_count").asLong(0L));
+                totalForks += Math.max(0L, item.path("forks_count").asLong(0L));
+            }
+            parseRepoSummary(item).ifPresent(repo -> byName.putIfAbsent(repo.name().toLowerCase(Locale.ROOT), repo));
+        }
+
+        if (firstPageCount >= 100) {
+            fetchTopStarredRepositories(username, optionalBearerToken, Math.min(clampedLimit, 30))
+                    .forEach(repo -> byName.putIfAbsent(repo.name().toLowerCase(Locale.ROOT), repo));
+
+            for (int page = 2; page <= maxPages; page++) {
+                try {
+                    JsonNode pageRoot = buildGetRequest(buildOwnerReposPageUri(username, page), optionalBearerToken)
+                            .retrieve()
+                            .body(JsonNode.class);
+                    if (pageRoot == null || !pageRoot.isArray() || pageRoot.isEmpty()) {
+                        break;
+                    }
+                    for (JsonNode item : pageRoot) {
+                        boolean fork = item.path("fork").asBoolean(false);
+                        boolean archived = item.path("archived").asBoolean(false);
+                        if (!fork && !archived) {
+                            originalCount++;
+                            totalStars += Math.max(0L, item.path("stargazers_count").asLong(0L));
+                            totalForks += Math.max(0L, item.path("forks_count").asLong(0L));
+                        }
+                    }
+                    if (pageRoot.size() < 100) {
+                        break;
+                    }
+                } catch (Exception ex) {
+                    break;
+                }
+            }
+        }
+
+        GitHubAccountMetrics metrics = new GitHubAccountMetrics(
+                publicRepos,
+                originalCount,
+                totalStars,
+                totalForks,
+                followers,
+                accountAgeYears);
+        List<GitHubRepoSummary> selectedRepos = selectBalancedRepositories(List.copyOf(byName.values()), clampedLimit);
+        return new ScanSeed(metrics, selectedRepos);
+    }
+
+    private java.net.URI buildOwnerReposPageUri(GitHubUsername username, int page) {
+        return UriComponentsBuilder.fromUriString(properties.getGithubApiBaseUri())
+                .pathSegment("users", username.value(), "repos")
+                .queryParam("type", "owner")
+                .queryParam("sort", "pushed")
+                .queryParam("per_page", 100)
+                .queryParam("page", page)
+                .build()
+                .toUri();
+    }
+
+    @Override
     public GitHubAccountMetrics fetchAccountMetrics(GitHubUsername username, String optionalBearerToken) {
         int publicRepos = 0;
         int followers = 0;
@@ -387,9 +520,56 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
             return new GitHubUserNotFoundException(username);
         }
         if (status == 403 || status == 429) {
+            HttpHeaders headers = ex.getResponseHeaders();
+            String remaining = headers != null ? headers.getFirst("X-RateLimit-Remaining") : null;
+            String retryAfterHeader = headers != null ? headers.getFirst(HttpHeaders.RETRY_AFTER) : null;
+            String resetHeader = headers != null ? headers.getFirst("X-RateLimit-Reset") : null;
+            String bodyLower = ex.getResponseBodyAsString().toLowerCase(Locale.ROOT);
+
+            boolean isRateLimit = status == 429
+                    || "0".equals(remaining)
+                    || retryAfterHeader != null
+                    || bodyLower.contains("rate limit");
+            if (!isRateLimit) {
+                return new GitHubScanException("GitHub API rejected request with status " + status, ex);
+            }
+
+            Long retryAfterSeconds = resolveRetryAfterSeconds(retryAfterHeader, resetHeader);
+            boolean secondaryLimit = retryAfterHeader != null
+                    || bodyLower.contains("secondary rate limit")
+                    || (status == 403 && !"0".equals(remaining));
             return new GitHubUpstreamRateLimitException(
-                    "GitHub API rate limit reached. Try again later or connect optional GitHub OAuth.");
+                    "GitHub API rate limit reached.",
+                    status,
+                    retryAfterSeconds,
+                    remaining,
+                    secondaryLimit);
         }
         return new GitHubScanException("GitHub API rejected request with status " + status, ex);
+    }
+
+    private static Long resolveRetryAfterSeconds(String retryAfterHeader, String resetHeader) {
+        if (retryAfterHeader != null && !retryAfterHeader.isBlank()) {
+            try {
+                long parsed = Long.parseLong(retryAfterHeader.trim());
+                if (parsed > 0) {
+                    return Math.min(parsed, 3600L);
+                }
+            } catch (NumberFormatException ignored) {
+                // Ignore non-numeric Retry-After date format
+            }
+        }
+        if (resetHeader != null && !resetHeader.isBlank()) {
+            try {
+                long resetEpoch = Long.parseLong(resetHeader.trim());
+                long delta = resetEpoch - Instant.now().getEpochSecond();
+                if (delta > 0) {
+                    return Math.min(delta, 3600L);
+                }
+            } catch (NumberFormatException ignored) {
+                // Ignore invalid reset epoch
+            }
+        }
+        return null;
     }
 }

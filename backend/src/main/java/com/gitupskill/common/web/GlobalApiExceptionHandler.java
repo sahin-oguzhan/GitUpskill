@@ -1,6 +1,7 @@
 package com.gitupskill.common.web;
 
 import com.gitupskill.scanner.GitHubRepoClient;
+import com.gitupskill.security.SecurityProperties;
 import com.gitupskill.security.ratelimit.RateLimitExceededException;
 import com.gitupskill.storage.CardStorageService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +31,12 @@ import java.util.List;
 public class GlobalApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalApiExceptionHandler.class);
+
+    private final SecurityProperties securityProperties;
+
+    public GlobalApiExceptionHandler(SecurityProperties securityProperties) {
+        this.securityProperties = securityProperties;
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleValidation(
@@ -103,9 +110,41 @@ public class GlobalApiExceptionHandler {
     public ResponseEntity<ProblemDetail> handleGitHubUpstreamRateLimit(
             GitHubRepoClient.GitHubUpstreamRateLimitException ex,
             HttpServletRequest request) {
-        ProblemDetail problem = problem(HttpStatus.TOO_MANY_REQUESTS, "GitHub API Rate Limit Reached",
-                "GitHub API rate limit reached. Try again later or connect optional GitHub OAuth.", request);
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(problem);
+        boolean oauthEnabled = securityProperties.getGithubOauth().isConfiguredAndEnabled();
+        Long retryAfterSeconds = ex.retryAfterSeconds();
+
+        log.warn("Upstream GitHub rate limit reached status={} remaining={} retryAfterSeconds={} secondary={} oauthEnabled={} path={}",
+                ex.statusCode(),
+                ex.remaining() != null ? ex.remaining() : "unknown",
+                retryAfterSeconds != null ? retryAfterSeconds : "unknown",
+                ex.secondaryLimit(),
+                oauthEnabled,
+                request.getRequestURI());
+
+        String detail = buildUpstreamRateLimitDetail(retryAfterSeconds, oauthEnabled);
+        ProblemDetail problem = problem(HttpStatus.TOO_MANY_REQUESTS, "GitHub API Rate Limit Reached", detail, request);
+
+        ResponseEntity.BodyBuilder responseBuilder = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS);
+        if (retryAfterSeconds != null && retryAfterSeconds > 0) {
+            problem.setProperty("retryAfterSeconds", retryAfterSeconds);
+            responseBuilder.header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
+        }
+        return responseBuilder.body(problem);
+    }
+
+    private static String buildUpstreamRateLimitDetail(Long retryAfterSeconds, boolean oauthEnabled) {
+        String waitHint;
+        if (retryAfterSeconds != null && retryAfterSeconds >= 60) {
+            long minutes = Math.max(1L, (retryAfterSeconds + 59L) / 60L);
+            waitHint = "Try again in about " + minutes + (minutes == 1 ? " minute" : " minutes");
+        } else if (retryAfterSeconds != null && retryAfterSeconds > 0) {
+            waitHint = "Try again in " + retryAfterSeconds + (retryAfterSeconds == 1 ? " second" : " seconds");
+        } else {
+            waitHint = "Try again later";
+        }
+        return oauthEnabled
+                ? "GitHub API rate limit reached. " + waitHint + " or connect optional GitHub OAuth."
+                : "GitHub API rate limit reached. " + waitHint + ".";
     }
 
     @ExceptionHandler(GitHubRepoClient.GitHubScanException.class)
