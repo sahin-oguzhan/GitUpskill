@@ -392,6 +392,7 @@ export function GitUpskillWorkspace({
 
   useEffect(() => {
     const onPopState = () => {
+      setInspectedProfile(null);
       const path = window.location.pathname;
       const params = new URLSearchParams(window.location.search);
 
@@ -608,7 +609,7 @@ export function GitUpskillWorkspace({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-background text-foreground">
       {/* Skip-to-content link */}
       <a
         href="#main-content"
@@ -801,7 +802,7 @@ export function GitUpskillWorkspace({
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6">
+      <main id="main-content" className="mx-auto w-full min-w-0 max-w-6xl overflow-x-clip px-4 pb-16 pt-7 sm:px-6">
         {/* COMPACT TOP COMMAND BAR — 3 Seconds to Understand, Zero Clutter */}
         <section aria-labelledby="hero-heading" className="space-y-5">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">

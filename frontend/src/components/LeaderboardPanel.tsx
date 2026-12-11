@@ -363,15 +363,15 @@ export function LeaderboardPanel({
     : null;
 
   return (
-    <section aria-label={t.leaderboard.heading} className="space-y-5">
+    <section aria-label={t.leaderboard.heading} className="w-full min-w-0 max-w-full space-y-5">
       {/* Top Control Bar: Rank Filters + Username Search + Temporary A/B Inspection Mode Preview */}
-      <div className="surface-paper rounded-2xl bg-card p-4 space-y-3.5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Rank Filter Chips — Horizontally scrollable on phones */}
+      <div className="surface-paper w-full min-w-0 max-w-full overflow-hidden rounded-2xl bg-card p-4 space-y-3.5">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Rank Filter Chips — Wrap cleanly on phones to prevent horizontal overflow */}
           <div
             role="group"
             aria-label={t.leaderboard.filterGroupAria}
-            className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+            className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5"
           >
             {RANK_FILTERS.map((filter) => {
               const isSelected = rankFilter === filter.value;
@@ -402,8 +402,8 @@ export function LeaderboardPanel({
           </div>
 
           {/* Search Box + Refresh */}
-          <div className="flex items-center gap-2 lg:shrink-0">
-            <form onSubmit={handleSearchSubmit} className="relative flex-1 lg:w-64">
+          <div className="flex min-w-0 items-center gap-2 lg:shrink-0">
+            <form onSubmit={handleSearchSubmit} className="relative min-w-0 flex-1 lg:w-64">
               <label htmlFor="leaderboard-search-input" className="sr-only">
                 {t.leaderboard.searchPlaceholder}
               </label>
@@ -421,7 +421,7 @@ export function LeaderboardPanel({
                 spellCheck={false}
                 autoComplete="off"
                 aria-invalid={Boolean(searchValidationError)}
-                className="min-h-[36px] w-full rounded-xl border border-input bg-[#F6F5F0] pl-8 pr-8 text-xs text-foreground placeholder:text-muted-foreground/75 focus:border-emerald-600 focus:bg-card focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
+                className="min-h-[36px] w-full rounded-xl border border-input bg-[#F6F5F0] pl-8 pr-8 text-base text-foreground placeholder:text-muted-foreground/75 focus:border-emerald-600 focus:bg-card focus:outline-none focus:ring-2 focus:ring-emerald-600/15 sm:text-xs"
               />
               {searchInput && (
                 <button
@@ -819,21 +819,21 @@ export function LeaderboardPanel({
 
       {/* Full Ranked Table + Pagination */}
       {!isLoading && !errorMessage && entries.length > 0 && (
-        <div className="surface-paper overflow-hidden rounded-2xl bg-card">
-          <div className="overflow-x-auto">
+        <div className="surface-paper w-full min-w-0 max-w-full overflow-hidden rounded-2xl bg-card">
+          <div className="w-full max-w-full overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-border bg-[#F6F5F0]/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th scope="col" className="w-16 px-4 py-3">
+                  <th scope="col" className="w-12 px-2.5 py-3 sm:w-16 sm:px-4">
                     {t.leaderboard.tableHeaders.rank}
                   </th>
-                  <th scope="col" className="px-4 py-3">
+                  <th scope="col" className="px-2.5 py-3 sm:px-4">
                     {t.leaderboard.tableHeaders.developer}
                   </th>
-                  <th scope="col" className="px-4 py-3">
+                  <th scope="col" className="hidden px-4 py-3 sm:table-cell">
                     {t.leaderboard.tableHeaders.tier}
                   </th>
-                  <th scope="col" className="px-3 py-3 text-right">
+                  <th scope="col" className="hidden px-3 py-3 text-right sm:table-cell">
                     Lv.
                   </th>
                   <th scope="col" className="hidden px-4 py-3 sm:table-cell">
@@ -877,7 +877,7 @@ export function LeaderboardPanel({
                         isCurrentUser ? "bg-emerald-50/45" : ""
                       }`}
                     >
-                      <td className="px-4 py-3 font-mono font-bold tabular-nums">
+                      <td className="px-2.5 py-3 font-mono font-bold tabular-nums sm:px-4">
                         {isTopThree ? (
                           <span
                             className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-[11px] ${getNeutralRankBadgeClass(
@@ -891,8 +891,8 @@ export function LeaderboardPanel({
                         )}
                       </td>
 
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
+                      <td className="px-2.5 py-3 sm:px-4">
+                        <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                           {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
                           <img
                             src={getGitHubAvatarUrl(entry.githubUsername, 64)}
@@ -902,20 +902,31 @@ export function LeaderboardPanel({
                             referrerPolicy="no-referrer"
                             className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-black/10"
                           />
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="truncate font-mono text-xs font-semibold text-foreground group-hover:text-emerald-700 transition-colors">
-                              @{entry.githubUsername}
-                            </span>
-                            {isCurrentUser && (
-                              <span className="rounded bg-emerald-100/90 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
-                                {t.leaderboard.youBadge}
+                          <div className="min-w-0">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="max-w-[130px] truncate font-mono text-xs font-semibold text-foreground transition-colors group-hover:text-emerald-700 sm:max-w-none">
+                                @{entry.githubUsername}
                               </span>
-                            )}
+                              {isCurrentUser && (
+                                <span className="shrink-0 rounded bg-emerald-100/90 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                  {t.leaderboard.youBadge}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground tabular-nums sm:hidden">
+                              <span>Lv. {entry.level}</span>
+                              <span>·</span>
+                              <span className="truncate">
+                                {locale === "en"
+                                  ? entry.characterRank.titleEn
+                                  : entry.characterRank.titleTr}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </td>
 
-                      <td className="px-4 py-3">
+                      <td className="hidden px-4 py-3 sm:table-cell">
                         <span
                           className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium ${rankBadge.badge}`}
                         >
@@ -931,7 +942,7 @@ export function LeaderboardPanel({
                         </span>
                       </td>
 
-                      <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-foreground">
+                      <td className="hidden px-3 py-3 text-right font-mono font-semibold tabular-nums text-foreground sm:table-cell">
                         {entry.level}
                       </td>
 
@@ -968,7 +979,7 @@ export function LeaderboardPanel({
                         {entry.publicReposCount ?? entry.scannedReposCount}
                       </td>
 
-                      <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular-nums text-foreground">
+                      <td className="px-2.5 py-3 text-right font-mono text-xs font-bold tabular-nums text-foreground sm:px-4">
                         {formatNumber(entry.totalXp)}
                       </td>
 
@@ -976,7 +987,7 @@ export function LeaderboardPanel({
                         {formatLastScanned(entry.lastScannedAt, locale)}
                       </td>
 
-                      <td className="px-3 py-3 text-right">
+                      <td className="px-2 py-3 text-right sm:px-3">
                         <button
                           type="button"
                           onClick={(e) => {

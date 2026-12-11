@@ -39,6 +39,7 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -50,6 +51,7 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
   }
 }
 
@@ -224,7 +226,13 @@
   }
 
   .drawer-panel-enter {
-    animation: drawer-slide-in 280ms var(--ease-drawer) both;
+    animation: drawer-slide-in-mobile 240ms var(--ease-drawer) both;
+  }
+
+  @media (min-width: 640px) {
+    .drawer-panel-enter {
+      animation: drawer-slide-in 280ms var(--ease-drawer) both;
+    }
   }
 
   /* Two-developer Compare analysis intro & smooth result reveal */
@@ -446,6 +454,17 @@
     }
     to {
       opacity: 1;
+    }
+  }
+
+  @keyframes drawer-slide-in-mobile {
+    from {
+      opacity: 0.4;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 

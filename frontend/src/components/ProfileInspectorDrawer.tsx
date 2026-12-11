@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CheckCircle2,
   Cpu,
@@ -55,21 +56,27 @@ export function ProfileInspectorDrawer({
 
   useEffect(() => {
     if (!snapshot) return;
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
       }
     };
     const prevOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [snapshot, onClose]);
 
-  if (!snapshot) return null;
+  if (!snapshot || typeof document === "undefined") return null;
 
   const titles = evaluateDeveloperTitles(snapshot);
   const defaultTitleId = getDefaultDeveloperTitleId(snapshot);
@@ -103,12 +110,12 @@ export function ProfileInspectorDrawer({
       ? Math.round((snapshot.unlockedNodesCount / snapshot.totalNodesCount) * 100)
       : 0;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="inspector-drawer-title"
-      className="fixed inset-0 z-50 flex justify-end"
+      className="fixed inset-0 z-50 flex justify-end overflow-hidden overscroll-none"
     >
       {/* Translucent Backdrop */}
       <div
@@ -118,9 +125,9 @@ export function ProfileInspectorDrawer({
       />
 
       {/* Slide-Over Panel */}
-      <aside className="drawer-panel-enter relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-border bg-background shadow-2xl">
+      <aside className="drawer-panel-enter relative z-10 flex h-full max-h-[100dvh] w-full min-w-0 max-w-full flex-col overflow-hidden bg-background shadow-2xl sm:max-w-2xl sm:border-l sm:border-border">
         {/* Sticky Drawer Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-card/95 px-5 py-4 backdrop-blur-sm">
+        <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 py-3.5 backdrop-blur-sm sm:px-5 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- GitHub avatar */}
             <img
@@ -184,7 +191,7 @@ export function ProfileInspectorDrawer({
         </div>
 
         {/* Sub-navigation: Card vs Skills */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/60 px-5 py-2.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card/60 px-4 py-2.5 sm:px-5">
           <div role="tablist" aria-label={t.tabs.viewsAria} className="inline-flex gap-1">
             <button
               type="button"
@@ -218,7 +225,7 @@ export function ProfileInspectorDrawer({
         </div>
 
         {/* Scrollable Drawer Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-5">
+        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 space-y-5 sm:p-5">
           {drawerView === "card" ? (
             <div className="space-y-4">
               <HolographicCard
@@ -277,9 +284,9 @@ export function ProfileInspectorDrawer({
                   return (
                     <div
                       key={cat}
-                      className="surface-paper rounded-2xl bg-card p-4 space-y-3"
+                      className="surface-paper min-w-0 overflow-hidden rounded-2xl bg-card p-3.5 space-y-3 sm:p-4"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <h3 className="font-display text-xs font-bold uppercase tracking-wider text-muted-foreground">
                           {t.categories[cat]}
                         </h3>
@@ -296,7 +303,7 @@ export function ProfileInspectorDrawer({
                           return (
                             <div
                               key={node.id}
-                              className="rounded-xl border border-border bg-[#F6F5F0] p-3 space-y-2"
+                              className="min-w-0 overflow-hidden rounded-xl border border-border bg-[#F6F5F0] p-3 space-y-2"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex min-w-0 items-center gap-2">
@@ -360,8 +367,8 @@ export function ProfileInspectorDrawer({
         </div>
 
         {/* Footer 1-click Compare with Self + Close */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card/90 px-5 py-3 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-card/90 px-4 py-3 text-xs text-muted-foreground sm:px-5">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {onCompareWithSelf && (
               <button
                 type="button"
@@ -382,6 +389,7 @@ export function ProfileInspectorDrawer({
           </div>
         </div>
       </aside>
-    </div>
+    </div>,
+    document.body
   );
 }

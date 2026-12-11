@@ -352,7 +352,7 @@ export function ComparePanel({
                 autoComplete="off"
                 placeholder={t.compare.searchPlaceholder}
                 aria-invalid={Boolean(inputError)}
-                className="min-h-[34px] w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none sm:text-sm"
+                className="min-h-[34px] w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground/75 focus:outline-none sm:text-sm"
               />
               {rightSnapshot && (
                 <button
