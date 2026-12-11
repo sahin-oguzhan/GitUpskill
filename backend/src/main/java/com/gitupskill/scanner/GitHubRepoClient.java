@@ -27,6 +27,17 @@ public interface GitHubRepoClient {
         return GitHubAccountMetrics.EMPTY;
     }
 
+    default ScanSeed fetchScanSeed(GitHubUsername username, String optionalBearerToken, int maxRepos) {
+        GitHubAccountMetrics metrics = fetchAccountMetrics(username, optionalBearerToken);
+        List<GitHubRepoSummary> repos = listPublicRepositories(username, optionalBearerToken, maxRepos);
+        return new ScanSeed(metrics, repos);
+    }
+
+    record ScanSeed(
+            GitHubAccountMetrics accountMetrics,
+            List<GitHubRepoSummary> repositories) {
+    }
+
     record GitHubAccountMetrics(
             int publicReposCount,
             int originalNonForkReposCount,
@@ -60,8 +71,42 @@ public interface GitHubRepoClient {
     }
 
     final class GitHubUpstreamRateLimitException extends RuntimeException {
+        private final int statusCode;
+        private final Long retryAfterSeconds;
+        private final String remaining;
+        private final boolean secondaryLimit;
+
         public GitHubUpstreamRateLimitException(String message) {
+            this(message, 429, null, null, false);
+        }
+
+        public GitHubUpstreamRateLimitException(
+                String message,
+                int statusCode,
+                Long retryAfterSeconds,
+                String remaining,
+                boolean secondaryLimit) {
             super(message);
+            this.statusCode = statusCode;
+            this.retryAfterSeconds = retryAfterSeconds;
+            this.remaining = remaining;
+            this.secondaryLimit = secondaryLimit;
+        }
+
+        public int statusCode() {
+            return statusCode;
+        }
+
+        public Long retryAfterSeconds() {
+            return retryAfterSeconds;
+        }
+
+        public String remaining() {
+            return remaining;
+        }
+
+        public boolean secondaryLimit() {
+            return secondaryLimit;
         }
     }
 

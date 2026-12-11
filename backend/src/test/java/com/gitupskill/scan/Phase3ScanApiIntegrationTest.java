@@ -34,6 +34,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -234,7 +235,8 @@ class Phase3ScanApiIntegrationTest {
 
         GitHubUsername rateLimited = GitHubUsername.parse("busy-user");
         when(gitHubRepoClient.listPublicRepositories(eq(rateLimited), isNull(), anyInt()))
-                .thenThrow(new GitHubRepoClient.GitHubUpstreamRateLimitException("rate limit"));
+                .thenThrow(new GitHubRepoClient.GitHubUpstreamRateLimitException(
+                        "rate limit", 429, 120L, "0", false));
 
         mockMvc.perform(post("/api/v1/scans")
                         .with(req -> {
@@ -244,7 +246,10 @@ class Phase3ScanApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"githubUsername\":\"busy-user\"}"))
                 .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.title").value("GitHub API Rate Limit Reached"));
+                .andExpect(header().string("Retry-After", "120"))
+                .andExpect(jsonPath("$.title").value("GitHub API Rate Limit Reached"))
+                .andExpect(jsonPath("$.retryAfterSeconds").value(120))
+                .andExpect(jsonPath("$.detail").value("GitHub API rate limit reached. Try again in about 2 minutes."));
     }
 
     @Test
