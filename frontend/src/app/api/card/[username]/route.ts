@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resvg } from "@resvg/resvg-js";
 import { fetchGitHubAvatarDataUri } from "@/lib/avatar-fetcher";
 import { loadCardChassisDataUri } from "@/lib/card-chassis";
+import { resolveCardFontFiles } from "@/lib/card-fonts";
 import { generateDeveloperCardSvg } from "@/lib/card-svg";
 import { resolveEarnedTitle } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
@@ -94,7 +95,8 @@ export async function GET(
   if (formatParam === "svg") {
     const headers: Record<string, string> = {
       "Content-Type": "image/svg+xml; charset=utf-8",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Content-Security-Policy":
+        "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "public, max-age=300, s-maxage=600",
     };
@@ -104,11 +106,15 @@ export async function GET(
     return new NextResponse(svg, { status: 200, headers });
   }
 
+  const fontFiles = resolveCardFontFiles();
   const resvg = new Resvg(svg, {
     fitTo: { mode: "width", value: 1200 },
     font: {
-      loadSystemFonts: true,
-      defaultFontFamily: "sans-serif",
+      fontFiles,
+      loadSystemFonts: fontFiles.length === 0,
+      defaultFontFamily: "DejaVu Sans",
+      sansSerifFamily: "DejaVu Sans",
+      monospaceFamily: "DejaVu Sans Mono",
     },
   });
   const pngBuffer = resvg.render().asPng();
