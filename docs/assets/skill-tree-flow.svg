@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 164" width="100%" height="auto" role="img" aria-label="GitUpskill Calisma Akisi">
+  <style>
+    .box { fill: #fcfbf8; stroke: #dedcd5; stroke-width: 1.3; }
+    .step { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; fill: #0d9488; }
+    .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; font-weight: 700; fill: #181a1f; }
+    .desc { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; fill: #5d6470; }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; fill: #181a1f; }
+    .track { stroke: #dedcd5; stroke-width: 1.5; }
+    .pulse { stroke: #0d9488; stroke-width: 1.8; stroke-dasharray: 4 8; stroke-linecap: round; animation: dash 2.4s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -24; } }
+  </style>
+
+  <!-- Connectors -->
+  <line x1="316" y1="82" x2="364" y2="82" class="track"/>
+  <line x1="316" y1="82" x2="364" y2="82" class="pulse"/>
+  <line x1="676" y1="82" x2="724" y2="82" class="track"/>
+  <line x1="676" y1="82" x2="724" y2="82" class="pulse"/>
+
+  <!-- Step 1 -->
+  <g transform="translate(8, 12)">
+    <rect width="308" height="140" rx="12" class="box"/>
+    <text x="20" y="30" class="step">01 / PROFİL</text>
+    <text x="20" y="56" class="title">Kullanıcı Adını Gir</text>
+    <text x="20" y="80" class="desc">Oturum açmadan herhangi bir açık</text>
+    <text x="20" y="98" class="desc">GitHub profilini taramaya başla.</text>
+    <text x="20" y="122" class="code">gitupskill.vercel.app/u/kullanici</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(364, 12)">
+    <rect width="312" height="140" rx="12" class="box"/>
+    <text x="20" y="30" class="step">02 / ANALİZ</text>
+    <text x="20" y="56" class="title">Kod Derinliğini Çözümle</text>
+    <text x="20" y="80" class="desc">pom.xml, package.json, Docker, K8s</text>
+    <text x="20" y="98" class="desc">ve Terraform dosyaları doğrulanır.</text>
+    <text x="20" y="122" class="code">Breadth × Depth XP Engine</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(724, 12)">
+    <rect width="308" height="140" rx="12" class="box"/>
+    <text x="20" y="30" class="step">03 / ÇIKTI</text>
+    <text x="20" y="56" class="title">Kartını &amp; Görevlerini Al</text>
+    <text x="20" y="80" class="desc">CPU kartını profiline ekle, Boss</text>
+    <text x="20" y="98" class="desc">Quest'lerle eksiklerini kapat.</text>
+    <text x="20" y="122" class="code">/api/card/[username] · /compare</text>
+  </g>
+</svg>

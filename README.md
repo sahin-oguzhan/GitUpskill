@@ -1,144 +1,245 @@
-# GitUpskill
+<div align="center">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-zinc.svg)](./LICENSE)
-[![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](./backend/pom.xml)
-[![Spring Boot 3.4](https://img.shields.io/badge/Spring%20Boot-3.4-6DB33F.svg)](./backend/pom.xml)
-[![Next.js 15](https://img.shields.io/badge/Next.js-15-black.svg)](./frontend/package.json)
-[![Kafka KRaft](https://img.shields.io/badge/Apache%20Kafka-KRaft-231F20.svg)](./infra/docker-compose.yml)
+<a href="https://gitupskill.vercel.app">
+  <img src="./docs/assets/hero-banner.svg" alt="GitUpskill — GitHub Yetkinlik Ağacı ve CPU Geliştirici Kartı" width="100%" />
+</a>
 
-**GitUpskill**, yetkinlik haritalarını, teknoloji yollarını ve öğrenme düğümlerini (nodes) etkileşimli graf yapıları üzerinde modelleyen, olay güdümlü (event-driven) ve bulut-yerel (cloud-native) açık kaynaklı bir platformdur.
+<br />
+<br />
+
+<p>
+  <a href="https://gitupskill.vercel.app"><strong>🚀 Canlı Uygulamayı Dene (gitupskill.vercel.app)</strong></a>
+</p>
+
+<p>
+  <a href="#-6-aşamalı-cpu-geliştirici-kartları">CPU Kartları</a> •
+  <a href="#-öne-çıkan-özellikler">Özellikler</a> •
+  <a href="#%EF%B8%8F-nasıl-çalışır">Nasıl Çalışır?</a> •
+  <a href="#-github-profiline-ekle">README Kartı</a> •
+  <a href="#-hızlı-başlangıç">Kurulum</a>
+</p>
+
+<p>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-zinc.svg?style=flat-square" alt="MIT Lisansı" /></a>
+  <a href="./backend/pom.xml"><img src="https://img.shields.io/badge/Java-21-orange.svg?style=flat-square&logo=openjdk&logoColor=white" alt="Java 21" /></a>
+  <a href="./backend/pom.xml"><img src="https://img.shields.io/badge/Spring%20Boot-3.4-6DB33F.svg?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.4" /></a>
+  <a href="./frontend/package.json"><img src="https://img.shields.io/badge/Next.js-16-black.svg?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16" /></a>
+  <a href="./infra/docker-compose.yml"><img src="https://img.shields.io/badge/Apache%20Kafka-KRaft-231F20.svg?style=flat-square&logo=apachekafka&logoColor=white" alt="Kafka KRaft" /></a>
+</p>
+
+</div>
 
 ---
 
-## Sistem Mimarisi
+## 💡 GitUpskill Nedir?
 
-GitUpskill; ilişkisel tutarlılık için **PostgreSQL**, esnek yönlü çevrimsiz graf (DAG) ve içerik dokümanları için **MongoDB**, asenkron olay akışları için **Apache Kafka (KRaft)** ve güvenli medya/dosya yönetimi için **AWS S3 (yerelde LocalStack)** kullanan çoklu veri katmanı (polyglot persistence) mimarisi üzerine inşa edilmiştir.
+Çoğu profil analiz aracı yalnızca **commit sayısına**, **yıldızlara** veya **dil yüzdelerine** bakar.  
+**GitUpskill** ise bir geliştiricinin gerçekten ne inşa ettiğini anlamak için doğrudan kod tabanının içine bakar:
 
-```mermaid
-flowchart TB
-    subgraph ClientLayer["Istemci Katmani"]
-        Browser["Web Istemcisi (Tarayici)"]
-    end
+- `pom.xml`, `package.json`, `Dockerfile`, Kubernetes YAML'ları, Terraform (`*.tf`) ve CI/CD iş akışlarını inceler.
+- Şişirilmiş veya boş repoları **Anti-Gaming Kod Doğrulaması** ile eler; **Genişlik (Breadth) × Derinlik (Depth)** ekseninde adil bir XP hesaplar.
+- Eksik kaldığın mühendislik pratiklerini (test, konteynerizasyon, altyapı otomasyonu vb.) **Boss Quest** olarak önüne koyar.
+- Tüm bu emeği **holografik 6 aşamalı bir CPU Geliştirici Kartına** dönüştürür.
 
-    subgraph AppLayer["Uygulama Katmani"]
-        Frontend["Next.js 15 App Router (TypeScript, Tailwind, shadcn/ui)"]
-        Backend["Spring Boot 3 API (Java 21)"]
-    end
+> **Kayıt zorunluluğu yok:** Sadece GitHub kullanıcı adını yaz, profilin saniyeler içinde taransın. (İstersen GitHub OAuth ile daha yüksek API limitlerine çıkabilirsin.)
 
-    subgraph DataEventLayer["Veri, Olay ve Depolama Katmani"]
-        Postgres[("PostgreSQL 16 (Kullanici, Yetki, Ilerleme)")]
-        Mongo[("MongoDB 7 (GitUpskill DAG ve Dokumanlar)")]
-        Kafka[["Apache Kafka KRaft (Domain Event Akisi)"]]
-        S3[("AWS S3 / LocalStack (Medya ve Dosyalar)")]
-    end
+---
 
-    subgraph CloudInfra["Bulut ve Orkestrasyon (/infra)"]
-        K8s["Kubernetes (Deployment, Service, HPA)"]
-        TF["Terraform (En Az Yetkili IAM ve Sifreli S3)"]
-    end
+## 🪪 6 Aşamalı CPU Geliştirici Kartları
 
-    Browser -->|HTTPS| Frontend
-    Frontend -->|REST / JSON| Backend
-    Browser -.->|Presigned PUT / GET| S3
-    Backend -->|Spring Data JPA| Postgres
-    Backend -->|Spring Data MongoDB| Mongo
-    Backend <-->|Publish / Consume| Kafka
-    Backend -->|AWS SDK v2 Presigner| S3
-    K8s -.->|Orkestrasyon| AppLayer
-    TF -.->|Altyapi Kodlamasi| S3
+Seviye atladıkça ve yetkinlik ağacındaki düğümleri açtıkça kartının silikon şasisi ve çerçevesi evrimleşir.  
+Açtığın başarılara göre kartının üzerinde sergileyebileceğin özel **Geliştirici Unvanları** (*Silicon Initiate*, *Full-Stack Forger*, *Grand Architect* vb.) kazanırsın.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./frontend/public/cards/bronze.png" alt="Bronze CPU Card" width="180" /><br />
+      <strong>Bronze</strong><br />
+      <sub>Seviye 1+ · Silicon Initiate</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./frontend/public/cards/silver.png" alt="Silver CPU Card" width="180" /><br />
+      <strong>Silver</strong><br />
+      <sub>Seviye 3+ · Systems Crafter</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./frontend/public/cards/gold.png" alt="Gold CPU Card" width="180" /><br />
+      <strong>Gold</strong><br />
+      <sub>Seviye 5+ · Full-Stack Forger</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./frontend/public/cards/platinum.png" alt="Platinum CPU Card" width="180" /><br />
+      <strong>Platinum</strong><br />
+      <sub>Seviye 7+ · Cloud Tactician</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./frontend/public/cards/diamond.png" alt="Diamond CPU Card" width="180" /><br />
+      <strong>Diamond</strong><br />
+      <sub>Seviye 9+ · Principal Builder</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./frontend/public/cards/grand-architect.png" alt="Grand Architect CPU Card" width="180" /><br />
+      <strong>Grand Architect</strong><br />
+      <sub>Seviye 11+ · Zirve Rütbe</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## ✨ Öne Çıkan Özellikler
+
+### 🌳 Etkileşimli Yetkinlik Ağacı (Skill Tree)
+Teknolojilerini yalnızca düz bir liste olarak görmek yerine; **Backend**, **Frontend**, **DevOps & Cloud**, **Veri & Mesajlaşma** ve **Güvenlik/Test** dallarına ayrılmış etkileşimli bir düğüm haritası üzerinde keşfet. Her düğüme tıklayarak hangi repodan ne kadar XP kazandığını görebilirsin.
+
+### 🛡️ Anti-Gaming Kod Doğrulama & İki Eksenli XP
+Tek bir boş `Dockerfile` veya kopyala-yapıştır yapılandırma dosyası tam puan kazandırmaz. Tarama motoru, hem teknoloji çeşitliliğini (**Breadth**) hem de gerçek mühendislik derinliğini (**Depth**) ölçerek anlamlı bir seviye ve XP üretir.
+
+### ⚔️ Akıllı Boss Görevleri (Boss Quests)
+Henüz açılmamış veya gelişime açık yetkinlik düğümleri için profiline özel somut görevler üretilir:
+- *Eksik CI/CD hattını `.github/workflows` ile otomatikleştir*
+- *Servisini çok aşamalı `Dockerfile` ile konteynerize et*
+- *Birim/entegrasyon test kapsamını güçlendir*
+
+Her tamamlanan görev, bir sonraki rütbeye giden XP barını doldurur.
+
+### 🆚 Geliştirici Karşılaştırma (`/compare`)
+İki GitHub geliştiricisini yan yana getir! Hangi alanlarda önde olduğunu, hangi düğümlerde fark attığını ve toplam XP delta analizini tek bakışta gör.
+
+### 🏆 Liderlik Tablosu (`/leaderboard`)
+Topluluk genelindeki en yüksek XP'li ve en yüksek rütbeli geliştiricileri takip et, sıralamadaki yerini gör.
+
+### 🌐 Çift Dil & Sosyal Paylaşım
+- **TR / EN** tam arayüz desteği.
+- **LinkedIn** ve **WhatsApp** için otomatik OpenGraph (OG) kart önizlemesi (`/u/[username]`).
+- Holografik 3D hover efektli etkileşimli kart deneyimi.
+
+---
+
+## ⚙️ Nasıl Çalışır?
+
+<div align="center">
+  <img src="./docs/assets/skill-tree-flow.svg" alt="GitUpskill Çalışma Akışı" width="100%" />
+</div>
+
+1. **Profil Tarama:** Herhangi bir GitHub kullanıcı adını girersin; motor açık repoları taramaya başlar (24 saatlik akıllı önbellek ile hızlı yanıt).
+2. **Dosya & İçerik Ayrıştırma:** Bağımlılık dosyaları (`pom.xml`, `package.json`), konteyner/orkestrasyon tanımları (`Dockerfile`, `k8s`, `*.tf`) ve iş akışları çözümlenir.
+3. **Graf, Kart & Görev Üretimi:** Yetkinlik ağacı, XP dağılımı, Boss Quest önerileri ve gerçek GitHub avatarlı CPU kartın anında oluşturulur.
+
+---
+
+## 📌 GitHub Profiline Ekle
+
+GitUpskill kartını kendi GitHub profil `README.md` dosyana ekleyerek ziyaretçilere canlı seviyeni ve rütbeni gösterebilirsin.  
+Aşağıdaki kodda `KULLANICI_ADIN` kısmını kendi GitHub kullanıcı adınla değiştirmen yeterli:
+
+```html
+<a href="https://gitupskill.vercel.app/u/KULLANICI_ADIN">
+  <img src="https://gitupskill.vercel.app/api/card/KULLANICI_ADIN?format=png" alt="GitUpskill Geliştirici Kartı" width="380" />
+</a>
 ```
 
+<details>
+<summary><strong>Markdown formatında kullanmak istersen tıklayıp kopyala</strong></summary>
+
+```markdown
+[![GitUpskill Card](https://gitupskill.vercel.app/api/card/KULLANICI_ADIN?format=png)](https://gitupskill.vercel.app/u/KULLANICI_ADIN)
+```
+
+> **İpucu:** Kartına açtığın bir unvanı sabitlemek için URL'ye `&title=full-stack-forger` parametresi ekleyebilirsin. Uygulama içindeki **Paylaş & Embed** paneli bu kodu senin için tek tıkla üretir.
+
+</details>
+
 ---
 
-## ⚡ 60 Saniyede Docker Kurulumu
+## 🚀 Hızlı Başlangıç
 
-Yerel geliştirme altyapısını (PostgreSQL, MongoDB, ZooKeeper gerektirmeyen Kafka KRaft ve otomatik bucket oluşturan LocalStack S3) tek komutla ayağa kaldırın:
+Projeyi kendi bilgisayarında ayağa kaldırmak için **Docker** yeterli. Altyapı servisleri (PostgreSQL, MongoDB, ZooKeeper gerektirmeyen Kafka KRaft ve LocalStack S3) tek komutla hazır hale gelir.
+
+### 1. Altyapıyı Başlat
 
 ```bash
-# 1. Ortam değişkenleri şablonunu kopyalayın
+# Ortam değişkenlerini kopyala
 cp .env.example .env
 
-# 2. Tüm altyapı servislerini arka planda başlatın
+# PostgreSQL, MongoDB, Kafka KRaft ve LocalStack S3'ü başlat
 docker compose -f infra/docker-compose.yml up -d
-
-# 3. Servislerin sağlık (healthy) durumunu doğrulayın
-docker compose -f infra/docker-compose.yml ps
 ```
 
-### Ayağa Kalkan Yerel Servisler
-
-| Servis | Konteyner | Port | Açıklama |
-| :--- | :--- | :--- | :--- |
-| **PostgreSQL 16** | `gitupskill-postgres` | `localhost:5432` | İlişkisel veri tabanı (`gitupskill`) |
-| **MongoDB 7** | `gitupskill-mongodb` | `localhost:27017` | Ağaç/düğüm doküman veri tabanı |
-| **Apache Kafka 3.8** | `gitupskill-kafka` | `localhost:9092` | KRaft modunda olay akış sunucusu |
-| **LocalStack S3** | `gitupskill-localstack` | `localhost:4566` | `gitupskill-assets` bucket hazır S3 emülatörü |
-
----
-
-## Monorepo Dizin Yapısı
-
-```text
-GitUpskill/
-├── .agent/rules/      # Tasarım mühendisliği, erişilebilirlik, API güvenliği ve S3 kuralları
-├── backend/           # Java 21 + Spring Boot 3.4 (Web, JPA, MongoDB, Kafka, AWS SDK v2, Testcontainers)
-├── frontend/          # Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui, Geist/Space Grotesk/JetBrains Mono
-├── infra/
-│   ├── docker-compose.yml   # Tek komutluk yerel altyapı orkestrasyonu
-│   ├── localstack/          # LocalStack S3 başlangıç (init) betikleri
-│   ├── k8s/                 # Kubernetes Namespace, ConfigMap, Deployment, Service ve HPA taslakları
-│   └── terraform/           # AWS S3 (Public Access Block, SSE, TLS zorunluluğu) ve en az yetkili IAM taslakları
-├── .env.example       # Örnek ortam değişkenleri
-├── AGENTS.md          # Geliştirme standartları ve Git akışı indeksi
-└── LICENSE            # MIT Lisansı
-```
-
----
-
-## Yerel Uygulama Geliştirme
-
-### Backend (`/backend`)
+### 2. Backend'i Çalıştır (Java 21 · Spring Boot 3.4)
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
-# Testleri çalıştırmak için:
-./mvnw clean test
 ```
 
-### Frontend (`/frontend`)
+### 3. Frontend'i Çalıştır (Next.js 16 · React 19)
 
 ```bash
 cd frontend
 npm install
 npm run dev
-# Lint ve üretim derlemesi kontrolü:
-npm run lint && npm run build
 ```
 
+Tarayıcıda `http://localhost:3000` adresine git ve herhangi bir GitHub kullanıcı adını arat! 🎉
+
+<details>
+<summary><strong>Yerel servis portları ve test komutları</strong></summary>
+
+| Servis / Modül | Adres / Port | Açıklama |
+| :--- | :--- | :--- |
+| **Frontend (Next.js)** | `http://localhost:3000` | Web arayüzü ve `/api/card/[username]` üreticisi |
+| **Backend (Spring Boot)** | `http://localhost:8080` | REST API ve Repo Scanner Engine |
+| **PostgreSQL 16** | `localhost:5432` | Kullanıcı, rütbe ve ilerleme verileri |
+| **MongoDB 7** | `localhost:27017` | Yetkinlik grafı (DAG) ve düğüm dokümanları |
+| **Apache Kafka (KRaft)** | `localhost:9092` | Asenkron olay akışı |
+| **LocalStack S3** | `localhost:4566` | Yerel S3 medya ve varlık depolama emülatörü |
+
+```bash
+# Backend testleri
+cd backend && ./mvnw clean test
+
+# Frontend lint & build
+cd frontend && npm run lint && npm run build
+```
+
+</details>
+
 ---
 
-## Mühendislik Standartları ve Katkı Akışı
+## 🧱 Teknoloji Yığını
 
-1. Her yeni özellik `main` dalından ayrılan izole bir dalda (`feat/*`, `fix/*`, `chore/*`) geliştirilir.
-2. Commit öncesi backend testleri (`./mvnw clean test`) ve frontend kontrolleri (`npm run lint && npm run build`) çalıştırılır.
-3. `.agent/rules/` dizinindeki erişilebilirlik (WCAG 2.2), mikro-etkileşim (`emil-design-eng`, `better-ui`, `anti-ui-slop`), API güvenliği (`api-security-best-practices`) ve bulut depolama (`aws-s3`) kuralları tüm fazlarda bağlayıcıdır.
+| Katman | Teknolojiler |
+| :--- | :--- |
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, `@resvg/resvg-js` |
+| **Backend** | Java 21, Spring Boot 3.4, Spring Data JPA & MongoDB, Micrometer |
+| **Veri & Olay** | PostgreSQL 16, MongoDB 7, Apache Kafka 3.8 (KRaft), AWS S3 (LocalStack) |
+| **Altyapı & CI** | Docker Compose, Kubernetes (HPA), Terraform, GitHub Actions |
+
+<details>
+<summary><strong>Monorepo dizin yapısı ve yol haritası</strong></summary>
+
+```text
+GitUpskill/
+├── backend/           # Java 21 + Spring Boot API, Repo Scanner & XP Engine
+├── frontend/          # Next.js 16 arayüzü, Skill Tree, CPU Kartları & PNG üretici
+├── infra/             # Docker Compose, LocalStack, Kubernetes ve Terraform şablonları
+├── docs/              # Yol haritası (ROADMAP.md) ve görsel varlıklar
+├── CONTRIBUTING.md    # Katkı rehberi
+└── SECURITY.md        # Güvenlik politikası
+```
+
+Tüm proje fazlarının geçmişi ve teknik detayları için [docs/ROADMAP.md](./docs/ROADMAP.md) dosyasını inceleyebilirsin.
+
+</details>
 
 ---
 
-## Yol Haritası
+## 🤝 Katkıda Bulunma & Lisans
 
-Tüm 6 faz tamamlanmıştır. Detaylı faz tanımları için [docs/ROADMAP.md](./docs/ROADMAP.md) dokümanını inceleyin:
-
-- **Faz 0 & Faz 1 (✅ Tamamlandı):** Skill/kural entegrasyonu, monorepo iskeleti ve Docker/K8s/Terraform altyapısı.
-- **Faz 2 (✅ Tamamlandı):** Oturumsuz `githubUsername` ana akışı, opsiyonel GitHub OAuth, IP/kullanıcı bazlı Rate Limiting ve katı girdi validasyonu.
-- **Faz 3 (✅ Tamamlandı):** `pom.xml`, `package.json`, `Dockerfile`, `k8s`, `.github/workflows` ve `*.tf` dosyalarını ayrıştıran **Repo Scanner & Parser Engine**, XP/seviye hesaplaması ve kilitli düğümler için **Boss Quest** üreticisi.
-- **Faz 4 (✅ Tamamlandı):** Apache Kafka olay akışı ve AWS S3 / LocalStack Presigned URL depolama hattı.
-- **Faz 5 (✅ Tamamlandı):** İnteraktif Skill Tree, gerçek GitHub avatarlı 6 aşamalı çerçeve evrimi kartı (`Bronze -> Silver -> Gold -> Platinum -> Diamond -> Grand Architect`), `@resvg/resvg-js` base64 avatarlı SVG->PNG üretimi (`/api/card/[username]`), **GitHub README embed kodu** ve 6 aşamalı kurulumsuz **Demo Modu**.
-- **Faz 6 (✅ Tamamlandı):** GitHub Actions CI/CD, Micrometer domain metrikleri, [CONTRIBUTING.md](./CONTRIBUTING.md) ve [SECURITY.md](./SECURITY.md).
-
----
-
-## Lisans
+Katkılar, yeni teknoloji parser'ları, arayüz iyileştirmeleri ve hata bildirimleri her zaman değerlidir!  
+Başlamadan önce [CONTRIBUTING.md](./CONTRIBUTING.md) ve [SECURITY.md](./SECURITY.md) dosyalarına göz atabilirsin.
 
 Bu proje [MIT Lisansı](./LICENSE) altında lisanslanmıştır. © 2026 Oğuzhan Şahin.
