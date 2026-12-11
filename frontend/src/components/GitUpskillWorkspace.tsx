@@ -57,7 +57,49 @@ import { ProfileInspectorDrawer } from "./ProfileInspectorDrawer";
 import { ReadmeEmbedCard } from "./ReadmeEmbedCard";
 import { SkillTreeMap } from "./SkillTreeMap";
 
-type WorkspaceTab = "tree" | "quests" | "card" | "leaderboard" | "compare";
+export type WorkspaceTab = "tree" | "quests" | "card" | "leaderboard" | "compare";
+
+interface GitUpskillWorkspaceProps {
+  initialUsername?: string;
+  initialTab?: WorkspaceTab;
+}
+
+function buildWorkspaceUrl(
+  tab: WorkspaceTab,
+  username: string | null | undefined,
+  titleId?: string | null
+): string {
+  if (tab === "leaderboard") {
+    return "/leaderboard";
+  }
+  if (tab === "compare") {
+    return "/compare";
+  }
+  const cleanUser = username?.trim();
+  if (!cleanUser) {
+    return "/";
+  }
+  const params = new URLSearchParams();
+  if (tab === "quests" || tab === "card") {
+    params.set("tab", tab);
+  }
+  if (tab === "card" && titleId) {
+    params.set("title", titleId);
+  }
+  const query = params.toString();
+  return `/u/${encodeURIComponent(cleanUser)}${query ? `?${query}` : ""}`;
+}
+
+function syncBrowserUrl(nextUrl: string, replace = false): void {
+  if (typeof window === "undefined") return;
+  const current = `${window.location.pathname}${window.location.search}`;
+  if (current === nextUrl) return;
+  if (replace) {
+    window.history.replaceState(null, "", nextUrl);
+  } else {
+    window.history.pushState(null, "", nextUrl);
+  }
+}
 
 const RANK_CTA_STYLE: Record<
   CharacterRankCode,
@@ -99,10 +141,13 @@ const RANK_CTA_STYLE: Record<
   },
 };
 
-export function GitUpskillWorkspace() {
+export function GitUpskillWorkspace({
+  initialUsername,
+  initialTab,
+}: GitUpskillWorkspaceProps = {}) {
   const { locale, setLocale, t, formatNumber, formatDate } = useI18n();
   const searchParams = useSearchParams();
-  const initialQueryUser = searchParams.get("user") ?? "";
+  const initialQueryUser = initialUsername?.trim() || searchParams.get("user") || "";
 
   // User's own protected home profile state (never overwritten when inspecting Leaderboard profiles)
   const [usernameInput, setUsernameInput] = useState(initialQueryUser);
@@ -110,7 +155,7 @@ export function GitUpskillWorkspace() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("tree");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialTab ?? "tree");
   const [homeSnapshot, setHomeSnapshot] =
     useState<GitUpskillSnapshotResponse | null>(null);
   const [homeActivities, setHomeActivities] = useState<ActivityEntry[]>([]);
@@ -240,24 +285,42 @@ export function GitUpskillWorkspace() {
   }, []);
 
   const applyLoadedSnapshot = useCallback(
-    (result: GitUpskillSnapshotResponse, activities: ActivityEntry[]) => {
+    (
+      result: GitUpskillSnapshotResponse,
+      activities: ActivityEntry[],
+      options?: { syncUrl?: boolean; replaceUrl?: boolean }
+    ) => {
       setInspectedProfile(null);
       setHomeSnapshot(result);
       setHomeActivities(activities);
       const firstUnlocked = result.nodes.find((n) => n.status === "UNLOCKED");
       setSelectedNodeId(firstUnlocked?.id ?? result.nodes[0]?.id ?? null);
+      const resolvedTitleId = !titleManuallyCleared
+        ? getDefaultDeveloperTitleId(result)
+        : selectedTitleId;
       if (!titleManuallyCleared) {
-        setSelectedTitleId(getDefaultDeveloperTitleId(result));
+        setSelectedTitleId(resolvedTitleId);
       }
-      if (activeTab === "leaderboard" || activeTab === "compare") {
-        setActiveTab("tree");
+      const nextTab: WorkspaceTab =
+        activeTab === "leaderboard" || activeTab === "compare" ? "tree" : activeTab;
+      if (nextTab !== activeTab) {
+        setActiveTab(nextTab);
+      }
+      if (options?.syncUrl !== false) {
+        syncBrowserUrl(
+          buildWorkspaceUrl(nextTab, result.githubUsername, resolvedTitleId),
+          options?.replaceUrl ?? false
+        );
       }
     },
-    [activeTab, titleManuallyCleared]
+    [activeTab, selectedTitleId, titleManuallyCleared]
   );
 
   const handleLoadExistingProfile = useCallback(
-    async (username: string) => {
+    async (
+      username: string,
+      options?: { syncUrl?: boolean; replaceUrl?: boolean }
+    ) => {
       setScanError(null);
       setInputError(null);
       setUsernameInput(username);
@@ -277,7 +340,7 @@ export function GitUpskillWorkspace() {
         }
         previousSnapshotsRef.current.set(result.canonicalUsername, result);
         const feed = await fetchUserActivity(result.githubUsername);
-        applyLoadedSnapshot(result, feed?.entries ?? []);
+        applyLoadedSnapshot(result, feed?.entries ?? [], options);
         setLiveStatusMessage(
           t.hero.scannedStatus(
             result.githubUsername,
@@ -305,31 +368,83 @@ export function GitUpskillWorkspace() {
   );
 
   useEffect(() => {
-    const queryUser = searchParams.get("user")?.trim() ?? "";
+    const queryUser =
+      initialUsername?.trim() || searchParams.get("user")?.trim() || "";
     if (!queryUser) return;
     const check = validateGitHubUsername(queryUser, locale);
     if (!check.valid || !check.value) return;
     const canonical = check.canonical ?? check.value.toLowerCase();
     if (initialUserLoadedRef.current === canonical) return;
     initialUserLoadedRef.current = canonical;
-    handleLoadExistingProfile(check.value);
-  }, [handleLoadExistingProfile, locale, searchParams]);
+    handleLoadExistingProfile(check.value, { syncUrl: true, replaceUrl: true });
+  }, [handleLoadExistingProfile, initialUsername, locale, searchParams]);
+
+  const navigateToTab = useCallback(
+    (nextTab: WorkspaceTab) => {
+      setActiveTab(nextTab);
+      syncBrowserUrl(
+        buildWorkspaceUrl(nextTab, homeSnapshot?.githubUsername, selectedTitleId)
+      );
+    },
+    [homeSnapshot?.githubUsername, selectedTitleId]
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const path = window.location.pathname;
+      const params = new URLSearchParams(window.location.search);
+
+      if (path === "/leaderboard") {
+        setActiveTab("leaderboard");
+        return;
+      }
+      if (path === "/compare") {
+        setActiveTab("compare");
+        return;
+      }
+      const userMatch = path.match(/^\/u\/([^/]+)\/?$/);
+      if (userMatch) {
+        const rawUser = decodeURIComponent(userMatch[1]);
+        const tabParam = params.get("tab");
+        const nextTab: WorkspaceTab =
+          tabParam === "quests" || tabParam === "card" ? tabParam : "tree";
+        setActiveTab(nextTab);
+        if (
+          homeSnapshot &&
+          rawUser.toLowerCase() !== homeSnapshot.canonicalUsername
+        ) {
+          handleLoadExistingProfile(rawUser, { syncUrl: false });
+        }
+        return;
+      }
+      setActiveTab("tree");
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [handleLoadExistingProfile, homeSnapshot]);
 
   const handleReturnToHomeProfile = useCallback(
     (targetTab?: "tree" | "quests" | "card") => {
       setInspectedProfile(null);
-      if (targetTab) {
-        setActiveTab(targetTab);
-      } else if (activeTab === "leaderboard" || activeTab === "compare") {
-        setActiveTab("tree");
+      const nextTab: WorkspaceTab = targetTab
+        ? targetTab
+        : activeTab === "leaderboard" || activeTab === "compare"
+          ? "tree"
+          : activeTab;
+      if (nextTab !== activeTab) {
+        setActiveTab(nextTab);
       }
+      syncBrowserUrl(
+        buildWorkspaceUrl(nextTab, homeSnapshot?.githubUsername, selectedTitleId)
+      );
       if (homeSnapshot) {
         setLiveStatusMessage(
           t.hero.returnedStatus(homeSnapshot.githubUsername)
         );
       }
     },
-    [activeTab, homeSnapshot, t.hero]
+    [activeTab, homeSnapshot, selectedTitleId, t.hero]
   );
 
   const handleScanSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -410,7 +525,7 @@ export function GitUpskillWorkspace() {
 
   const handleJumpToNode = (skillId: string) => {
     setSelectedNodeId(skillId);
-    setActiveTab("tree");
+    navigateToTab("tree");
     stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -425,7 +540,7 @@ export function GitUpskillWorkspace() {
         username.trim().toLowerCase() === homeSnapshot.canonicalUsername
       ) {
         setInspectedProfile(null);
-        setActiveTab(targetTab);
+        navigateToTab(targetTab);
         stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
@@ -437,7 +552,7 @@ export function GitUpskillWorkspace() {
         t.hero.inspectedStatus(loaded.githubUsername)
       );
     },
-    [homeSnapshot, t.hero]
+    [homeSnapshot, navigateToTab, t.hero]
   );
 
   const handleFocusScanInput = useCallback(() => {
@@ -449,7 +564,7 @@ export function GitUpskillWorkspace() {
     (targetSnapshot: GitUpskillSnapshotResponse) => {
       setInspectedProfile(null);
       setCompareRightSnapshot(targetSnapshot);
-      setActiveTab("compare");
+      navigateToTab("compare");
       stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       if (homeSnapshot) {
         setLiveStatusMessage(
@@ -460,7 +575,7 @@ export function GitUpskillWorkspace() {
         );
       }
     },
-    [homeSnapshot, t.hero]
+    [homeSnapshot, navigateToTab, t.hero]
   );
 
   const homeRankCta = homeSnapshot
@@ -483,6 +598,12 @@ export function GitUpskillWorkspace() {
     setSelectedTitleId(titleId);
     setTitleManuallyCleared(titleId === null);
     trackEvent("title_selected", { title_id: titleId ?? "none" });
+    if (activeTab === "card" && homeSnapshot) {
+      syncBrowserUrl(
+        buildWorkspaceUrl("card", homeSnapshot.githubUsername, titleId),
+        true
+      );
+    }
   };
 
   return (
@@ -522,7 +643,7 @@ export function GitUpskillWorkspace() {
               <button
                 type="button"
                 aria-current={activeTab === "leaderboard" ? "page" : undefined}
-                onClick={() => setActiveTab("leaderboard")}
+                onClick={() => navigateToTab("leaderboard")}
                 className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm ${
                   activeTab === "leaderboard"
                     ? "bg-[#16181D] text-white shadow-xs"
@@ -547,7 +668,7 @@ export function GitUpskillWorkspace() {
               <button
                 type="button"
                 aria-current={activeTab === "compare" ? "page" : undefined}
-                onClick={() => setActiveTab("compare")}
+                onClick={() => navigateToTab("compare")}
                 className={`tactile-press focus-ring inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm ${
                   activeTab === "compare"
                     ? "bg-[#16181D] text-white shadow-xs"
@@ -855,7 +976,7 @@ export function GitUpskillWorkspace() {
                   type="button"
                   role="tab"
                   aria-selected={activeTab === "tree"}
-                  onClick={() => setActiveTab("tree")}
+                  onClick={() => navigateToTab("tree")}
                   className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
                     activeTab === "tree"
                       ? "bg-[#16181D] text-white"
@@ -879,7 +1000,7 @@ export function GitUpskillWorkspace() {
                   type="button"
                   role="tab"
                   aria-selected={activeTab === "quests"}
-                  onClick={() => setActiveTab("quests")}
+                  onClick={() => navigateToTab("quests")}
                   className={`tactile-press focus-ring inline-flex min-h-[38px] items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium ${
                     activeTab === "quests"
                       ? "bg-[#16181D] text-white"
@@ -904,7 +1025,7 @@ export function GitUpskillWorkspace() {
                   type="button"
                   role="tab"
                   aria-selected={activeTab === "card"}
-                  onClick={() => setActiveTab("card")}
+                  onClick={() => navigateToTab("card")}
                   className={`tactile-press focus-ring relative inline-flex min-h-[38px] overflow-hidden rounded-[11px] p-[2.5px] transition-shadow ${
                     activeTab === "card"
                       ? "bg-[#16181D] shadow-md"
@@ -967,7 +1088,7 @@ export function GitUpskillWorkspace() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveTab("leaderboard")}
+                      onClick={() => navigateToTab("leaderboard")}
                       className="tactile-press focus-ring inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-border bg-[#F6F5F0] px-4 py-2 text-xs font-semibold text-foreground hover:bg-secondary sm:text-sm"
                     >
                       <Trophy className="h-4 w-4 text-amber-600" strokeWidth={1.9} aria-hidden="true" />
