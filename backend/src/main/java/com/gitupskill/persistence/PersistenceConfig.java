@@ -1,7 +1,8 @@
 package com.gitupskill.persistence;
 
-import com.gitupskill.persistence.mongo.GitUpskillSnapshotMongoRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gitupskill.persistence.postgres.ScanProfileJpaRepository;
+import com.gitupskill.persistence.postgres.ScanSnapshotJpaRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,11 +13,12 @@ public class PersistenceConfig {
     @Bean
     GitUpskillPersistencePort gitUpskillPersistencePort(
             ObjectProvider<ScanProfileJpaRepository> profileRepositoryProvider,
-            ObjectProvider<GitUpskillSnapshotMongoRepository> snapshotRepositoryProvider) {
-        ScanProfileJpaRepository pgRepo = profileRepositoryProvider.getIfAvailable();
-        GitUpskillSnapshotMongoRepository mongoRepo = snapshotRepositoryProvider.getIfAvailable();
-        if (pgRepo != null && mongoRepo != null) {
-            return new PolyglotGitUpskillPersistenceAdapter(pgRepo, mongoRepo);
+            ObjectProvider<ScanSnapshotJpaRepository> snapshotRepositoryProvider,
+            ObjectMapper objectMapper) {
+        ScanProfileJpaRepository profileRepo = profileRepositoryProvider.getIfAvailable();
+        ScanSnapshotJpaRepository snapshotRepo = snapshotRepositoryProvider.getIfAvailable();
+        if (profileRepo != null && snapshotRepo != null) {
+            return new PostgresGitUpskillPersistenceAdapter(profileRepo, snapshotRepo, objectMapper);
         }
         return new InMemoryGitUpskillPersistenceAdapter();
     }

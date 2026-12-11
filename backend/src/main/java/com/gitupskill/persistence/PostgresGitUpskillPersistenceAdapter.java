@@ -1,13 +1,17 @@
 package com.gitupskill.persistence;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gitupskill.domain.CharacterRank;
 import com.gitupskill.domain.GitUpskillSnapshot;
-import com.gitupskill.persistence.mongo.GitUpskillSnapshotDocument;
-import com.gitupskill.persistence.mongo.GitUpskillSnapshotMongoRepository;
 import com.gitupskill.persistence.postgres.ScanProfileEntity;
 import com.gitupskill.persistence.postgres.ScanProfileJpaRepository;
+import com.gitupskill.persistence.postgres.ScanSnapshotEntity;
+import com.gitupskill.persistence.postgres.ScanSnapshotJpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,26 +20,43 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Polyglot persistence adapter:
- * - Writes full DAG snapshots, evidences, and Boss Quests to MongoDB.
- * - Upserts relational profile summary and XP/rank stats to PostgreSQL.
- * - Serves ranked leaderboard queries directly from PostgreSQL scan_profiles.
+ * PostgreSQL-only persistence adapter:
+ * - Upserts the latest full DAG snapshot JSON per user in tech_tree_snapshots (1 row per user).
+ * - Upserts indexed leaderboard summary stats in scan_profiles within the same ACID transaction.
+ * - Serves ranked leaderboard queries directly from scan_profiles.
  */
-public class PolyglotGitUpskillPersistenceAdapter implements GitUpskillPersistencePort {
+public class PostgresGitUpskillPersistenceAdapter implements GitUpskillPersistencePort {
 
     private final ScanProfileJpaRepository profileRepository;
-    private final GitUpskillSnapshotMongoRepository snapshotRepository;
+    private final ScanSnapshotJpaRepository snapshotRepository;
+    private final ObjectMapper objectMapper;
 
-    public PolyglotGitUpskillPersistenceAdapter(
+    public PostgresGitUpskillPersistenceAdapter(
             ScanProfileJpaRepository profileRepository,
-            GitUpskillSnapshotMongoRepository snapshotRepository) {
+            ScanSnapshotJpaRepository snapshotRepository,
+            ObjectMapper objectMapper) {
         this.profileRepository = profileRepository;
         this.snapshotRepository = snapshotRepository;
+        this.objectMapper = objectMapper.copy()
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
     @Override
+    @Transactional
     public GitUpskillSnapshot save(GitUpskillSnapshot snapshot) {
-        GitUpskillSnapshotDocument savedDoc = snapshotRepository.save(GitUpskillSnapshotDocument.fromDomain(snapshot));
+        String payloadJson = serializeSnapshot(snapshot);
+
+        ScanSnapshotEntity snapshotEntity = snapshotRepository.findById(snapshot.canonicalUsername())
+                .map(existing -> {
+                    existing.updateFromScan(snapshot.snapshotId(), snapshot.scannedAt(), payloadJson);
+                    return existing;
+                })
+                .orElseGet(() -> new ScanSnapshotEntity(
+                        snapshot.canonicalUsername(),
+                        snapshot.snapshotId(),
+                        snapshot.scannedAt(),
+                        payloadJson));
+        snapshotRepository.save(snapshotEntity);
 
         ScanProfileEntity profile = profileRepository.findByCanonicalUsername(snapshot.canonicalUsername())
                 .orElseGet(() -> new ScanProfileEntity(
@@ -52,7 +73,7 @@ public class PolyglotGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 snapshot.unlockedNodesCount(),
                 snapshot.totalNodesCount(),
                 snapshot.scannedRepositories().size(),
-                savedDoc.getId(),
+                snapshot.snapshotId(),
                 snapshot.scannedAt(),
                 snapshot.breadthScore(),
                 snapshot.depthScore(),
@@ -60,23 +81,22 @@ public class PolyglotGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 snapshot.totalStars());
 
         profileRepository.save(profile);
-        return savedDoc.toDomain();
+        return snapshot;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<GitUpskillSnapshot> findLatestByCanonicalUsername(String canonicalUsername) {
-        Optional<ScanProfileEntity> profile = profileRepository.findByCanonicalUsername(canonicalUsername);
-        if (profile.isPresent()) {
-            Optional<GitUpskillSnapshotDocument> byId = snapshotRepository.findById(profile.get().getLatestSnapshotId());
-            if (byId.isPresent()) {
-                return byId.map(GitUpskillSnapshotDocument::toDomain);
-            }
+        if (canonicalUsername == null || canonicalUsername.isBlank()) {
+            return Optional.empty();
         }
-        return snapshotRepository.findFirstByCanonicalUsernameOrderByScannedAtDesc(canonicalUsername)
-                .map(GitUpskillSnapshotDocument::toDomain);
+        String canonical = canonicalUsername.trim().toLowerCase(Locale.ROOT);
+        return snapshotRepository.findById(canonical)
+                .map(entity -> deserializeSnapshot(entity.getSnapshotJson()));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public LeaderboardPage findLeaderboard(
             CharacterRank optionalRankFilter,
             String optionalSearch,
@@ -115,6 +135,7 @@ public class PolyglotGitUpskillPersistenceAdapter implements GitUpskillPersisten
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<LeaderboardEntry> findProfileRankPosition(String canonicalUsername) {
         if (canonicalUsername == null || canonicalUsername.isBlank()) {
             return Optional.empty();
@@ -135,6 +156,22 @@ public class PolyglotGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 entity.getLastScannedAt(),
                 entity.getCanonicalUsername());
         return Optional.of(toLeaderboardEntry(entity, ahead + 1));
+    }
+
+    private String serializeSnapshot(GitUpskillSnapshot snapshot) {
+        try {
+            return objectMapper.writeValueAsString(snapshot);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Failed to serialize GitUpskill snapshot for persistence", ex);
+        }
+    }
+
+    private GitUpskillSnapshot deserializeSnapshot(String snapshotJson) {
+        try {
+            return objectMapper.readValue(snapshotJson, GitUpskillSnapshot.class);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Failed to deserialize GitUpskill snapshot from persistence", ex);
+        }
     }
 
     private static LeaderboardEntry toLeaderboardEntry(ScanProfileEntity entity, long rankPosition) {

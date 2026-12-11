@@ -9,7 +9,7 @@ Bu doküman, **GitUpskill** açık kaynak projesinin faz bazlı geliştirme kaps
 | Faz | Başlık | Durum | Branch | Öne Çıkan Çıktılar |
 | :--- | :--- | :--- | :--- | :--- |
 | **Faz 0** | Planlama & Skill Entegrasyonu | ✅ Tamamlandı | `main` | `.agent/rules/` kural seti (`emil-design-eng`, `anti-ui-slop`, `better-ui`, `better-accessibility`, `api-security-best-practices`, `aws-s3`) ve `AGENTS.md` |
-| **Faz 1** | Temel İskelet & Altyapı | ✅ Tamamlandı | `main` | Java 21 + Spring Boot 3 `/backend`, Next.js 15 `/frontend`, Docker Compose (PostgreSQL, MongoDB, Kafka KRaft, LocalStack S3), K8s ve Terraform |
+| **Faz 1** | Temel İskelet & Altyapı | ✅ Tamamlandı | `main` | Java 21 + Spring Boot 3 `/backend`, Next.js 16 `/frontend`, Docker Compose (PostgreSQL, Kafka KRaft, LocalStack S3), K8s ve Terraform |
 | **Faz 2** | Public Güvenlik, Rate Limiting & Opsiyonel GitHub OAuth | ✅ Tamamlandı | `feat/phase-2-auth-security` | Oturumsuz `githubUsername` ana akışı, opsiyonel GitHub OAuth, IPv4/IPv6 + kullanıcı bazlı Rate Limiting, katı girdi doğrulama ve güvenlik başlıkları |
 | **Faz 3** | Çekirdek Domain & Repo Tarayıcı Motoru | ✅ Tamamlandı | `feat/phase-3-repo-scanner-engine` | `pom.xml`, `package.json`, `Dockerfile`, `k8s`, `.github/workflows`, `*.tf` ayrıştıran **Repo Scanner & Parser Engine**, XP/seviye hesaplaması ve kilitli düğümler için **Boss Quest** üreticisi |
 | **Faz 4** | Event-Driven Akış & S3 Depolama | ✅ Tamamlandı | `feat/phase-4-kafka-s3-pipeline` | Apache Kafka domain event'leri (tarama tamamlandı, XP kazanıldı, seviye atlandı) ve AWS S3 / LocalStack Presigned URL akışı |
@@ -33,7 +33,7 @@ Bu doküman, **GitUpskill** açık kaynak projesinin faz bazlı geliştirme kaps
 - **Repo Scanner & Parser Engine:** Kullanıcının herkese açık GitHub repolarındaki `pom.xml`, `package.json`, `Dockerfile`, Kubernetes manifestleri (`k8s`), `.github/workflows/*.yml` ve `*.tf` dosyalarını tarayıp teknoloji sinyallerine dönüştürür.
 - **XP & Seviye Motoru:** Tespit edilen teknoloji yığınlarına, mimari derinliğe ve çeşitliliğe göre düğüm (node) kilit açma, XP ve genel geliştirici seviyesi hesaplar.
 - **Boss Quest Üreticisi:** Henüz açılmamış (kilitli) yetkinlik düğümleri için uygulanabilir, teknik proje görevleri (**Boss Quest**) üretir.
-- **Veri Katmanı:** PostgreSQL (profil/XP özetleri, tarama kayıtları) + MongoDB (ağaç DAG ve düğüm dökümanları) + Testcontainers entegrasyon testleri.
+- **Veri Katmanı:** PostgreSQL (indeksli `scan_profiles` liderlik tablosu + kullanıcı başına tek satır `UPSERT` edilen `tech_tree_snapshots` DAG JSON deposu) + Testcontainers entegrasyon testleri.
 
 ### Faz 5 — İnteraktif UI, 6 Aşamalı Çerçeve Kartı & Embed Ekosistemi
 - **Etkileşimli Skill Tree Haritası:** WCAG 2.2 erişilebilir, klavye ile gezilebilir, `emil-design-eng` ve `better-ui` ilkelerine sadık teknoloji ağacı arayüzü.

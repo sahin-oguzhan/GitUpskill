@@ -4,20 +4,19 @@ import com.gitupskill.domain.ArtifactType;
 import com.gitupskill.domain.BossQuest;
 import com.gitupskill.domain.CharacterRank;
 import com.gitupskill.domain.EvaluatedSkillNode;
+import com.gitupskill.domain.GitUpskillSnapshot;
 import com.gitupskill.domain.NodeStatus;
 import com.gitupskill.domain.SkillCategory;
 import com.gitupskill.domain.SkillEdge;
 import com.gitupskill.domain.SkillEvidence;
-import com.gitupskill.domain.GitUpskillSnapshot;
-import com.gitupskill.persistence.mongo.GitUpskillSnapshotMongoRepository;
 import com.gitupskill.persistence.postgres.ScanProfileEntity;
 import com.gitupskill.persistence.postgres.ScanProfileJpaRepository;
+import com.gitupskill.persistence.postgres.ScanSnapshotJpaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -30,8 +29,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Full polyglot integration test verifying PostgreSQL (ScanProfileEntity) and MongoDB
- * (GitUpskillSnapshotDocument) persistence via real Testcontainers when Docker is available.
+ * Full PostgreSQL integration test verifying ScanProfileEntity and ScanSnapshotEntity
+ * persistence and in-place UPSERT behavior via Testcontainers when Docker is available.
  */
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=create-drop",
@@ -39,20 +38,16 @@ import static org.assertj.core.api.Assertions.assertThat;
         "app.security.jwt.secret=testcontainers-signing-secret-with-more-than-32-bytes"
 })
 @Testcontainers(disabledWithoutDocker = true)
-class PolyglotPersistenceTestcontainersTest {
+class PostgresPersistenceTestcontainersTest {
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
-
-    @Container
-    static MongoDBContainer mongo = new MongoDBContainer("mongo:7");
 
     @DynamicPropertySource
     static void configureContainers(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.data.mongodb.uri", mongo::getReplicaSetUrl);
     }
 
     @Autowired
@@ -62,11 +57,11 @@ class PolyglotPersistenceTestcontainersTest {
     private ScanProfileJpaRepository profileJpaRepository;
 
     @Autowired
-    private GitUpskillSnapshotMongoRepository snapshotMongoRepository;
+    private ScanSnapshotJpaRepository snapshotJpaRepository;
 
     @Test
-    void persistsProfileToPostgresAndFullDagSnapshotToMongoDb() {
-        assertThat(persistencePort).isInstanceOf(PolyglotGitUpskillPersistenceAdapter.class);
+    void persistsAndUpsertsProfileAndFullDagSnapshotInPostgres() {
+        assertThat(persistencePort).isInstanceOf(PostgresGitUpskillPersistenceAdapter.class);
 
         GitUpskillSnapshot initial = new GitUpskillSnapshot(
                 UUID.randomUUID().toString(),
@@ -100,11 +95,40 @@ class PolyglotPersistenceTestcontainersTest {
         assertThat(pgProfile.get().getCharacterRank()).isEqualTo(CharacterRank.GOLD);
         assertThat(pgProfile.get().getLatestSnapshotId()).isEqualTo(initial.snapshotId());
 
-        assertThat(snapshotMongoRepository.findById(initial.snapshotId())).isPresent();
+        assertThat(snapshotJpaRepository.findById("octocat")).isPresent();
 
         Optional<GitUpskillSnapshot> loaded = persistencePort.findLatestByCanonicalUsername("octocat");
         assertThat(loaded).isPresent();
         assertThat(loaded.get().bossQuests()).hasSize(1);
         assertThat(loaded.get().nodes()).hasSize(1);
+
+        // Re-scan should upsert in place so total row count stays 1
+        GitUpskillSnapshot rescanned = new GitUpskillSnapshot(
+                UUID.randomUUID().toString(),
+                "OctoCat",
+                "octocat",
+                Instant.parse("2026-12-01T15:00:00Z"),
+                2100,
+                6,
+                1800,
+                2500,
+                42,
+                CharacterRank.GOLD,
+                7,
+                18,
+                List.of("gitupskill-demo", "second-repo"),
+                loaded.get().nodes(),
+                loaded.get().edges(),
+                loaded.get().bossQuests());
+
+        persistencePort.save(rescanned);
+
+        assertThat(snapshotJpaRepository.count()).isEqualTo(1L);
+        assertThat(profileJpaRepository.count()).isEqualTo(1L);
+        assertThat(persistencePort.findLatestByCanonicalUsername("octocat"))
+                .isPresent()
+                .get()
+                .extracting(GitUpskillSnapshot::totalXp)
+                .isEqualTo(2100);
     }
 }
