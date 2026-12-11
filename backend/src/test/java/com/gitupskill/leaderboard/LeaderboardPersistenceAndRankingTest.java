@@ -5,10 +5,11 @@ import com.gitupskill.domain.GitUpskillSnapshot;
 import com.gitupskill.persistence.InMemoryGitUpskillPersistenceAdapter;
 import com.gitupskill.persistence.LeaderboardEntry;
 import com.gitupskill.persistence.LeaderboardPage;
-import com.gitupskill.persistence.PolyglotGitUpskillPersistenceAdapter;
-import com.gitupskill.persistence.mongo.GitUpskillSnapshotMongoRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gitupskill.persistence.PostgresGitUpskillPersistenceAdapter;
 import com.gitupskill.persistence.postgres.ScanProfileEntity;
 import com.gitupskill.persistence.postgres.ScanProfileJpaRepository;
+import com.gitupskill.persistence.postgres.ScanSnapshotJpaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -117,10 +118,11 @@ class LeaderboardPersistenceAndRankingTest {
     }
 
     @Test
-    void polyglotAdapter_delegatesParameterizedQueriesAndEscapesWildcardsAndComputesGlobalRank() {
+    void postgresAdapter_delegatesParameterizedQueriesAndEscapesWildcardsAndComputesGlobalRank() {
         ScanProfileJpaRepository pgRepo = mock(ScanProfileJpaRepository.class);
-        GitUpskillSnapshotMongoRepository mongoRepo = mock(GitUpskillSnapshotMongoRepository.class);
-        PolyglotGitUpskillPersistenceAdapter adapter = new PolyglotGitUpskillPersistenceAdapter(pgRepo, mongoRepo);
+        ScanSnapshotJpaRepository snapshotRepo = mock(ScanSnapshotJpaRepository.class);
+        PostgresGitUpskillPersistenceAdapter adapter = new PostgresGitUpskillPersistenceAdapter(
+                pgRepo, snapshotRepo, new ObjectMapper().findAndRegisterModules());
 
         Instant scannedAt = Instant.parse("2026-12-02T10:00:00Z");
         ScanProfileEntity entity = new ScanProfileEntity(UUID.randomUUID(), "alice_dev", "Alice_Dev", scannedAt);

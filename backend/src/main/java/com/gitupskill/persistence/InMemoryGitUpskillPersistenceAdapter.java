@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /**
  * Bounded in-memory fallback persistence used only in lightweight unit/MockMvc profiles
- * when PostgreSQL/MongoDB auto-configuration is explicitly excluded.
+ * when PostgreSQL auto-configuration is explicitly excluded.
  */
 public class InMemoryGitUpskillPersistenceAdapter implements GitUpskillPersistencePort {
 

@@ -156,7 +156,7 @@ Aşağıdaki kodda `KULLANICI_ADIN` kısmını kendi GitHub kullanıcı adınla 
 
 ## 🚀 Hızlı Başlangıç
 
-Projeyi kendi bilgisayarında ayağa kaldırmak için **Docker** yeterli. Altyapı servisleri (PostgreSQL, MongoDB, ZooKeeper gerektirmeyen Kafka KRaft ve LocalStack S3) tek komutla hazır hale gelir.
+Projeyi kendi bilgisayarında ayağa kaldırmak için **Docker** yeterli. Altyapı servisleri (PostgreSQL, ZooKeeper gerektirmeyen Kafka KRaft ve LocalStack S3) tek komutla hazır hale gelir.
 
 ### 1. Altyapıyı Başlat
 
@@ -164,7 +164,7 @@ Projeyi kendi bilgisayarında ayağa kaldırmak için **Docker** yeterli. Altyap
 # Ortam değişkenlerini kopyala
 cp .env.example .env
 
-# PostgreSQL, MongoDB, Kafka KRaft ve LocalStack S3'ü başlat
+# PostgreSQL, Kafka KRaft ve LocalStack S3'ü başlat
 docker compose -f infra/docker-compose.yml up -d
 ```
 
@@ -192,8 +192,7 @@ Tarayıcıda `http://localhost:3000` adresine git ve herhangi bir GitHub kullan�
 | :--- | :--- | :--- |
 | **Frontend (Next.js)** | `http://localhost:3000` | Web arayüzü ve `/api/card/[username]` üreticisi |
 | **Backend (Spring Boot)** | `http://localhost:8080` | REST API ve Repo Scanner Engine |
-| **PostgreSQL 16** | `localhost:5432` | Kullanıcı, rütbe ve ilerleme verileri |
-| **MongoDB 7** | `localhost:27017` | Yetkinlik grafı (DAG) ve düğüm dokümanları |
+| **PostgreSQL 16** | `localhost:5432` | Kullanıcı profilleri, liderlik tablosu ve en güncel yetkinlik ağacı snapshot'ları |
 | **Apache Kafka (KRaft)** | `localhost:9092` | Asenkron olay akışı |
 | **LocalStack S3** | `localhost:4566` | Yerel S3 medya ve varlık depolama emülatörü |
 
@@ -214,8 +213,8 @@ cd frontend && npm run lint && npm run build
 | Katman | Teknolojiler |
 | :--- | :--- |
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, `@resvg/resvg-js` |
-| **Backend** | Java 21, Spring Boot 3.4, Spring Data JPA & MongoDB, Micrometer |
-| **Veri & Olay** | PostgreSQL 16, MongoDB 7, Apache Kafka 3.8 (KRaft), AWS S3 (LocalStack) |
+| **Backend** | Java 21, Spring Boot 3.4, Spring Data JPA, Micrometer |
+| **Veri & Olay** | PostgreSQL 16 (Neon uyumlu), Apache Kafka 3.8 (KRaft), AWS S3 (LocalStack) |
 | **Altyapı & CI** | Docker Compose, Kubernetes (HPA), Terraform, GitHub Actions |
 
 <details>

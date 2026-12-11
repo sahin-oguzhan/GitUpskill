@@ -24,9 +24,6 @@ import static org.testcontainers.containers.localstack.LocalStackContainer.Servi
                 + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration,"
-                + "org.springframework.boot.autoconfigure.mongo.MongoAutoConfiguration,"
-                + "org.springframework.boot.autoconfigure.data.mongo.MongoDataAutoConfiguration,"
-                + "org.springframework.boot.autoconfigure.data.mongo.MongoRepositoriesAutoConfiguration,"
                 + "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration",
         "app.kafka.enabled=false",
         "app.kafka.listener-enabled=false",

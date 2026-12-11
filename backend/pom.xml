@@ -68,12 +68,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Document / Graph Persistence: MongoDB -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-mongodb</artifactId>
-        </dependency>
-
         <!-- Event Streaming: Apache Kafka -->
         <dependency>
             <groupId>org.springframework.kafka</groupId>
@@ -115,11 +109,6 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>postgresql</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>mongodb</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
