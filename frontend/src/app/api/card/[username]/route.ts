@@ -22,7 +22,7 @@ async function resolveSnapshot(
   try {
     const res = await fetch(
       `${getBackendUrl()}/api/v1/public/github/${encodeURIComponent(username)}/tree`,
-      { cache: "no-store", signal: AbortSignal.timeout(4000) }
+      { cache: "no-store", signal: AbortSignal.timeout(8000) }
     );
     if (!res.ok) {
       return null;
@@ -115,6 +115,7 @@ export async function GET(
 
   const headers: Record<string, string> = {
     "Content-Type": "image/png",
+    "Content-Length": String(pngBuffer.byteLength),
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "public, max-age=300, s-maxage=600",
   };

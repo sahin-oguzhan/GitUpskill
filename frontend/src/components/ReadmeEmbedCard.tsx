@@ -78,14 +78,18 @@ export function ReadmeEmbedCard({
     }
   }, []);
 
-  const titleParam = selectedTitleId
-    ? `&title=${encodeURIComponent(selectedTitleId)}`
-    : "";
   const cardTitleParam = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
 
-  const langParam = locale === "en" ? "&lang=en" : "";
+  const profileParams = new URLSearchParams();
+  if (selectedTitleId) {
+    profileParams.set("title", selectedTitleId);
+  }
+  if (locale === "en") {
+    profileParams.set("lang", "en");
+  }
+  const profileQuery = profileParams.toString();
   const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${cardTitleParam}`;
-  const profileUrl = `${origin}/?user=${encodeURIComponent(githubUsername)}${titleParam}${langParam}`;
+  const profileUrl = `${origin}/u/${encodeURIComponent(githubUsername)}${profileQuery ? `?${profileQuery}` : ""}`;
 
   const shareMessage = t.shareHub.shareMessage(githubUsername, profileUrl);
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
