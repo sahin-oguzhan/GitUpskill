@@ -41,7 +41,7 @@
 - Eksik kaldığın mühendislik pratiklerini (test, konteynerizasyon, altyapı otomasyonu vb.) **Boss Quest** olarak önüne koyar.
 - Tüm bu emeği **holografik 6 aşamalı bir CPU Geliştirici Kartına** dönüştürür.
 
-> **Kayıt zorunluluğu yok:** Sadece GitHub kullanıcı adını yaz, profilin saniyeler içinde taransın. (İstersen GitHub OAuth ile daha yüksek API limitlerine çıkabilirsin.)
+> **Kayıt zorunluluğu yok:** Sadece GitHub kullanıcı adını yaz, profilin saniyeler içinde taransın.
 
 ---
 
