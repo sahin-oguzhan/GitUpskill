@@ -314,7 +314,7 @@ const TR_DICT: Dictionary = {
     leaderboardCta: "Sıralamayı İncele",
     liveProfilesLabel: "Son taranan geliştiriciler:",
     features: {
-      treeTitle: "24 Düğümlü Yetenek Ağacı",
+      treeTitle: "31 Düğümlü Yetenek Ağacı",
       treeDesc: "Backend, Frontend, Veri, Konteyner ve Bulut katmanlarında gerçek kod kanıtlarıyla XP kazan.",
       questsTitle: "Akıllı Boss Görevleri",
       questsDesc: "Eksik veya kilitli dallar için seviyene uygun somut proje görevleri al.",
@@ -611,12 +611,12 @@ const EN_DICT: Dictionary = {
   welcome: {
     title: "Scan your GitHub profile, map your engineering stack.",
     description:
-      "Enter any GitHub username above to inspect public repositories, unlock your 24-node Skill Tree, and generate your Developer Card.",
+      "Enter any GitHub username above to inspect public repositories, unlock your 31-node Skill Tree, and generate your Developer Card.",
     scanCta: "Search Username",
     leaderboardCta: "Explore Leaderboard",
     liveProfilesLabel: "Recently scanned developers:",
     features: {
-      treeTitle: "24-Node Skill Tree",
+      treeTitle: "31-Node Skill Tree",
       treeDesc: "Earn XP across Backend, Frontend, Data, Containers, and Cloud from real repository artifacts.",
       questsTitle: "Smart Boss Quests",
       questsDesc: "Get actionable project quests tailored to your unlocked stack and missing branches.",
