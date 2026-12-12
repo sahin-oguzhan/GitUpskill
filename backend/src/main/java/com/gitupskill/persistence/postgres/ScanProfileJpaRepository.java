@@ -15,8 +15,6 @@ public interface ScanProfileJpaRepository extends JpaRepository<ScanProfileEntit
 
     Optional<ScanProfileEntity> findByCanonicalUsername(String canonicalUsername);
 
-    long deleteByCanonicalUsername(String canonicalUsername);
-
     @Query("""
             SELECT p FROM ScanProfileEntity p
             WHERE p.totalXp > 0
