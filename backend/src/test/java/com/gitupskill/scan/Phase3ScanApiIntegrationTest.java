@@ -233,10 +233,20 @@ class Phase3ScanApiIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("GitHub User Not Found"));
 
+        mockMvc.perform(post("/api/v1/scans")
+                        .with(req -> {
+                            req.setRemoteAddr("198.51.100.16");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"githubUsername\":\"GitHub\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Unsupported GitHub Account"));
+
         GitHubUsername rateLimited = GitHubUsername.parse("busy-user");
         when(gitHubRepoClient.listPublicRepositories(eq(rateLimited), isNull(), anyInt()))
                 .thenThrow(new GitHubRepoClient.GitHubUpstreamRateLimitException(
-                        "rate limit", 429, 120L, "0", false));
+                        "rate limit", 429, 120L, "0", false, "busy-user"));
 
         mockMvc.perform(post("/api/v1/scans")
                         .with(req -> {

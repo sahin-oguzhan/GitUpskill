@@ -1,5 +1,6 @@
 package com.gitupskill.common.web;
 
+import com.gitupskill.scan.GitUpskillScanOrchestrator;
 import com.gitupskill.scanner.GitHubRepoClient;
 import com.gitupskill.security.SecurityProperties;
 import com.gitupskill.security.ratelimit.RateLimitExceededException;
@@ -106,6 +107,15 @@ public class GlobalApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
 
+    @ExceptionHandler(GitUpskillScanOrchestrator.BlockedScanUsernameException.class)
+    public ResponseEntity<ProblemDetail> handleBlockedScanUsername(
+            GitUpskillScanOrchestrator.BlockedScanUsernameException ex,
+            HttpServletRequest request) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Unsupported GitHub Account",
+                ex.getMessage(), request);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problem);
+    }
+
     @ExceptionHandler(GitHubRepoClient.GitHubUpstreamRateLimitException.class)
     public ResponseEntity<ProblemDetail> handleGitHubUpstreamRateLimit(
             GitHubRepoClient.GitHubUpstreamRateLimitException ex,
@@ -113,7 +123,8 @@ public class GlobalApiExceptionHandler {
         boolean oauthEnabled = securityProperties.getGithubOauth().isConfiguredAndEnabled();
         Long retryAfterSeconds = ex.retryAfterSeconds();
 
-        log.warn("Upstream GitHub rate limit reached status={} remaining={} retryAfterSeconds={} secondary={} oauthEnabled={} path={}",
+        log.warn("Upstream GitHub rate limit reached username={} status={} remaining={} retryAfterSeconds={} secondary={} oauthEnabled={} path={}",
+                ex.username() != null ? ex.username() : "unknown",
                 ex.statusCode(),
                 ex.remaining() != null ? ex.remaining() : "unknown",
                 retryAfterSeconds != null ? retryAfterSeconds : "unknown",

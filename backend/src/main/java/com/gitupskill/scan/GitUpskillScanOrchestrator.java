@@ -23,6 +23,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -75,8 +76,14 @@ public class GitUpskillScanOrchestrator {
         this.clock = clock;
     }
 
+    private static final Set<String> BLOCKED_SCAN_USERNAMES = Set.of("github");
+
     public GitUpskillSnapshot scanAndPersist(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
         String canonical = targetUsername.canonical();
+        if (BLOCKED_SCAN_USERNAMES.contains(canonical)) {
+            throw new BlockedScanUsernameException(
+                    "The 'github' account cannot be scanned because it is a platform account rather than an individual developer.");
+        }
         Optional<GitUpskillSnapshot> cached = findFreshCachedSnapshot(canonical);
         if (cached.isPresent()) {
             return cached.get();
@@ -214,5 +221,11 @@ public class GitUpskillScanOrchestrator {
 
     public Optional<GitUpskillSnapshot> findLatestSnapshot(GitHubUsername targetUsername) {
         return persistencePort.findLatestByCanonicalUsername(targetUsername.canonical());
+    }
+
+    public static final class BlockedScanUsernameException extends RuntimeException {
+        public BlockedScanUsernameException(String message) {
+            super(message);
+        }
     }
 }

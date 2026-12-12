@@ -37,6 +37,10 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
     private static final Pattern SAFE_REPO_NAME = Pattern.compile("^[A-Za-z0-9._-]{1,100}$");
     private static final String GITHUB_ACCEPT = "application/vnd.github+json";
 
+    private static final long DEFAULT_SECONDARY_RETRY_SECONDS = 60L;
+    private static final long DEFAULT_SECONDARY_BACKOFF_MS = 1500L;
+    private static final long MAX_SECONDARY_BACKOFF_MS = 2500L;
+
     private final ScannerProperties properties;
     private final RestClient restClient;
 
@@ -393,9 +397,7 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
                 .toUri();
 
         try {
-            JsonNode root = buildGetRequest(uri, optionalBearerToken)
-                    .retrieve()
-                    .body(JsonNode.class);
+            JsonNode root = fetchJsonWithSecondaryRetry(uri, optionalBearerToken, "tree:" + repoName);
             if (root == null || !root.path("tree").isArray()) {
                 return List.of();
             }
@@ -415,7 +417,13 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         } catch (HttpClientErrorException ex) {
             HttpStatusCode status = ex.getStatusCode();
             if (status.value() == 403 || status.value() == 429) {
-                throw translateClientError(ex, username.value());
+                RuntimeException translated = translateClientError(ex, username.value());
+                if (translated instanceof GitHubUpstreamRateLimitException rateEx && rateEx.secondaryLimit()) {
+                    log.warn("Skipping repository tree repo={} due to secondary GitHub rate limit status={} remaining={}",
+                            repoName, rateEx.statusCode(), rateEx.remaining());
+                    return List.of();
+                }
+                throw translated;
             }
             // Empty repository (409), missing branch (404), or unavailable repo -> safely skip
             log.warn("Skipping repository tree repo={} status={}", repoName, status.value());
@@ -447,9 +455,10 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         }
 
         try {
-            JsonNode root = buildGetRequest(builder.build().encode().toUri(), optionalBearerToken)
-                    .retrieve()
-                    .body(JsonNode.class);
+            JsonNode root = fetchJsonWithSecondaryRetry(
+                    builder.build().encode().toUri(),
+                    optionalBearerToken,
+                    "content:" + repoName + "/" + filePath);
             if (root == null || !root.isObject()) {
                 return Optional.empty();
             }
@@ -470,7 +479,13 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         } catch (HttpClientErrorException ex) {
             int status = ex.getStatusCode().value();
             if (status == 403 || status == 429) {
-                throw translateClientError(ex, username.value());
+                RuntimeException translated = translateClientError(ex, username.value());
+                if (translated instanceof GitHubUpstreamRateLimitException rateEx && rateEx.secondaryLimit()) {
+                    log.warn("Skipping file content repo={} path={} due to secondary GitHub rate limit status={} remaining={}",
+                            repoName, filePath, rateEx.statusCode(), rateEx.remaining());
+                    return Optional.empty();
+                }
+                throw translated;
             }
             if (status != 404) {
                 log.warn("Skipping file content repo={} path={} status={}", repoName, filePath, status);
@@ -514,7 +529,64 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
         }
     }
 
-    private RuntimeException translateClientError(HttpClientErrorException ex, String username) {
+    private JsonNode fetchJsonWithSecondaryRetry(
+            java.net.URI uri,
+            String optionalBearerToken,
+            String context) {
+        try {
+            return buildGetRequest(uri, optionalBearerToken)
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (HttpClientErrorException ex) {
+            if (!isSecondaryRateLimitResponse(ex)) {
+                throw ex;
+            }
+            long backoffMs = computeSecondaryBackoffMs(ex.getResponseHeaders());
+            log.warn("Retrying GitHub request context={} after secondary rate limit status={} backoffMs={}",
+                    context, ex.getStatusCode().value(), backoffMs);
+            try {
+                Thread.sleep(backoffMs);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw ex;
+            }
+            return buildGetRequest(uri, optionalBearerToken)
+                    .retrieve()
+                    .body(JsonNode.class);
+        }
+    }
+
+    private static boolean isSecondaryRateLimitResponse(HttpClientErrorException ex) {
+        int status = ex.getStatusCode().value();
+        if (status != 403 && status != 429) {
+            return false;
+        }
+        HttpHeaders headers = ex.getResponseHeaders();
+        String remaining = headers != null ? headers.getFirst("X-RateLimit-Remaining") : null;
+        if ("0".equals(remaining)) {
+            return false;
+        }
+        String retryAfterHeader = headers != null ? headers.getFirst(HttpHeaders.RETRY_AFTER) : null;
+        String bodyLower = ex.getResponseBodyAsString().toLowerCase(Locale.ROOT);
+        return status == 429 || retryAfterHeader != null || bodyLower.contains("rate limit");
+    }
+
+    private static long computeSecondaryBackoffMs(HttpHeaders headers) {
+        String retryAfterHeader = headers != null ? headers.getFirst(HttpHeaders.RETRY_AFTER) : null;
+        if (retryAfterHeader != null && !retryAfterHeader.isBlank()) {
+            try {
+                long seconds = Long.parseLong(retryAfterHeader.trim());
+                if (seconds > 0) {
+                    return Math.min(seconds * 1000L, MAX_SECONDARY_BACKOFF_MS);
+                }
+            } catch (NumberFormatException ignored) {
+                // Fall back to default backoff
+            }
+        }
+        return DEFAULT_SECONDARY_BACKOFF_MS;
+    }
+
+    RuntimeException translateClientError(HttpClientErrorException ex, String username) {
         int status = ex.getStatusCode().value();
         if (status == 404) {
             return new GitHubUserNotFoundException(username);
@@ -526,29 +598,32 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
             String resetHeader = headers != null ? headers.getFirst("X-RateLimit-Reset") : null;
             String bodyLower = ex.getResponseBodyAsString().toLowerCase(Locale.ROOT);
 
+            boolean isPrimaryExhausted = "0".equals(remaining);
             boolean isRateLimit = status == 429
-                    || "0".equals(remaining)
+                    || isPrimaryExhausted
                     || retryAfterHeader != null
                     || bodyLower.contains("rate limit");
             if (!isRateLimit) {
                 return new GitHubScanException("GitHub API rejected request with status " + status, ex);
             }
 
-            Long retryAfterSeconds = resolveRetryAfterSeconds(retryAfterHeader, resetHeader);
-            boolean secondaryLimit = retryAfterHeader != null
-                    || bodyLower.contains("secondary rate limit")
-                    || (status == 403 && !"0".equals(remaining));
+            boolean secondaryLimit = !isPrimaryExhausted;
+            Long retryAfterSeconds = resolveRetryAfterSeconds(retryAfterHeader, resetHeader, secondaryLimit);
             return new GitHubUpstreamRateLimitException(
                     "GitHub API rate limit reached.",
                     status,
                     retryAfterSeconds,
                     remaining,
-                    secondaryLimit);
+                    secondaryLimit,
+                    username);
         }
         return new GitHubScanException("GitHub API rejected request with status " + status, ex);
     }
 
-    private static Long resolveRetryAfterSeconds(String retryAfterHeader, String resetHeader) {
+    private static Long resolveRetryAfterSeconds(
+            String retryAfterHeader,
+            String resetHeader,
+            boolean secondaryLimit) {
         if (retryAfterHeader != null && !retryAfterHeader.isBlank()) {
             try {
                 long parsed = Long.parseLong(retryAfterHeader.trim());
@@ -558,6 +633,10 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
             } catch (NumberFormatException ignored) {
                 // Ignore non-numeric Retry-After date format
             }
+        }
+        if (secondaryLimit) {
+            // Secondary rate limits are temporary burst caps; do not report the hourly X-RateLimit-Reset window
+            return DEFAULT_SECONDARY_RETRY_SECONDS;
         }
         if (resetHeader != null && !resetHeader.isBlank()) {
             try {
