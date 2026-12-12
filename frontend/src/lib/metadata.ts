@@ -56,6 +56,7 @@ export async function buildPageMetadata({
 
     const cardParams = new URLSearchParams({ format: "png" });
     if (cleanTitleId) cardParams.set("title", cleanTitleId);
+    if (locale !== "tr") cardParams.set("lang", locale);
     const ogImageUrl = `${origin}/api/card/${encodeURIComponent(username)}?${cardParams.toString()}`;
 
     const pageParams = new URLSearchParams();

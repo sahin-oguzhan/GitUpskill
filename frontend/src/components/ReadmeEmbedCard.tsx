@@ -88,7 +88,8 @@ export function ReadmeEmbedCard({
     profileParams.set("lang", "en");
   }
   const profileQuery = profileParams.toString();
-  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${cardTitleParam}`;
+  const cardLangParam = locale === "en" ? "&lang=en" : "";
+  const imageUrl = `${origin}/api/card/${encodeURIComponent(githubUsername)}?format=png${cardTitleParam}${cardLangParam}`;
   const profileUrl = `${origin}/u/${encodeURIComponent(githubUsername)}${profileQuery ? `?${profileQuery}` : ""}`;
 
   const shareMessage = t.shareHub.shareMessage(githubUsername, profileUrl);

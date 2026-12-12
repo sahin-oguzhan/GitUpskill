@@ -7,6 +7,7 @@ import { generateDeveloperCardSvg } from "@/lib/card-svg";
 import { resolveEarnedTitle } from "@/lib/developer-titles";
 import { validateGitHubUsername } from "@/lib/github-username";
 import type { GitUpskillSnapshotResponse } from "@/lib/gitupskill-types";
+import { isLocale, type Locale } from "@/lib/i18n";
 
 export const runtime = "nodejs";
 
@@ -62,6 +63,8 @@ export async function GET(
   }
 
   const titleParam = request.nextUrl.searchParams.get("title");
+  const langParam = request.nextUrl.searchParams.get("lang")?.toLowerCase();
+  const locale: Locale = isLocale(langParam) ? langParam : "tr";
   const download = request.nextUrl.searchParams.get("download") === "1";
 
   const snapshot = await resolveSnapshot(validation.value);
@@ -88,7 +91,8 @@ export async function GET(
     snapshot,
     avatarDataUri,
     chassisDataUri,
-    earnedTitle
+    earnedTitle,
+    locale
   );
   const safeFilename = `gitupskill-${validation.canonical}.${formatParam}`;
 

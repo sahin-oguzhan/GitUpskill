@@ -215,7 +215,7 @@ export function HolographicCard({
     ? unlockedSkills.slice(MAX_INLINE_ICONS - 1)
     : [];
 
-  const querySuffix = `&title=${encodeURIComponent(selectedTitleId ?? "none")}`;
+  const querySuffix = `&title=${encodeURIComponent(selectedTitleId ?? "none")}&lang=${encodeURIComponent(locale)}`;
   const pngDownloadHref = `/api/card/${encodeURIComponent(snapshot.githubUsername)}?format=png&download=1${querySuffix}`;
   const svgPreviewHref = `/api/card/${encodeURIComponent(snapshot.githubUsername)}?format=svg${querySuffix}`;
 
