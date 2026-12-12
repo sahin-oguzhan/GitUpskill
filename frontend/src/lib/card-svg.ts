@@ -1,5 +1,6 @@
 import { getInitialsMonogram } from "./avatar-fetcher";
 import type { DeveloperTitleOption } from "./developer-titles";
+import { formatLocaleNumber, type Locale } from "./i18n";
 import { getSkillLogoSvgNested } from "./skill-icons";
 import type { CharacterRankCode, GitUpskillSnapshotResponse } from "./gitupskill-types";
 
@@ -118,16 +119,34 @@ export function generateDeveloperCardSvg(
   snapshot: GitUpskillSnapshotResponse,
   avatarDataUri?: string | null,
   chassisDataUri?: string | null,
-  selectedTitle?: DeveloperTitleOption | null
+  selectedTitle?: DeveloperTitleOption | null,
+  locale: Locale = "tr"
 ): string {
   const rankCode = snapshot.characterRank.code;
   const s = CARD_SVG_STYLES[rankCode];
+  const isEn = locale === "en";
   const username = escapeXml(snapshot.githubUsername);
-  const rankTitle = escapeXml(snapshot.characterRank.titleTr.toUpperCase());
+  const rawRankTitle = (
+    isEn ? snapshot.characterRank.titleEn : snapshot.characterRank.titleTr
+  ).toUpperCase();
+  const rankTitle = escapeXml(rawRankTitle);
   const monogram = escapeXml(getInitialsMonogram(snapshot.githubUsername));
   const levelLabel = `Lv. ${snapshot.level}`;
-  const xpLabel = `${snapshot.totalXp.toLocaleString("tr-TR")} XP`;
-  const statsPrefix = `${snapshot.unlockedNodesCount}/${snapshot.totalNodesCount} Yetkinlik  ·  ${snapshot.scannedRepositories.length} Depo  ·  `;
+  const xpLabel = `${formatLocaleNumber(snapshot.totalXp, locale)} XP`;
+  const skillsLabel = isEn ? "Skills" : "Yetkinlik";
+  const breadthLabel = isEn ? "BRD" : "YET";
+  const depthLabel = isEn ? "DEP" : "DER";
+  const reposLabel = isEn ? "Repos" : "Depo";
+  const reposCount =
+    (snapshot.publicReposCount ?? 0) > snapshot.scannedRepositories.length
+      ? `${snapshot.scannedRepositories.length}/${snapshot.publicReposCount}`
+      : `${snapshot.scannedRepositories.length}`;
+  const statsPrefix = `${snapshot.unlockedNodesCount}/${snapshot.totalNodesCount} ${skillsLabel} · ${breadthLabel} ${snapshot.breadthScore ?? 0} · ${depthLabel} ${snapshot.depthScore ?? 0} · ${reposCount} ${reposLabel} · `;
+  const statsFullLength = statsPrefix.length + xpLabel.length;
+  const statsFontSize = Math.max(
+    9.5,
+    Math.min(13.5, Math.floor((422 / (statsFullLength * 0.61)) * 10) / 10)
+  );
 
   const safeChassisDataUri =
     chassisDataUri && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(chassisDataUri)
@@ -150,7 +169,7 @@ export function generateDeveloperCardSvg(
        <text x="711" y="317" text-anchor="middle" fill="${s.logoOverflowText}" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="2">${monogram}</text>`;
 
   // Integrated inline level chip positioned directly after rank title
-  const rankTextApproxWidth = snapshot.characterRank.titleTr.length * 12.2;
+  const rankTextApproxWidth = rawRankTitle.length * 12.2;
   const levelChipX = Math.min(490, Math.round(140 + rankTextApproxWidth + 14));
 
   // Enlarged developer-syntax personal title nameplate (<Title />) in the center of the left IHS zone
@@ -241,7 +260,7 @@ export function generateDeveloperCardSvg(
 
   <!-- 6. Compact Single-Line Summary Stats -->
   <circle cx="144" cy="371" r="3.2" fill="${s.cellFrontier}"/>
-  <text x="155" y="376" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="14.5" font-weight="600"><tspan fill="${s.mutedText}">${statsPrefix}</tspan><tspan fill="${s.primaryText}" font-weight="700">${xpLabel}</tspan></text>
+  <text x="155" y="375.5" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="${statsFontSize}" font-weight="600"><tspan fill="${s.mutedText}">${escapeXml(statsPrefix)}</tspan><tspan fill="${s.primaryText}" font-weight="700">${escapeXml(xpLabel)}</tspan></text>
 
   <!-- 7. Full-Width Bottom Framework Logo Corridor -->
   ${logosSvg}
