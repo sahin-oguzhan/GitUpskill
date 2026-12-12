@@ -37,6 +37,7 @@ class RestClientGitHubRepoClientRateLimitTest {
         assertThat(rateEx.secondaryLimit()).isTrue();
         assertThat(rateEx.remaining()).isEqualTo("4979");
         assertThat(rateEx.retryAfterSeconds()).isEqualTo(60L);
+        assertThat(rateEx.username()).isEqualTo("demo-user");
     }
 
     @Test

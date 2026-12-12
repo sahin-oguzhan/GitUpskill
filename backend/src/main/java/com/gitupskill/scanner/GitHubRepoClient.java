@@ -71,13 +71,14 @@ public interface GitHubRepoClient {
     }
 
     final class GitHubUpstreamRateLimitException extends RuntimeException {
+        private final String username;
         private final int statusCode;
         private final Long retryAfterSeconds;
         private final String remaining;
         private final boolean secondaryLimit;
 
         public GitHubUpstreamRateLimitException(String message) {
-            this(message, 429, null, null, false);
+            this(message, 429, null, null, false, null);
         }
 
         public GitHubUpstreamRateLimitException(
@@ -86,11 +87,26 @@ public interface GitHubRepoClient {
                 Long retryAfterSeconds,
                 String remaining,
                 boolean secondaryLimit) {
+            this(message, statusCode, retryAfterSeconds, remaining, secondaryLimit, null);
+        }
+
+        public GitHubUpstreamRateLimitException(
+                String message,
+                int statusCode,
+                Long retryAfterSeconds,
+                String remaining,
+                boolean secondaryLimit,
+                String username) {
             super(message);
             this.statusCode = statusCode;
             this.retryAfterSeconds = retryAfterSeconds;
             this.remaining = remaining;
             this.secondaryLimit = secondaryLimit;
+            this.username = username;
+        }
+
+        public String username() {
+            return username;
         }
 
         public int statusCode() {

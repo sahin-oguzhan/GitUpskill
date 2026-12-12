@@ -614,7 +614,8 @@ public class RestClientGitHubRepoClient implements GitHubRepoClient {
                     status,
                     retryAfterSeconds,
                     remaining,
-                    secondaryLimit);
+                    secondaryLimit,
+                    username);
         }
         return new GitHubScanException("GitHub API rejected request with status " + status, ex);
     }
