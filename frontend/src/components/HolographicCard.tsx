@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, GitBranch, X } from "lucide-react";
+import { Download, ExternalLink, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { getGitHubAvatarUrl, getInitialsMonogram } from "@/lib/avatar-fetcher";
 import type { DeveloperTitleOption } from "@/lib/developer-titles";
@@ -241,8 +241,8 @@ export function HolographicCard({
 
     // Pointer-reactive directional specular rim around the 3D square CPU socket
     if (reactiveRimRef.current && reactiveAuraRef.current) {
-      const sockX = rect.left + rect.width * 0.7406;
-      const sockY = rect.top + rect.height * 0.5017;
+      const sockX = rect.left + rect.width * 0.7839;
+      const sockY = rect.top + rect.height * 0.5019;
       const angleRad = Math.atan2(e.clientY - sockY, e.clientX - sockX);
       const angleDeg = (angleRad * 180) / Math.PI + 55;
       reactiveRimRef.current.style.opacity = "1";
@@ -292,22 +292,22 @@ export function HolographicCard({
         </div>
       )}
 
-      {/* Real 960x595 Cropped CPU Chassis Card with 3D Sculpted Square CPU Socket */}
+      {/* Real 960x530 Chamfered CPU Chassis Card with 3D Sculpted Square CPU Socket */}
       <div className="relative">
           <div
             ref={cardRef}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
             style={{
-              aspectRatio: "960 / 595",
+              aspectRatio: "960 / 530",
               containerType: "inline-size",
-              boxShadow: cfg.outerAura,
-              transitionProperty: "transform, box-shadow",
+              filter: `drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28))`,
+              transitionProperty: "transform, filter",
               transitionDuration: "220ms",
               transitionTimingFunction: "var(--ease-out)",
               transformStyle: "preserve-3d",
             }}
-            className="relative w-full overflow-hidden rounded-[8px] bg-[#111216] select-none"
+            className="relative w-full overflow-hidden bg-transparent select-none"
           >
             {/* 1. Clean Symmetric CPU Chassis Artwork with Sculpted 3D Square Socket */}
             {/* eslint-disable-next-line @next/next/no-img-element -- local cropped CPU chassis PNG */}
@@ -338,9 +338,9 @@ export function HolographicCard({
             {/* 4. POINTER-REACTIVE DIRECTIONAL SPECULAR RIM ON THE 3D SQUARE SOCKET */}
             <div
               style={{
-                left: "74.06%",
-                top: "50.17%",
-                width: "25.4%",
+                left: "78.39%",
+                top: "50.19%",
+                width: "28.5%",
                 transform: "translate(-50%, -50%)",
               }}
               className="pointer-events-none absolute aspect-square"
@@ -385,9 +385,9 @@ export function HolographicCard({
             {/* 5. REAL GITHUB AVATAR SEATED MILLIMETER-FLUSH INSIDE THE 3D SOCKET DIE CAVITY */}
             <div
               style={{
-                left: "74.06%",
-                top: "50.17%",
-                width: "16.2%",
+                left: "78.39%",
+                top: "50.19%",
+                width: "18.54%",
                 transform: "translate(-50%, -50%)",
               }}
               className="absolute aspect-square overflow-hidden rounded-[8px] shadow-[inset_0_2px_10px_rgba(0,0,0,0.75)] ring-1 ring-black/60"
@@ -412,44 +412,13 @@ export function HolographicCard({
               )}
             </div>
 
-            {/* 5b. LASER-ETCHED GITUPSKILL BRAND MARK ABOVE THE 3D SQUARE SOCKET */}
-            <div
-              aria-hidden="true"
-              style={{
-                left: "74.06%",
-                top: "24.8%",
-                transform: "translate(-50%, -50%)",
-                textShadow: "0 1px 1px rgba(0, 0, 0, 0.88)",
-                gap: "clamp(3px, 0.75cqi, 7px)",
-              }}
-              className="pointer-events-none absolute inline-flex select-none items-center text-white/70"
-            >
-              <GitBranch
-                style={{
-                  width: "clamp(8px, 1.46cqi, 14px)",
-                  height: "clamp(8px, 1.46cqi, 14px)",
-                }}
-                className="shrink-0 opacity-90"
-                strokeWidth={2.2}
-              />
-              <span
-                style={{
-                  fontSize: "clamp(6.5px, 1.30cqi, 12.5px)",
-                  letterSpacing: "0.24em",
-                }}
-                className="font-mono font-bold uppercase leading-none"
-              >
-                GITUPSKILL
-              </span>
-            </div>
-
-            {/* 6. LEFT BRUSHED-METAL IHS CONTENT ZONE — 1:1 cqi proportions matching 960x595 SVG */}
+            {/* 6. LEFT BRUSHED-METAL IHS CONTENT ZONE — 1:1 cqi proportions matching 960x530 SVG */}
             <div
               style={{
-                left: "14.58%",
-                top: "23.2%",
-                width: "45.5%",
-                height: "41.8%",
+                left: "8.6%",
+                top: "16.5%",
+                width: "52%",
+                height: "48%",
               }}
               className="absolute flex min-w-0 flex-col justify-between"
             >
@@ -575,9 +544,9 @@ export function HolographicCard({
             {/* 7. FULL-WIDTH BOTTOM FRAMEWORK LOGO CORRIDOR (Borderless High-Clarity Vector Logos) */}
             <div
               style={{
-                left: "14.5%",
-                right: "14.2%",
-                top: "72%",
+                left: "8.6%",
+                right: "8.6%",
+                top: "79.6%",
               }}
               className="absolute flex items-center"
             >

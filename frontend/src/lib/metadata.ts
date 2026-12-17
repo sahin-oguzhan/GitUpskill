@@ -88,7 +88,7 @@ export async function buildPageMetadata({
               : {}),
             type: "image/png",
             width: 1200,
-            height: 744,
+            height: 663,
             alt: dict.meta.userCardAlt(username),
           },
         ],

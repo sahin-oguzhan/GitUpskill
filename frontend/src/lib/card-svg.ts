@@ -109,10 +109,9 @@ function escapeXml(value: string): string {
 }
 
 /**
- * Generates a refined 960x595 SVG matching the 3D sculpted square-socket CPU chassis PNGs:
- * - Embeds the local pixel-aligned CPU chassis PNG
- * - Seats the GitHub avatar millimeter-flush inside the 3D socket die cavity at (711, 298.5), 156x156
- * - Laser-etched GITUPSKILL brand mark centered above the 3D socket at (711, 149)
+ * Generates a refined 960x530 SVG matching the chamfered 3D CPU chassis PNGs:
+ * - Embeds the local pixel-aligned CPU chassis PNG (with baked-in GITUPSKILL plaque)
+ * - Seats the GitHub avatar millimeter-flush inside the 3D socket die cavity at (752, 266), 178x178
  * - Clean identity, enlarged <Title /> nameplate, compact summary stats, and bottom framework logos
  */
 export function generateDeveloperCardSvg(
@@ -144,8 +143,8 @@ export function generateDeveloperCardSvg(
   const statsPrefix = `${snapshot.unlockedNodesCount}/${snapshot.totalNodesCount} ${skillsLabel} · ${breadthLabel} ${snapshot.breadthScore ?? 0} · ${depthLabel} ${snapshot.depthScore ?? 0} · ${reposCount} ${reposLabel} · `;
   const statsFullLength = statsPrefix.length + xpLabel.length;
   const statsFontSize = Math.max(
-    9.5,
-    Math.min(13.5, Math.floor((422 / (statsFullLength * 0.61)) * 10) / 10)
+    10,
+    Math.min(14, Math.floor((490 / (statsFullLength * 0.61)) * 10) / 10)
   );
 
   const safeChassisDataUri =
@@ -159,33 +158,33 @@ export function generateDeveloperCardSvg(
       : null;
 
   const backgroundLayer = safeChassisDataUri
-    ? `<image href="${safeChassisDataUri}" x="0" y="0" width="960" height="595" preserveAspectRatio="none"/>`
-    : `<rect x="0" y="0" width="960" height="595" rx="12" fill="${s.fallbackBg}"/>`;
+    ? `<image href="${safeChassisDataUri}" x="0" y="0" width="960" height="530" preserveAspectRatio="none"/>`
+    : `<rect x="0" y="0" width="960" height="530" rx="16" fill="${s.fallbackBg}"/>`;
 
-  // Exact 3D square socket die cavity: center (711, 298.5), inner 156x156 (x=633..789, y=220..376)
+  // Exact 3D square socket die cavity: center (752, 266), inner 178x178 (x=663..841, y=177..355)
   const avatarGraphic = safeAvatarDataUri
-    ? `<image href="${safeAvatarDataUri}" x="633" y="220" width="156" height="156" preserveAspectRatio="xMidYMid slice" clip-path="url(#cpuDieCavityClip)"/>`
-    : `<rect x="633" y="220" width="156" height="156" rx="10" fill="${s.logoBg}"/>
-       <text x="711" y="317" text-anchor="middle" fill="${s.logoOverflowText}" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="2">${monogram}</text>`;
+    ? `<image href="${safeAvatarDataUri}" x="663" y="177" width="178" height="178" preserveAspectRatio="xMidYMid slice" clip-path="url(#cpuDieCavityClip)"/>`
+    : `<rect x="663" y="177" width="178" height="178" rx="10" fill="${s.logoBg}"/>
+       <text x="752" y="283" text-anchor="middle" fill="${s.logoOverflowText}" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="2">${monogram}</text>`;
 
   // Integrated inline level chip positioned directly after rank title
   const rankTextApproxWidth = rawRankTitle.length * 12.2;
-  const levelChipX = Math.min(490, Math.round(140 + rankTextApproxWidth + 14));
+  const levelChipX = Math.min(495, Math.round(83 + rankTextApproxWidth + 14));
 
   // Enlarged developer-syntax personal title nameplate (<Title />) in the center of the left IHS zone
   let titleNameplateSvg = "";
   if (selectedTitle) {
     const safeTitle = escapeXml(selectedTitle.label);
-    const pillWidth = Math.min(426, Math.max(200, Math.round((selectedTitle.label.length + 4) * 10.6 + 38)));
+    const pillWidth = Math.min(490, Math.max(200, Math.round((selectedTitle.label.length + 4) * 10.6 + 38)));
     titleNameplateSvg = `
       <g>
-        <rect x="140" y="266" width="${pillWidth}" height="44" rx="8" fill="${s.levelChipBg}" fill-opacity="0.9" stroke="${s.levelChipBorder}" stroke-opacity="0.78" stroke-width="1.4"/>
-        <text x="158" y="294" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="17" font-weight="700" letter-spacing="0.25"><tspan fill="${s.cellFrontier}" fill-opacity="0.88">&lt;</tspan><tspan fill="${s.levelChipText}">${safeTitle}</tspan><tspan fill="${s.cellFrontier}" fill-opacity="0.88"> /&gt;</tspan></text>
+        <rect x="83" y="218" width="${pillWidth}" height="44" rx="8" fill="${s.levelChipBg}" fill-opacity="0.9" stroke="${s.levelChipBorder}" stroke-opacity="0.78" stroke-width="1.4"/>
+        <text x="101" y="246" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="17" font-weight="700" letter-spacing="0.25"><tspan fill="${s.cellFrontier}" fill-opacity="0.88">&lt;</tspan><tspan fill="${s.levelChipText}">${safeTitle}</tspan><tspan fill="${s.cellFrontier}" fill-opacity="0.88"> /&gt;</tspan></text>
       </g>
     `;
   }
 
-  // Full-width bottom corridor of borderless high-clarity vector framework logos (up to 16 across x=140..826)
+  // Full-width bottom corridor of borderless high-clarity vector framework logos (up to 16 across x=83..877)
   const unlockedSkills = snapshot.nodes
     .filter((n) => n.status === "UNLOCKED")
     .sort((a, b) => b.xp - a.xp);
@@ -196,13 +195,13 @@ export function generateDeveloperCardSvg(
     : unlockedSkills;
   const extraCount = hasOverflow ? unlockedSkills.length - visibleLogos.length : 0;
 
-  const iconSize = 31;
-  const iconGap = 11;
-  const bottomY = 432;
+  const iconSize = 32;
+  const iconGap = 12;
+  const bottomY = 422;
 
   const logosSvg = visibleLogos
     .map((skill, idx) => {
-      const x = 140 + idx * (iconSize + iconGap);
+      const x = 83 + idx * (iconSize + iconGap);
       return `<g>${getSkillLogoSvgNested(skill.id, x, bottomY, iconSize)}</g>`;
     })
     .join("");
@@ -210,7 +209,7 @@ export function generateDeveloperCardSvg(
   let extraBadgeSvg = "";
   if (extraCount > 0) {
     const idx = visibleLogos.length;
-    const x = 140 + idx * (iconSize + iconGap);
+    const x = 83 + idx * (iconSize + iconGap);
     const r = iconSize / 2;
     const cx = x + r;
     const cy = bottomY + r;
@@ -223,46 +222,35 @@ export function generateDeveloperCardSvg(
   }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="595" viewBox="0 0 960 595" role="img" aria-label="GitUpskill ${rankTitle} Card for ${username}">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="530" viewBox="0 0 960 530" role="img" aria-label="GitUpskill ${rankTitle} Card for ${username}">
   <defs>
     <clipPath id="cpuDieCavityClip">
-      <rect x="633" y="220" width="156" height="156" rx="10"/>
+      <rect x="663" y="177" width="178" height="178" rx="10"/>
     </clipPath>
   </defs>
 
-  <!-- 1. Pixel-Aligned Symmetric CPU Chassis PNG with 3D Sculpted Square CPU Socket -->
+  <!-- 1. Pixel-Aligned Chamfered CPU Chassis PNG with Baked-In GITUPSKILL Plaque & 3D Socket -->
   ${backgroundLayer}
 
   <!-- 2. Clean Hairline Rim around 3D Square Socket + Seated GitHub Avatar -->
-  <rect x="590" y="178" width="242" height="242" rx="5" fill="none" stroke="${s.socketRingSecondary}" stroke-opacity="0.24" stroke-width="1.2"/>
+  <rect x="615" y="129" width="274" height="274" rx="6" fill="none" stroke="${s.socketRingSecondary}" stroke-opacity="0.24" stroke-width="1.2"/>
   ${avatarGraphic}
-  <rect x="633" y="220" width="156" height="156" rx="10" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="663" y="177" width="178" height="178" rx="10" fill="none" stroke="#000000" stroke-opacity="0.55" stroke-width="2"/>
 
-  <!-- 3. Laser-Etched GITUPSKILL Brand Mark Centered Above 3D Square Socket (x=711, y=148) -->
-  <g transform="translate(656, 138)" opacity="0.68">
-    <svg x="0" y="2" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <line x1="6" x2="6" y1="3" y2="15"/>
-      <circle cx="18" cy="6" r="3"/>
-      <circle cx="6" cy="18" r="3"/>
-      <path d="M18 9a9 9 0 0 1-9 9"/>
-    </svg>
-    <text x="21" y="13.5" fill="#FFFFFF" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="3.2">GITUPSKILL</text>
-  </g>
+  <!-- 3. Left Identity & Integrated Level -->
+  <text x="83" y="132" fill="${s.primaryText}" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="43" font-weight="800">@${username}</text>
+  <text x="83" y="168" fill="${s.accentText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="1.2">${rankTitle}</text>
+  <rect x="${levelChipX}" y="149" width="70" height="24" rx="5" fill="${s.levelChipBg}" fill-opacity="0.88" stroke="${s.levelChipBorder}" stroke-width="1.1"/>
+  <text x="${levelChipX + 35}" y="165" text-anchor="middle" fill="${s.levelChipText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700">${levelLabel}</text>
 
-  <!-- 4. Left Identity & Integrated Level -->
-  <text x="140" y="182" fill="${s.primaryText}" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="43" font-weight="800">@${username}</text>
-  <text x="140" y="218" fill="${s.accentText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="18" font-weight="700" letter-spacing="1.2">${rankTitle}</text>
-  <rect x="${levelChipX}" y="199" width="70" height="24" rx="5" fill="${s.levelChipBg}" fill-opacity="0.88" stroke="${s.levelChipBorder}" stroke-width="1.1"/>
-  <text x="${levelChipX + 35}" y="215" text-anchor="middle" fill="${s.levelChipText}" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="700">${levelLabel}</text>
-
-  <!-- 5. Prominent Enlarged Personal Developer Title Nameplate -->
+  <!-- 4. Prominent Enlarged Personal Developer Title Nameplate -->
   ${titleNameplateSvg}
 
-  <!-- 6. Compact Single-Line Summary Stats -->
-  <circle cx="144" cy="371" r="3.2" fill="${s.cellFrontier}"/>
-  <text x="155" y="375.5" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="${statsFontSize}" font-weight="600"><tspan fill="${s.mutedText}">${escapeXml(statsPrefix)}</tspan><tspan fill="${s.primaryText}" font-weight="700">${escapeXml(xpLabel)}</tspan></text>
+  <!-- 5. Compact Single-Line Summary Stats -->
+  <circle cx="87" cy="323" r="3.2" fill="${s.cellFrontier}"/>
+  <text x="98" y="327.5" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="${statsFontSize}" font-weight="600"><tspan fill="${s.mutedText}">${escapeXml(statsPrefix)}</tspan><tspan fill="${s.primaryText}" font-weight="700">${escapeXml(xpLabel)}</tspan></text>
 
-  <!-- 7. Full-Width Bottom Framework Logo Corridor -->
+  <!-- 6. Full-Width Bottom Framework Logo Corridor -->
   ${logosSvg}
   ${extraBadgeSvg}
 </svg>`;
