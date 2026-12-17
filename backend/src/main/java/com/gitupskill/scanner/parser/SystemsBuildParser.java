@@ -107,6 +107,22 @@ public class SystemsBuildParser implements ArtifactParser {
             return signals;
         }
 
+        boolean roboticsMiddleware = containsAny(lower,
+                "ament_cmake", "rclcpp", "catkin", "roscpp", "moveit",
+                "px4", "ardupilot", "micro_ros", "microros");
+        boolean roboticsVisionOrSim = containsAny(lower,
+                "opencv", "eigen3", "pcl", "gazebo", "gz-sim", "ignition", "octomap", "ompl", "ros2");
+        if (roboticsMiddleware || roboticsVisionOrSim) {
+            int roboticsBonus = containsAny(lower, "ament_cmake", "rclcpp", "catkin", "opencv", "eigen3") ? 55 : 35;
+            signals.add(signal("c-cpp-systems", file, 230, roboticsBonus,
+                    "Robotics / Computer Vision C++ build (ROS/OpenCV/Eigen/PCL)"));
+            if (roboticsMiddleware) {
+                signals.add(signal("embedded-rtos", file, 270, 45,
+                        "Robotics middleware / real-time control (ROS/ROS2/PX4/ArduPilot)"));
+            }
+            return signals;
+        }
+
         int nativeBonus = fileName.equals("cmakelists.txt") ? 35 : 25;
         if (containsAny(lower, "c++20", "c++23", "std=c++20", "std=c++23", "fsanitize", "-wall", "-wextra")) {
             nativeBonus += 25;

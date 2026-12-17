@@ -431,5 +431,24 @@ class ArtifactParsersTest {
                 """))
                 .stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
                 .contains("embedded-c", "embedded-rtos");
+
+        // Robotics (ROS 2 + OpenCV + MuJoCo)
+        assertThat(systemsParser.parse(new ArtifactFile("ros2-nav", "CMakeLists.txt", """
+                cmake_minimum_required(VERSION 3.20)
+                project(nav_node)
+                find_package(ament_cmake REQUIRED)
+                find_package(rclcpp REQUIRED)
+                find_package(OpenCV REQUIRED)
+                """))
+                .stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("c-cpp-systems", "embedded-rtos");
+
+        assertThat(pyParser.parse(new ArtifactFile("sim-bot", "requirements.txt", """
+                rclpy==3.3.0
+                opencv-python==4.10.0
+                mujoco==3.2.0
+                """))
+                .stream().map(DetectedSkillSignal::skillId).collect(Collectors.toSet()))
+                .contains("python-core", "ai-ml-core", "embedded-rtos");
     }
 }

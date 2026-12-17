@@ -109,7 +109,7 @@ app:
     max-boss-quests: ${SCANNER_MAX_BOSS_QUESTS:5}
     cache-ttl-hours: ${SCANNER_CACHE_TTL_HOURS:24}
     server-fallback-token: ${GITHUB_API_TOKEN:}
-    engine-version: ${SCANNER_ENGINE_VERSION:2}
+    engine-version: ${SCANNER_ENGINE_VERSION:3}
     rescan-enabled: ${SCANNER_RESCAN_ENABLED:true}
     rescan-weekly-cron: ${SCANNER_RESCAN_WEEKLY_CRON:0 0 0 * * MON}
     rescan-zone: ${SCANNER_RESCAN_ZONE:Europe/Istanbul}

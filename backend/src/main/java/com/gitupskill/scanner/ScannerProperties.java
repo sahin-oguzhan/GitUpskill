@@ -13,7 +13,7 @@ public class ScannerProperties {
     private int maxBossQuests = 5;
     private int cacheTtlHours = 24;
     private String serverFallbackToken = "";
-    private int engineVersion = 2;
+    private int engineVersion = 3;
     private boolean rescanEnabled = true;
     private String rescanWeeklyCron = "0 0 0 * * MON";
     private String rescanZone = "Europe/Istanbul";

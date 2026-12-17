@@ -97,11 +97,23 @@ public class PythonManifestParser implements ArtifactParser {
             signals.add(signal("automated-testing", file, 220, testBonus, "Automated Python pytest test suite"));
         }
 
-        if (containsAny(lower,
+        boolean hasStandardMl = containsAny(lower,
                 "torch", "tensorflow", "jax", "scikit-learn", "sklearn", "keras",
-                "xgboost", "lightgbm", "catboost", "pytorch-lightning", "lightning", "accelerate")) {
-            int mlBonus = containsAny(lower, "torch", "tensorflow", "jax", "pytorch-lightning") ? 55 : 35;
-            signals.add(signal("ai-ml-core", file, 260, mlBonus, "Python ML framework (PyTorch/TensorFlow/JAX/scikit-learn)"));
+                "xgboost", "lightgbm", "catboost", "pytorch-lightning", "lightning", "accelerate");
+        boolean hasRoboticsOrVisionMl = containsAny(lower,
+                "opencv-python", "opencv-contrib-python", "mujoco", "dm-control",
+                "isaacgym", "gymnasium", "pybullet", "open3d", "ultralytics", "mediapipe");
+        if (hasStandardMl || hasRoboticsOrVisionMl) {
+            int mlBonus = containsAny(lower, "torch", "tensorflow", "jax", "pytorch-lightning", "mujoco", "isaacgym") ? 55 : 35;
+            String mlSummary = hasRoboticsOrVisionMl && !hasStandardMl
+                    ? "Python computer vision & robotics simulation (OpenCV/MuJoCo/Gymnasium)"
+                    : "Python ML framework (PyTorch/TensorFlow/JAX/scikit-learn)";
+            signals.add(signal("ai-ml-core", file, 260, mlBonus, mlSummary));
+        }
+
+        if (containsAny(lower, "rclpy", "rospy", "rosbags", "roslibpy", "mavsdk", "pymavlink", "dronekit")) {
+            signals.add(signal("embedded-rtos", file, 250, 45,
+                    "Python robotics middleware / flight control (ROS/ROS2/MAVLink)"));
         }
 
         if (containsAny(lower,
