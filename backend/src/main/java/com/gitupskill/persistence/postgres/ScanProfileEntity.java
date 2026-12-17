@@ -69,6 +69,9 @@ public class ScanProfileEntity {
     @Column(name = "total_stars", nullable = false)
     private long totalStars;
 
+    @Column(name = "engine_version", nullable = false, columnDefinition = "integer not null default 1")
+    private int engineVersion = 1;
+
     @Column(name = "latest_snapshot_id", nullable = false, length = 64)
     private String latestSnapshotId;
 
@@ -121,6 +124,27 @@ public class ScanProfileEntity {
             int depthScore,
             int publicReposCount,
             long totalStars) {
+        updateFromScan(githubUsername, totalXp, level, characterRank,
+                unlockedNodesCount, totalNodesCount, scannedReposCount,
+                latestSnapshotId, scannedAt, breadthScore, depthScore,
+                publicReposCount, totalStars, 1);
+    }
+
+    public void updateFromScan(
+            String githubUsername,
+            int totalXp,
+            int level,
+            CharacterRank characterRank,
+            int unlockedNodesCount,
+            int totalNodesCount,
+            int scannedReposCount,
+            String latestSnapshotId,
+            Instant scannedAt,
+            int breadthScore,
+            int depthScore,
+            int publicReposCount,
+            long totalStars,
+            int engineVersion) {
         this.githubUsername = githubUsername;
         this.totalXp = totalXp;
         this.level = level;
@@ -135,6 +159,7 @@ public class ScanProfileEntity {
         this.depthScore = depthScore;
         this.publicReposCount = publicReposCount;
         this.totalStars = totalStars;
+        this.engineVersion = Math.max(1, engineVersion);
     }
 
     public UUID getId() {
@@ -203,5 +228,9 @@ public class ScanProfileEntity {
 
     public long getTotalStars() {
         return totalStars;
+    }
+
+    public int getEngineVersion() {
+        return engineVersion;
     }
 }

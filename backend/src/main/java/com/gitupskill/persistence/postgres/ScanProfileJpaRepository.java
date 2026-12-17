@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -78,4 +79,15 @@ public interface ScanProfileJpaRepository extends JpaRepository<ScanProfileEntit
             @Param("unlockedNodesCount") int unlockedNodesCount,
             @Param("lastScannedAt") Instant lastScannedAt,
             @Param("canonicalUsername") String canonicalUsername);
+
+    @Query("""
+            SELECT p.canonicalUsername FROM ScanProfileEntity p
+            WHERE p.engineVersion < :targetEngineVersion
+               OR p.lastScannedAt < :staleBefore
+            ORDER BY p.lastScannedAt ASC, p.canonicalUsername ASC
+            """)
+    List<String> findUsernamesNeedingRescan(
+            @Param("targetEngineVersion") int targetEngineVersion,
+            @Param("staleBefore") Instant staleBefore,
+            Pageable pageable);
 }

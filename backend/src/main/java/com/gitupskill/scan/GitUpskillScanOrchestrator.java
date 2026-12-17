@@ -79,14 +79,31 @@ public class GitUpskillScanOrchestrator {
     private static final Set<String> BLOCKED_SCAN_USERNAMES = Set.of("github");
 
     public GitUpskillSnapshot scanAndPersist(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
+        return scanAndPersistInternal(targetUsername, optionalCaller, false);
+    }
+
+    /**
+     * Forces a fresh repository scan and persistence update, bypassing the TTL cache.
+     * Used by background scheduled rescans and engine-version upgrade sweeps.
+     */
+    public GitUpskillSnapshot forceRescan(GitHubUsername targetUsername) {
+        return scanAndPersistInternal(targetUsername, null, true);
+    }
+
+    private GitUpskillSnapshot scanAndPersistInternal(
+            GitHubUsername targetUsername,
+            AuthenticatedUser optionalCaller,
+            boolean bypassCache) {
         String canonical = targetUsername.canonical();
         if (BLOCKED_SCAN_USERNAMES.contains(canonical)) {
             throw new BlockedScanUsernameException(
                     "The 'github' account cannot be scanned because it is a platform account rather than an individual developer.");
         }
-        Optional<GitUpskillSnapshot> cached = findFreshCachedSnapshot(canonical);
-        if (cached.isPresent()) {
-            return cached.get();
+        if (!bypassCache) {
+            Optional<GitUpskillSnapshot> cached = findFreshCachedSnapshot(canonical);
+            if (cached.isPresent()) {
+                return cached.get();
+            }
         }
 
         CompletableFuture<GitUpskillSnapshot> leaderFuture = new CompletableFuture<>();
@@ -97,7 +114,9 @@ public class GitUpskillScanOrchestrator {
 
         try {
             // Re-check cache in case another request completed just before putIfAbsent
-            Optional<GitUpskillSnapshot> rechecked = findFreshCachedSnapshot(canonical);
+            Optional<GitUpskillSnapshot> rechecked = bypassCache
+                    ? Optional.empty()
+                    : findFreshCachedSnapshot(canonical);
             GitUpskillSnapshot result = rechecked.orElseGet(() -> executeFreshScan(targetUsername, optionalCaller));
             leaderFuture.complete(result);
             return result;
@@ -112,6 +131,11 @@ public class GitUpskillScanOrchestrator {
     private Optional<GitUpskillSnapshot> findFreshCachedSnapshot(String canonicalUsername) {
         int ttlHours = scannerProperties.getCacheTtlHours();
         if (ttlHours <= 0) {
+            return Optional.empty();
+        }
+        int storedEngineVersion = persistencePort.findEngineVersion(canonicalUsername)
+                .orElse(scannerProperties.getEngineVersion());
+        if (storedEngineVersion < scannerProperties.getEngineVersion()) {
             return Optional.empty();
         }
         Instant cutoff = clock.instant().minus(Duration.ofHours(ttlHours));
@@ -175,7 +199,7 @@ public class GitUpskillScanOrchestrator {
                 evaluation.totalStars(),
                 evaluation.accountAgeYears());
 
-        GitUpskillSnapshot saved = persistencePort.save(snapshot);
+        GitUpskillSnapshot saved = persistencePort.save(snapshot, scannerProperties.getEngineVersion());
 
         Integer previousLevel = previous.map(GitUpskillSnapshot::level).orElse(null);
         CharacterRank previousRank = previous.map(GitUpskillSnapshot::characterRank).orElse(null);

@@ -109,6 +109,14 @@ app:
     max-boss-quests: ${SCANNER_MAX_BOSS_QUESTS:5}
     cache-ttl-hours: ${SCANNER_CACHE_TTL_HOURS:24}
     server-fallback-token: ${GITHUB_API_TOKEN:}
+    engine-version: ${SCANNER_ENGINE_VERSION:2}
+    rescan-enabled: ${SCANNER_RESCAN_ENABLED:true}
+    rescan-weekly-cron: ${SCANNER_RESCAN_WEEKLY_CRON:0 0 0 * * MON}
+    rescan-zone: ${SCANNER_RESCAN_ZONE:Europe/Istanbul}
+    rescan-stale-days: ${SCANNER_RESCAN_STALE_DAYS:7}
+    rescan-batch-size: ${SCANNER_RESCAN_BATCH_SIZE:20}
+    rescan-delay-ms: ${SCANNER_RESCAN_DELAY_MS:1500}
+    rescan-version-sweep-delay-ms: ${SCANNER_RESCAN_VERSION_SWEEP_DELAY_MS:1800000}
 
 management:
   endpoints:

@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +45,12 @@ public class PostgresGitUpskillPersistenceAdapter implements GitUpskillPersisten
     @Override
     @Transactional
     public GitUpskillSnapshot save(GitUpskillSnapshot snapshot) {
+        return save(snapshot, 1);
+    }
+
+    @Override
+    @Transactional
+    public GitUpskillSnapshot save(GitUpskillSnapshot snapshot, int engineVersion) {
         String payloadJson = serializeSnapshot(snapshot);
 
         ScanSnapshotEntity snapshotEntity = snapshotRepository.findById(snapshot.canonicalUsername())
@@ -78,7 +85,8 @@ public class PostgresGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 snapshot.breadthScore(),
                 snapshot.depthScore(),
                 snapshot.publicReposCount(),
-                snapshot.totalStars());
+                snapshot.totalStars(),
+                engineVersion);
 
         profileRepository.save(profile);
         return snapshot;
@@ -93,6 +101,27 @@ public class PostgresGitUpskillPersistenceAdapter implements GitUpskillPersisten
         String canonical = canonicalUsername.trim().toLowerCase(Locale.ROOT);
         return snapshotRepository.findById(canonical)
                 .map(entity -> deserializeSnapshot(entity.getSnapshotJson()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Integer> findEngineVersion(String canonicalUsername) {
+        if (canonicalUsername == null || canonicalUsername.isBlank()) {
+            return Optional.empty();
+        }
+        String canonical = canonicalUsername.trim().toLowerCase(Locale.ROOT);
+        return profileRepository.findByCanonicalUsername(canonical)
+                .map(ScanProfileEntity::getEngineVersion);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> findUsernamesNeedingRescan(int targetEngineVersion, Instant staleBefore, int limit) {
+        int safeLimit = Math.max(1, Math.min(100, limit));
+        return profileRepository.findUsernamesNeedingRescan(
+                targetEngineVersion,
+                staleBefore,
+                PageRequest.of(0, safeLimit));
     }
 
     @Override

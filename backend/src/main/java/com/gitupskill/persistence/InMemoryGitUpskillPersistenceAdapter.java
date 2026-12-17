@@ -6,6 +6,7 @@ import com.gitupskill.domain.CharacterRank;
 import com.gitupskill.domain.GitUpskillSnapshot;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,11 +34,46 @@ public class InMemoryGitUpskillPersistenceAdapter implements GitUpskillPersisten
             .maximumSize(10_000)
             .expireAfterWrite(Duration.ofHours(2))
             .build();
+    private final Cache<String, Integer> engineVersions = Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .expireAfterWrite(Duration.ofHours(2))
+            .build();
 
     @Override
     public GitUpskillSnapshot save(GitUpskillSnapshot snapshot) {
+        return save(snapshot, 1);
+    }
+
+    @Override
+    public GitUpskillSnapshot save(GitUpskillSnapshot snapshot, int engineVersion) {
         snapshots.put(snapshot.canonicalUsername(), snapshot);
+        engineVersions.put(snapshot.canonicalUsername(), Math.max(1, engineVersion));
         return snapshot;
+    }
+
+    @Override
+    public Optional<Integer> findEngineVersion(String canonicalUsername) {
+        if (canonicalUsername == null || canonicalUsername.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(engineVersions.getIfPresent(canonicalUsername.trim().toLowerCase(Locale.ROOT)));
+    }
+
+    @Override
+    public List<String> findUsernamesNeedingRescan(int targetEngineVersion, Instant staleBefore, int limit) {
+        int safeLimit = Math.max(1, Math.min(100, limit));
+        return snapshots.asMap().values().stream()
+                .filter(s -> {
+                    int version = Optional.ofNullable(engineVersions.getIfPresent(s.canonicalUsername())).orElse(1);
+                    boolean outdatedEngine = version < targetEngineVersion;
+                    boolean stale = s.scannedAt() != null && staleBefore != null && s.scannedAt().isBefore(staleBefore);
+                    return outdatedEngine || stale;
+                })
+                .sorted(Comparator.comparing(GitUpskillSnapshot::scannedAt, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(GitUpskillSnapshot::canonicalUsername))
+                .limit(safeLimit)
+                .map(GitUpskillSnapshot::canonicalUsername)
+                .toList();
     }
 
     @Override

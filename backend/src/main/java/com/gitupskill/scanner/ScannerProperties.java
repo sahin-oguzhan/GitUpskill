@@ -13,6 +13,14 @@ public class ScannerProperties {
     private int maxBossQuests = 5;
     private int cacheTtlHours = 24;
     private String serverFallbackToken = "";
+    private int engineVersion = 2;
+    private boolean rescanEnabled = true;
+    private String rescanWeeklyCron = "0 0 0 * * MON";
+    private String rescanZone = "Europe/Istanbul";
+    private int rescanStaleDays = 7;
+    private int rescanBatchSize = 20;
+    private long rescanDelayMs = 1500L;
+    private long rescanVersionSweepDelayMs = 1_800_000L;
 
     public String getGithubApiBaseUri() {
         return githubApiBaseUri;
@@ -76,5 +84,69 @@ public class ScannerProperties {
 
     public void setServerFallbackToken(String serverFallbackToken) {
         this.serverFallbackToken = serverFallbackToken;
+    }
+
+    public int getEngineVersion() {
+        return engineVersion;
+    }
+
+    public void setEngineVersion(int engineVersion) {
+        this.engineVersion = engineVersion;
+    }
+
+    public boolean isRescanEnabled() {
+        return rescanEnabled;
+    }
+
+    public void setRescanEnabled(boolean rescanEnabled) {
+        this.rescanEnabled = rescanEnabled;
+    }
+
+    public String getRescanWeeklyCron() {
+        return rescanWeeklyCron;
+    }
+
+    public void setRescanWeeklyCron(String rescanWeeklyCron) {
+        this.rescanWeeklyCron = rescanWeeklyCron;
+    }
+
+    public String getRescanZone() {
+        return rescanZone;
+    }
+
+    public void setRescanZone(String rescanZone) {
+        this.rescanZone = rescanZone;
+    }
+
+    public int getRescanStaleDays() {
+        return rescanStaleDays;
+    }
+
+    public void setRescanStaleDays(int rescanStaleDays) {
+        this.rescanStaleDays = rescanStaleDays;
+    }
+
+    public int getRescanBatchSize() {
+        return rescanBatchSize;
+    }
+
+    public void setRescanBatchSize(int rescanBatchSize) {
+        this.rescanBatchSize = rescanBatchSize;
+    }
+
+    public long getRescanDelayMs() {
+        return rescanDelayMs;
+    }
+
+    public void setRescanDelayMs(long rescanDelayMs) {
+        this.rescanDelayMs = rescanDelayMs;
+    }
+
+    public long getRescanVersionSweepDelayMs() {
+        return rescanVersionSweepDelayMs;
+    }
+
+    public void setRescanVersionSweepDelayMs(long rescanVersionSweepDelayMs) {
+        this.rescanVersionSweepDelayMs = rescanVersionSweepDelayMs;
     }
 }
