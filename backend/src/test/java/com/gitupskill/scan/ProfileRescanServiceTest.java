@@ -167,6 +167,20 @@ class ProfileRescanServiceTest {
         assertThat(result.rateLimited()).isFalse();
     }
 
+    @Test
+    void backgroundRescanDoesNotBumpOldProfileAheadOfRealUsersInRecentlyScanned() {
+        persistence.save(snapshot("older-user", currentInstant.get().minus(5, ChronoUnit.DAYS)), 1, true);
+        persistence.save(snapshot("newer-real-user", currentInstant.get().minus(1, ChronoUnit.HOURS)), 2, true);
+
+        // Simulate background rescan updating older-user at currentInstant (newer than newer-real-user)
+        persistence.save(snapshot("older-user", currentInstant.get()), 2, false);
+
+        var recent = persistence.findRecentlyScanned(3);
+        assertThat(recent.entries())
+                .extracting(com.gitupskill.persistence.LeaderboardEntry::canonicalUsername)
+                .containsExactly("newer-real-user", "older-user");
+    }
+
     private static GitUpskillSnapshot snapshot(String username, Instant scannedAt) {
         return new GitUpskillSnapshot(
                 "snap-" + username,

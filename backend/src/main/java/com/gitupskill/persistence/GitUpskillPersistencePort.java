@@ -15,6 +15,10 @@ public interface GitUpskillPersistencePort {
         return save(snapshot);
     }
 
+    default GitUpskillSnapshot save(GitUpskillSnapshot snapshot, int engineVersion, boolean updateUserScannedAt) {
+        return save(snapshot, engineVersion);
+    }
+
     Optional<GitUpskillSnapshot> findLatestByCanonicalUsername(String canonicalUsername);
 
     default Optional<Integer> findEngineVersion(String canonicalUsername) {

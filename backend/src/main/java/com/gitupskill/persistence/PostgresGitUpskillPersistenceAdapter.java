@@ -51,6 +51,12 @@ public class PostgresGitUpskillPersistenceAdapter implements GitUpskillPersisten
     @Override
     @Transactional
     public GitUpskillSnapshot save(GitUpskillSnapshot snapshot, int engineVersion) {
+        return save(snapshot, engineVersion, true);
+    }
+
+    @Override
+    @Transactional
+    public GitUpskillSnapshot save(GitUpskillSnapshot snapshot, int engineVersion, boolean updateUserScannedAt) {
         String payloadJson = serializeSnapshot(snapshot);
 
         ScanSnapshotEntity snapshotEntity = snapshotRepository.findById(snapshot.canonicalUsername())
@@ -86,7 +92,8 @@ public class PostgresGitUpskillPersistenceAdapter implements GitUpskillPersisten
                 snapshot.depthScore(),
                 snapshot.publicReposCount(),
                 snapshot.totalStars(),
-                engineVersion);
+                engineVersion,
+                updateUserScannedAt);
 
         profileRepository.save(profile);
         return snapshot;

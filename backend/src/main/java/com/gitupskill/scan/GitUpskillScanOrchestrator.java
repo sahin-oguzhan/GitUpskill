@@ -117,7 +117,7 @@ public class GitUpskillScanOrchestrator {
             Optional<GitUpskillSnapshot> rechecked = bypassCache
                     ? Optional.empty()
                     : findFreshCachedSnapshot(canonical);
-            GitUpskillSnapshot result = rechecked.orElseGet(() -> executeFreshScan(targetUsername, optionalCaller));
+            GitUpskillSnapshot result = rechecked.orElseGet(() -> executeFreshScan(targetUsername, optionalCaller, bypassCache));
             leaderFuture.complete(result);
             return result;
         } catch (Throwable ex) {
@@ -157,7 +157,10 @@ public class GitUpskillScanOrchestrator {
         }
     }
 
-    private GitUpskillSnapshot executeFreshScan(GitHubUsername targetUsername, AuthenticatedUser optionalCaller) {
+    private GitUpskillSnapshot executeFreshScan(
+            GitHubUsername targetUsername,
+            AuthenticatedUser optionalCaller,
+            boolean backgroundRescan) {
         long startNanos = System.nanoTime();
         Optional<GitUpskillSnapshot> previous = persistencePort.findLatestByCanonicalUsername(targetUsername.canonical());
 
@@ -199,7 +202,10 @@ public class GitUpskillScanOrchestrator {
                 evaluation.totalStars(),
                 evaluation.accountAgeYears());
 
-        GitUpskillSnapshot saved = persistencePort.save(snapshot, scannerProperties.getEngineVersion());
+        GitUpskillSnapshot saved = persistencePort.save(
+                snapshot,
+                scannerProperties.getEngineVersion(),
+                !backgroundRescan);
 
         Integer previousLevel = previous.map(GitUpskillSnapshot::level).orElse(null);
         CharacterRank previousRank = previous.map(GitUpskillSnapshot::characterRank).orElse(null);

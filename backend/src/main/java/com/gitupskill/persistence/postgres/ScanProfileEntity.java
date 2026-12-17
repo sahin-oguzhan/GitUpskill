@@ -24,7 +24,10 @@ import java.util.UUID;
                         columnList = "character_rank, total_xp DESC"),
                 @Index(
                         name = "idx_scan_profiles_last_scanned_at",
-                        columnList = "last_scanned_at DESC")
+                        columnList = "last_scanned_at DESC"),
+                @Index(
+                        name = "idx_scan_profiles_last_user_scanned_at",
+                        columnList = "last_user_scanned_at DESC")
         })
 public class ScanProfileEntity {
 
@@ -77,6 +80,9 @@ public class ScanProfileEntity {
 
     @Column(name = "last_scanned_at", nullable = false)
     private Instant lastScannedAt;
+
+    @Column(name = "last_user_scanned_at")
+    private Instant lastUserScannedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -145,6 +151,29 @@ public class ScanProfileEntity {
             int publicReposCount,
             long totalStars,
             int engineVersion) {
+        updateFromScan(githubUsername, totalXp, level, characterRank,
+                unlockedNodesCount, totalNodesCount, scannedReposCount,
+                latestSnapshotId, scannedAt, breadthScore, depthScore,
+                publicReposCount, totalStars, engineVersion, true);
+    }
+
+    public void updateFromScan(
+            String githubUsername,
+            int totalXp,
+            int level,
+            CharacterRank characterRank,
+            int unlockedNodesCount,
+            int totalNodesCount,
+            int scannedReposCount,
+            String latestSnapshotId,
+            Instant scannedAt,
+            int breadthScore,
+            int depthScore,
+            int publicReposCount,
+            long totalStars,
+            int engineVersion,
+            boolean updateUserScannedAt) {
+        Instant previousScannedAt = this.lastScannedAt;
         this.githubUsername = githubUsername;
         this.totalXp = totalXp;
         this.level = level;
@@ -154,6 +183,11 @@ public class ScanProfileEntity {
         this.scannedReposCount = scannedReposCount;
         this.latestSnapshotId = latestSnapshotId;
         this.lastScannedAt = scannedAt;
+        if (updateUserScannedAt) {
+            this.lastUserScannedAt = scannedAt;
+        } else if (this.lastUserScannedAt == null) {
+            this.lastUserScannedAt = previousScannedAt != null ? previousScannedAt : scannedAt;
+        }
         this.updatedAt = scannedAt;
         this.breadthScore = breadthScore;
         this.depthScore = depthScore;
@@ -204,6 +238,10 @@ public class ScanProfileEntity {
 
     public Instant getLastScannedAt() {
         return lastScannedAt;
+    }
+
+    public Instant getLastUserScannedAt() {
+        return lastUserScannedAt;
     }
 
     public Instant getCreatedAt() {

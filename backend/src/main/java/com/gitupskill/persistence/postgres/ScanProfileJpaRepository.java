@@ -26,7 +26,7 @@ public interface ScanProfileJpaRepository extends JpaRepository<ScanProfileEntit
     @Query("""
             SELECT p FROM ScanProfileEntity p
             WHERE p.totalXp > 0
-            ORDER BY p.lastScannedAt DESC, p.canonicalUsername ASC
+            ORDER BY COALESCE(p.lastUserScannedAt, p.lastScannedAt) DESC, p.canonicalUsername ASC
             """)
     Page<ScanProfileEntity> findRecentlyScanned(Pageable pageable);
 

@@ -38,16 +38,31 @@ public class InMemoryGitUpskillPersistenceAdapter implements GitUpskillPersisten
             .maximumSize(10_000)
             .expireAfterWrite(Duration.ofHours(2))
             .build();
+    private final Cache<String, Instant> userScannedAtMap = Caffeine.newBuilder()
+            .maximumSize(10_000)
+            .expireAfterWrite(Duration.ofHours(2))
+            .build();
 
     @Override
     public GitUpskillSnapshot save(GitUpskillSnapshot snapshot) {
-        return save(snapshot, 1);
+        return save(snapshot, 1, true);
     }
 
     @Override
     public GitUpskillSnapshot save(GitUpskillSnapshot snapshot, int engineVersion) {
+        return save(snapshot, engineVersion, true);
+    }
+
+    @Override
+    public GitUpskillSnapshot save(GitUpskillSnapshot snapshot, int engineVersion, boolean updateUserScannedAt) {
+        GitUpskillSnapshot previous = snapshots.getIfPresent(snapshot.canonicalUsername());
         snapshots.put(snapshot.canonicalUsername(), snapshot);
         engineVersions.put(snapshot.canonicalUsername(), Math.max(1, engineVersion));
+        if (updateUserScannedAt) {
+            userScannedAtMap.put(snapshot.canonicalUsername(), snapshot.scannedAt());
+        } else if (userScannedAtMap.getIfPresent(snapshot.canonicalUsername()) == null && previous != null && previous.scannedAt() != null) {
+            userScannedAtMap.put(snapshot.canonicalUsername(), previous.scannedAt());
+        }
         return snapshot;
     }
 
@@ -124,7 +139,11 @@ public class InMemoryGitUpskillPersistenceAdapter implements GitUpskillPersisten
         int safeSize = Math.max(1, Math.min(50, size));
         List<GitUpskillSnapshot> sorted = snapshots.asMap().values().stream()
                 .filter(s -> s.totalXp() > 0)
-                .sorted(RECENT_SCAN_ORDER)
+                .sorted(Comparator.<GitUpskillSnapshot, Instant>comparing(
+                                s -> Optional.ofNullable(userScannedAtMap.getIfPresent(s.canonicalUsername()))
+                                        .orElse(s.scannedAt()),
+                                Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(GitUpskillSnapshot::canonicalUsername))
                 .toList();
 
         long totalCount = sorted.size();
